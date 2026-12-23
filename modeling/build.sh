@@ -6,10 +6,11 @@
 #   glb      merge the STLs into one coloured GLB
 #   overlay  lay the model over the four-view drawing (needs the drawing)
 # CAD is the command that runs the 3D Builds build tool, see README.md.
-# crz-gt300 is built straight into game files and needs no CAD:
+# crz-gt300 and vemac-rd350r are built straight into game files and need no CAD:
 #   parts    build it: FBX with three detail levels, textures, GLB
 #   check    read the FBX back and measure it
-#   overlay  lay the model over the four-view drawing (needs the drawing)
+#   overlay  lay the model over the four-view drawing or the photographs (needs them)
+#   viewer   files for the web viewer (vemac-rd350r)
 set -euo pipefail
 cd "$(dirname "$0")"
 car=${1:?usage: build.sh <car> [step] [part names]}; step=${2:-parts}; only=("${@:3}")
@@ -22,6 +23,18 @@ if [ "$car" = crz-gt300 ]; then
     check) python3 check.py ;;
     overlay) printf '%s\n' side front rear top | xargs -P 4 -I{} python3 compare.py {} ;;
     all) python3 make.py; python3 check.py; printf '%s\n' side front rear top | xargs -P 4 -I{} python3 compare.py {} ;;
+    *) echo "unknown step for $car: $step" >&2; exit 1 ;;
+  esac
+  exit
+fi
+if [ "$car" = vemac-rd350r ]; then
+  overlay() { [ -f "$W"cams.pkl ] || python3 photos.py; printf '%s\n' A B C D E | xargs -P 4 -I{} python3 compare.py glb {}; }
+  case $step in
+    parts) python3 make.py ;;
+    check) python3 ../kit/check.py ;;
+    overlay) overlay ;;
+    viewer) python3 ../kit/viewer.py "$W"viewer ;;
+    all) python3 make.py; python3 ../kit/check.py; overlay; python3 ../kit/viewer.py "$W"viewer ;;
     *) echo "unknown step for $car: $step" >&2; exit 1 ;;
   esac
   exit
