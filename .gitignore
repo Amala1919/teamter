@@ -18,3 +18,9 @@ screenshots/tmp/
 # ships no third-party artwork; see public/assets/cards/README.md.
 public/assets/cards/*
 !public/assets/cards/README.md
+
+# 3D modelling: generated parts, meshes and pictures, and the drawings they are
+# traced from (not ours to redistribute). See modeling/README.md.
+modeling/work/
+modeling/drawings/
+__pycache__/
