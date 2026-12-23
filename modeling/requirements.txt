@@ -4,3 +4,4 @@ shapely==2.2.0
 trimesh==5.2.6
 pillow==13.0.0.post1
 pymeshlab==2025.7.post1
+bpy==5.3.1

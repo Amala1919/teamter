@@ -6,12 +6,26 @@
 #   glb      merge the STLs into one coloured GLB
 #   overlay  lay the model over the four-view drawing (needs the drawing)
 # CAD is the command that runs the 3D Builds build tool, see README.md.
+# crz-gt300 is built straight into game files and needs no CAD:
+#   parts    build it: FBX with three detail levels, textures, GLB
+#   check    read the FBX back and measure it
+#   overlay  lay the model over the four-view drawing (needs the drawing)
 set -euo pipefail
 cd "$(dirname "$0")"
 car=${1:?usage: build.sh <car> [step] [part names]}; step=${2:-parts}; only=("${@:3}")
 [ -f "$car/paths.py" ] || { echo "no such car: $car" >&2; exit 1; }
 cd "$car"
 W=$(python3 -c 'import paths; print(paths.W)')
+if [ "$car" = crz-gt300 ]; then
+  case $step in
+    parts) python3 make.py ;;
+    check) python3 check.py ;;
+    overlay) printf '%s\n' side front rear top | xargs -P 4 -I{} python3 compare.py {} ;;
+    all) python3 make.py; python3 check.py; printf '%s\n' side front rear top | xargs -P 4 -I{} python3 compare.py {} ;;
+    *) echo "unknown step for $car: $step" >&2; exit 1 ;;
+  esac
+  exit
+fi
 need_cad() { [ -n "${CAD:-}" ] || { echo "set CAD to the 3D Builds build command (see README.md)" >&2; exit 1; }; }
 
 parts() {
