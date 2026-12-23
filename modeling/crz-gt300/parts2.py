@@ -34,8 +34,8 @@ def aero():
     for k in (1, -1): add('diffuser', plate([(k*628, 1690), (k*950, 1690), (k*952, 1900), (k*905, 2030), (k*628, 2110)], 'top', 150, 9, 2), 'carbon'); add('diffuser', plate([(1660, 70), (1850, 70), (1985, 150), (1985, 172), (1880, 190), (1660, 190)], 'side', k*950-3, 6), 'carbon')
     hoop = rear(smooth("1110,303* 1106,292 1097,283.5 1080,279.5 997,279", closed=False)); h = np.r_[hoop, (hoop*[-1, 1])[::-1][1:]]; add('hoop', tube(np.c_[h[:, 0], 1915-.00009*h[:, 0]**2, h[:, 1]], 9, 8), 'carbon')
     # tunnel interior, twin tail pipes, tow straps
-    add('openings', plate(box(-640, 90, 640, 400), 'rear', 1700, 4), 'black')
-    for k in (1, -1): add('tail_pipes', outward(lathe([(0, 46), (0, 40), (-90, 38), (-90, 0), (-94, 0), (-200, 46)], 28, 1)).shift((k*51, 1902, 282)), 'metal')
+    add('openings', plate(box(-775, 62, 775, 400), 'rear', 1700, 4), 'black')
+    for k in (1, -1): add('tail_pipes', outward(lathe([(-200, 0), (-200, 46), (0, 46), (0, 40), (-90, 38), (-90, 0)], 28, 1)).shift((k*51, 1902, 282)), 'metal')
     add('tow_straps', loft([[(-x-44, y, z), (-x, y, z), (-x, y+5, z), (-x-44, y+5, z)] for x, y, z in ((434, 1880, 300), (440, 1926, 300), (446, 1930, 255), (452, 1928, 218))]), 'red')
     b = P['body'][0].V; b = b[b[:, 1] < -1600]; ys = b[np.argmin(np.hypot(b[:, 0]-478, b[:, 2]-326)), 1]
     add('tow_straps_front', loft([[(x+38, y, z), (x, y, z), (x, y-4, z), (x+38, y-4, z)] for x, y, z in ((458, ys+6, 330), (461, ys-14, 316), (468, ys-20, 270), (478, ys-14, 212))]), 'yellow')
@@ -86,6 +86,10 @@ def cockpit():
     add('tub', join([plate(np.r_[[(-900, 118)], [(700, 118)], np.c_[yd, zd-6][::-1], [(-900, 640)]], 'side', k*708-4, 8) for k in (1, -1)]), 'interior')     # door cards up to the window line
     ledge = grid(np.stack([np.c_[0*yb+700, yb, zb-6], np.c_[xb-4, yb, zb-1]])); ledge = ledge if ledge.N[0][2] > 0 else ledge.flip(); add('tub', ledge.both(), 'interior')
     bk = sym([(0, 118), (720, 118), (700, 780), (520, 1010), (0, 1060)]); add('tub', plate(bk, 'front', 690, 8), 'interior')
+    add('tub', plate(sym([(0, 112), (704, 112), (704, 742), (0, 752)]), 'front', -885, 6), 'interior')      # firewall
+    if 'windshield' in P:      # from the foot of the windscreen down to the dash
+        g = P['windshield'][0].V; x = np.linspace(-690, 690, 25); e = np.array([g[k[g[k, 1].argmin()]] for k in (np.where(np.abs(g[:, 0]-v) < 40)[0] for v in np.clip(x, -600, 600))]); e = np.c_[x, e[:, 1:]-[10, 8]]
+        c = grid(np.stack([e, np.c_[x, e[:, 1]+110, np.minimum(e[:, 2]-12, 772)]])); add('dash', c if c.N[12][2] > 0 else c.flip(), 'interior')
     dash = [[(-700, y, z-60), (700, y, z-60), (690, y, z-14), (640, y, z), (-640, y, z), (-690, y, z-14)] for y, z in ((-960, 780), (-700, 780), (-560, 760), (-520, 700))]; add('dash', loft(dash, ang=30), 'interior')
     add('cluster', loft([[(200+x*k, y, 742+z*k) for x, z in rrect(270, 110, 20)] for y, k in ((-560, 1), (-500, 1), (-490, .9))]), 'black'); add('cluster_screen', plate([(90, 706), (310, 706), (310, 778), (90, 778)], 'rear', -488, 1.5), 'screen')
     # driver on the left, as drawn with left-hand cockpit parts
