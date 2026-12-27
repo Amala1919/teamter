@@ -1,4 +1,4 @@
-"""Everything after the textures: tree of moving parts, three levels of detail, FBX and GLB. python3 make.py <kettle|lantern|crew|cargo> [small]"""
+"""Everything after the textures: tree of moving parts, three levels of detail, FBX and GLB. python3 make.py <kettle|lantern|cargo> [small]      (the crew has bones: crew_make.py)"""
 import sys, os, time, json, importlib, paths, numpy as np, bpy, scene as S, bake, looks
 from mesh import Mesh, join
 from looks import L
@@ -86,10 +86,9 @@ def build(what):
     if what in ('kettle', 'lantern'): h = importlib.import_module(what).build(); return h.name, house(h, what, uvs(what, h.P))[1]
     import crew
     P = bake.pieces('crew'); U = uvs('crew', P); n = 0; c = {}; A = crew.people(); B = crew.cargo(); mat = lambda p: paths.MAT+'_Glass' if bake.glass(p['look']) else paths.MAT+'_Crew'
-    for g, H in (('crew', A), ('cargo', B)):
-        for k, h in enumerate(H):
-            if g == what: c[h.name] = house(h, 'crew', U, n, mat, lods=((0, 0., 1.),), one=True, far=(0, 0, 0))[1][0]
-            n += len(h.P)
-    return ('RH_Crew' if what == 'crew' else 'RH_Cargo'), c
+    for h in [*A, *B]:
+        if h in B: c[h.name] = house(h, 'crew', U, n, mat, lods=((0, 0., 1.),), one=True, far=(0, 0, 0))[1][0]
+        n += len(h.P)
+    return 'RH_Cargo', c
 if __name__ == '__main__':
     t = time.time(); name, count = build(sys.argv[1]); write(name); json.dump(count, open(paths.W+name+'.json', 'w')); print(name, 'triangles', count, 'objects', len(bpy.data.objects), 'glb MB', round(os.path.getsize(paths.W+name+'.glb')/1e6, 1), 'fbx MB', round(os.path.getsize(paths.W+paths.FILE+'/'+name+'.fbx')/1e6, 1), round(time.time()-t, 1), 's')

@@ -1,4 +1,4 @@
-"""Reads an exported FBX back and measures it. python3 check.py <Yuwakashimaru|Yobinto|RH_Crew|RH_Cargo>"""
+"""Reads an exported FBX back and measures it. python3 check.py <Yuwakashimaru|Yobinto|RH_Cargo>      (the crew: crewcheck.py)"""
 import sys, os, json, paths, bpy, numpy as np, scene as S
 from io_scene_fbx import parse_fbx
 name = sys.argv[1]; F = paths.W+paths.FILE+'/'+name+'.fbx'; root, ver = parse_fbx.parse(F); bad, names, unit = [], [], None

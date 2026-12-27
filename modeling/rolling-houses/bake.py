@@ -9,7 +9,10 @@ def pieces(mod):
     """every piece of a house, or of the crew and cargo together (then the node name carries whose it is)"""
     M = importlib.import_module(mod)
     if mod != 'crew': return M.build().P
-    return [{**p, 'node': h.name+'/'+p['node']} for h in M.people()+M.cargo() for p in h.P]
+    import rig
+    part = lambda h, p: rig.part(rig.rig_of(h.name), p) if h.name.split('_')[0] in rig.RIGS else 'Body'
+    return [{**p, 'node': h.name+'/'+p['node'], 'part': h.name+'/'+part(h, p)} for h in M.people()+M.cargo() for p in h.P]
+def key(p): return p.get('part', p['node'])
 def plan(P, zone):
     """painted pieces of a zone, and for each the earlier one whose place in the texture it shares (wheels are all alike)"""
     I = [i for i, p in enumerate(P) if p['zone'] == zone and not glass(p['look'])]; W = {}
@@ -43,9 +46,9 @@ def mesh(name, P, I, moved=None):
     """one object of many pieces; corners inside a piece are joined so that the unwrap keeps them together"""
     V, F, N, T, Rn, A, Lk, own, n = [], [], [], [], [], [], [], [], 0
     for i in I:
-        p = P[i]; m = p['m']; w, ok = weld(m, .05); q = m.V if moved is None or p['node'] not in moved else moved[p['node']](m.V)
+        p = P[i]; m = p['m']; w, ok = weld(m, .05); q = m.V if moved is None or key(p) not in moved else moved[key(p)](m.V)
         from mesh import weld_ids
-        k = weld_ids(m.V, .05); keep = np.flatnonzero(ok); sec = sectors(m); key = (k[m.F]*13+sec[:, None])[keep]; u_, f_ = np.unique(key, return_index=True); f = m.F[keep].ravel()[f_]; V.append(q[f]); F.append(np.searchsorted(u_, key)+n); N.append((m.N if moved is None or p['node'] not in moved else moved[p['node']](m.V+m.N)-q)[m.F[keep]].reshape(-1, 3)); T.append(p['tc'][f]); A.append(m.V[f]/1000); Rn.append(np.full(len(f), p['rnd'])); Lk += [p['look']]*len(keep); own.append(np.c_[np.full(len(keep), i), keep]); n += len(f)
+        k = weld_ids(m.V, .05); keep = np.flatnonzero(ok); sec = sectors(m); cid = (k[m.F]*13+sec[:, None])[keep]; u_, f_ = np.unique(cid, return_index=True); f = m.F[keep].ravel()[f_]; V.append(q[f]); F.append(np.searchsorted(u_, cid)+n); N.append((m.N if moved is None or key(p) not in moved else moved[key(p)](m.V+m.N)-q)[m.F[keep]].reshape(-1, 3)); T.append(p['tc'][f]); A.append(m.V[f]/1000); Rn.append(np.full(len(f), p['rnd'])); Lk += [p['look']]*len(keep); own.append(np.c_[np.full(len(keep), i), keep]); n += len(f)
     V, F, N = np.concatenate(V), np.concatenate(F), np.concatenate(N); me = bpy.data.meshes.new(name); me.from_pydata((V/1000).tolist(), [], F.tolist()); me.polygons.foreach_set('use_smooth', [True]*len(F)); me.normals_split_custom_set(N.tolist())
     for a, d, t in (('tc', np.concatenate(T), 'FLOAT_VECTOR'), ('p0', np.concatenate(A), 'FLOAT_VECTOR'), ('rnd', np.concatenate(Rn), 'FLOAT')): x = me.attributes.new(a, t, 'POINT'); x.data.foreach_set('vector' if t != 'FLOAT' else 'value', d.astype(np.float32).ravel())
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o, np.array(Lk), np.concatenate(own)
@@ -69,7 +72,7 @@ def run(mod, zone, size):
         for n, (ax, deg, _) in M.OPEN.items(): B = _axis(ax, deg); moved[n] = lambda v, B=B, c=piv[n]: (v-c)@B.T+c
         for k, n in enumerate(q for q in H.nodes if q.startswith('Wheel_')): moved[n] = lambda v, k=k: v+[0, 40000+4000*k, 0]
     else:
-        for k, n in enumerate(dict.fromkeys(P[i]['node'].split('/')[0] for i in I)): moved.update({q: (lambda v, k=k: v+[0, 4000*k, 0]) for q in {P[i]['node'] for i in I} if q.startswith(n+'/')})
+        for k, n in enumerate(dict.fromkeys(key(P[i]) for i in I)): moved[n] = lambda v, k=k: v+[4000*(k % 8), 4000*(k//8), 0]
     mine = [i for i in I if i not in same]; o, Lk, own = mesh('Bake', P, mine, moved); uv, rolled = unwrap(o, P, own, size); say('unwrapped', len(uv), 'rolled', rolled)
     area = lambda q: np.abs((q[:, 1, 0]-q[:, 0, 0])*(q[:, 2, 1]-q[:, 0, 1])-(q[:, 1, 1]-q[:, 0, 1])*(q[:, 2, 0]-q[:, 0, 0])).sum()/2 if q.shape[2] == 2 else np.linalg.norm(np.cross(q[:, 1]-q[:, 0], q[:, 2]-q[:, 0]), axis=1).sum()/2
     F = np.concatenate([P[i]['m'].V[P[i]['m'].F[own[own[:, 0] == i, 1]]] for i in mine])/1000; cov = area(uv); print(' covers %.2f of the texture, %.0f m2, %.0f px/m at 4096' % (cov, area(F), 4096*np.sqrt(cov/area(F)))); os.makedirs(UV, exist_ok=True); os.makedirs(TEX, exist_ok=True); np.savez(UV+'%s_%s.npz' % (mod, zone), uv=uv, own=own)

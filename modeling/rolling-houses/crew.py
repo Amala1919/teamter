@@ -10,7 +10,9 @@ class Skin:
     def mesh(s, n=24, k=14, off=0., a0=-np.pi, a1=np.pi, v0=-1., v1=1.):
         n = max(8, round(n*SEG[0])); k = max(6, round(k*SEG[0])); full = a1-a0 > 6.28; a = np.linspace(a0, a1, n+1); t = np.linspace(np.arcsin(v0), np.arcsin(v1), k); A_, V_ = np.meshgrid(a, np.sin(t)); m = weld(grid(s.at(A_, V_, off), ang=80), .5)[0]; m = Mesh(m.V, m.F); c = m.c()-np.array([0, 0, s.p[3]]); return m if np.einsum('ij,ij->i', m.fn(), c).mean() > 0 else m.flip()
     def dot(s, h, a, v, rx, rz, look, t=14, off=0.): p, n = s.at(a, v, off), s.nrm(a, v); h.add(turn(ball(t, rx, rz, 12, 7), n), look, p)
-def limb(p, r, n=9): p = np.asarray(p, float); m = facing(tube(curve(np.r_[p], 8), np.interp(np.linspace(0, 1, 8), np.linspace(0, 1, len(r)), r), n+3)); m = weld(m, .05)[0]; return Mesh(m.V, m.F)
+def limb(p, r, n=12, k=10):
+    """an arm or a leg in one piece, its upper end rounded about the joint, so that it stays whole when it swings out of the body"""
+    P = curve(np.asarray(p, float), k); R = np.interp(np.linspace(0, 1, k), np.linspace(0, 1, len(r)), r); d = P[1]-P[0]; d = d/np.linalg.norm(d); a = np.radians([82, 58, 30]); m = facing(tube(np.r_[P[0]-np.outer(np.sin(a), d)*r[0], P], np.r_[np.cos(a)*r[0], R], n)); m = weld(m, .05)[0]; return Mesh(m.V, m.F)
 def cap_ends(h, look, pts, r): [h.add(ball(q, n=10, k=7), look, p) for p, q in zip(pts, r)]
 def bean(look, hat, name):
     h = House(name); S = Skin(270, 215, 420, 640, 95, .92, 1.05); h.add(S.mesh(28, 18), look, grain=2)
@@ -29,7 +31,7 @@ def bean(look, hat, name):
         q = np.array([s*258, 40, 700.]); h.pivot('Arm_'+k, q)
         with h.at(node='Arm_'+k): pts = [q+[-s*30, 0, 0], q+[s*45, 5, -95], q+[s*52, 40, -215]]; h.add(limb(pts, [46, 42, 44]), look); h.add(ball(62, 58, 62, 12, 8), 'white', pts[2]+np.array([0, 8, -18])); h.add(ball(24, n=8, k=6), 'white', pts[2]+np.array([-s*36, 44, -2]))
         q = np.array([s*118, 20, 270.]); h.pivot('Leg_'+k, q)
-        with h.at(node='Leg_'+k): h.add(limb([q+[0, 0, 40], q+[0, 0, -70], q+[0, 0, -185]], [62, 54, 50]), look); h.add(facing(lathe([(0, 0), (70, 0), (78, 40), (66, 110), (58, 130), (0, 130)], 12, ang=60)), 'indigo', q+[0, 4, -262]); h.add(ball(66, 92, 48, 12, 7), 'indigo', q+[0, 38, -226]); h.add(box(128, 215, 26, 8), 'cedar', q+[0, 26, -257])
+        with h.at(node='Leg_'+k): h.add(limb([q, q+[0, 0, -85], q+[0, 0, -185]], [62, 55, 50]), look); h.add(facing(lathe([(0, 0), (70, 0), (78, 40), (66, 110), (58, 130), (0, 130)], 12, ang=60)), 'indigo', q+[0, 4, -262]); h.add(ball(66, 92, 48, 12, 7), 'indigo', q+[0, 38, -226]); h.add(box(128, 215, 26, 8), 'cedar', q+[0, 26, -257])
     h.spot('Hold', (0, 330, 470)); h.spot('Head', (0, 90, 1060)); return h
 def firefly(look, name, trim='plum'):
     h = House(name); S = Skin(222, 205, 205, 905, 0); B = Skin(158, 135, 245, 545, 0, .8, 1.12)
@@ -49,7 +51,7 @@ def firefly(look, name, trim='plum'):
         q = np.array([s*140, 10, 665.]); h.pivot('Arm_'+k, q)
         with h.at(node='Arm_'+k): pts = [q+[-s*20, 0, 0], q+[s*62, 5, -90], q+[s*78, 45, -205]]; h.add(limb(pts, [40, 36, 38]), look); h.add(ball(55, 52, 56, 12, 8), 'white', pts[2]+np.array([0, 8, -16])); h.add(ball(21, n=8, k=6), 'white', pts[2]+np.array([-s*30, 38, 0])); h.add(torus(40, 11, 12, 5), 'brass', pts[2]+np.array([0, -2, 34]))
         q = np.array([s*82, 0, 335.]); h.pivot('Leg_'+k, q)
-        with h.at(node='Leg_'+k): h.add(limb([q+[0, 0, 40], q+[0, 0, -90], q+[0, 0, -240]], [52, 44, 40]), look); h.add(facing(lathe([(0, 0), (64, 0), (70, 40), (58, 150), (62, 172), (0, 172)], 12, ang=60)), 'ink', q+[0, 2, -335]); h.add(ball(60, 94, 50, 12, 7), 'ink', q+[0, 38, -296])
+        with h.at(node='Leg_'+k): h.add(limb([q, q+[0, 0, -109], q+[0, 0, -240]], [52, 45, 40]), look); h.add(facing(lathe([(0, 0), (64, 0), (70, 40), (58, 150), (62, 172), (0, 172)], 12, ang=60)), 'ink', q+[0, 2, -335]); h.add(ball(60, 94, 50, 12, 7), 'ink', q+[0, 38, -296])
         q = np.array([s*62, -118, 700.]); h.pivot('Wing_'+k, q)
         with h.at(q, ry=s*24, rx=24, node='Wing_'+k):
             t = np.linspace(0, 2*np.pi, 22, endpoint=False); g = Polygon(np.c_[95*np.cos(t)*(1+.15*np.sin(t)), -235+245*np.sin(t)]); m = board(g, 8); m = Mesh(m.V[:, [1, 0, 2]]*[1, 1, 1], m.F[:, ::-1], m.N[:, [1, 0, 2]]); h.add(m, 'wing'); h.add(pipe([(0, 0, 0), (0, -6, -250), (0, -4, -430)], 6, 5), look)

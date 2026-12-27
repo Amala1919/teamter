@@ -1,6 +1,7 @@
 """Yobinto: a rolling night post office in the shape of a paper lantern."""
 from lib import *
 import things as T
+WAY = (-145, -450, 740, 700); CHUTE = (-350, -430, 660, 700)      # openings around a ladder and around the pole: room for a firefly with a parcel at its right side (motioncheck.py measures it)
 Z1, Z2, Z3, Z4 = 3060, 5900, 8700, 12560; B0, B1 = 3000, 12100; RIBS = 20; A = 70; LANE = 1200; TH = 90; RAD, TRACK = 1500, 2780
 _g = profile([(2350, 3000), (2920, 4200), (3360, 5900), (3500, 7600), (3380, 9400), (2950, 11100), (2400, 12100)]); STEP = (B1-B0)/RIBS
 G = lambda z: _g(z)+46*np.abs(np.sin(np.pi*(np.asarray(z, float)-B0)/STEP))**.8
@@ -101,15 +102,14 @@ def tail(h):
         for t in a: h.add(loft([[f(q, t, x)+d*np.array([0, -np.sin(t), np.cos(t)]) for x, d in ((-26, -w), (26, -w), (26, w), (-26, w))] for q, w in ((0, 60), (1100, 46), (2960, 20))]), 'lacquer')
         h.add(cyl(130, 260, 24, 16, axis=0), 'brass')
 def inside(h):
-    q = lambda z, e=30: disc(float(_g(z))-TH-e, 64); hole = lambda x, y, w=900, d=800: rect(x-d/2, y-w/2, x+d/2, y+w/2); X = 330; D = {1: (X, -1150), 2: (X, 2250), 3: (X, -900)}; PO = (X, 1080)
-    planks(h, q(3020), Z1, 'oakD', 330, 110); planks(h, q(5830).difference(hole(*D[1])).difference(hole(*PO, 700, 700)), Z2, 'oak', 380, 130); fl = q(8630).difference(hole(*D[2])).difference(hole(*PO, 700, 700)); planks(h, fl, Z3, 'pine', 420, 130)
+    q = lambda z, e=30: disc(float(_g(z))-TH-e, 64); hole = lambda x, y, w=900, d=800: rect(x-d/2, y-w/2, x+d/2, y+w/2); X = 330; D = {1: (X, -1150), 2: (X, 2250), 3: (X, -900)}; PO = (X, 950); way = lambda x, y: (x+WAY[0], y+WAY[1], x+WAY[2], y+WAY[3]); chute = (PO[0]+CHUTE[0], PO[1]+CHUTE[1], PO[0]+CHUTE[2], PO[1]+CHUTE[3])
+    planks(h, q(3020), Z1, 'oakD', 330, 110); planks(h, q(5830).difference(rect(*way(*D[1]))).difference(rect(*chute)), Z2, 'oak', 380, 130); fl = q(8630).difference(rect(*way(*D[2]))).difference(rect(*chute)); planks(h, fl, Z3, 'pine', 420, 130)
     mats = rect(-2600, -2700, -250, 650).intersection(disc(3050)); [h.add(slab(mats.intersection(rect(-2600+i*1180, -2700+j*1120, -2600+(i+1)*1180-24, -2700+(j+1)*1120-24)), 50, 10), 'tatami', (0, 0, Z3+50)) for i in range(2) for j in range(3) if mats.intersects(rect(-2600+i*1180, -2700+j*1120, -2600+(i+1)*1180-24, -2700+(j+1)*1120-24).buffer(-60))]
-    planks(h, disc(2020, 56).difference(hole(*D[3])), Z4, 'oakD', 340, 110); h.add(facing(lathe([(1700, 12390), (2100, 12390), (2100, 12450), (1700, 12450), (1700, 12390)], 40)), 'oakD')
-    for z, r, L in ((Z2, 3200, (-1150, 1080)), (Z3, 3300, (2250, 1080)), (Z4, 2250, (-900,))):
-        for y in np.arange(-2, 3)*(r/2.7): w = np.sqrt(max((r-60)**2-y*y, 0)); (h.add(box(2*w-160, 160, 210, 20), 'lacquer', (0, y, z-235)) if min(abs(y-k) for k in L) > 520 else None)
-    for i, (z, zz) in enumerate(((Z1, Z2), (Z2, Z3), (Z3, Z4)), 1): x, y = D[i]; ladder(h, x, y, z, zz+(780 if i < 3 else 700), 600, 'lacquer'); n = 'Ladder_%d' % i; h.spot(n+'_Low', (LANE, y, z)); h.spot(n+'_High', (LANE, y, zz)); h.col('Trigger_'+n, (900, 700, zz-z), (x+300, y, (z+zz)/2))
+    planks(h, disc(2020, 56).difference(rect(*way(*D[3]))), Z4, 'oakD', 340, 110); h.add(facing(lathe([(1700, 12390), (2100, 12390), (2100, 12450), (1700, 12450), (1700, 12390)], 40)), 'oakD')
+    for i, (z, r) in enumerate(((Z2, 3200), (Z3, 3300), (Z4, 2250)), 1): Q = [way(*D[i])]+([chute] if i < 3 else []); beams(h, np.arange(-2, 3)*(r/2.7), r, z-235, (160, 210, 20), 'lacquer', Q); [frame_hole(h, a, z, 130 if i < 3 else 110, 'lacquer') for a in Q]
+    for i, (z, zz) in enumerate(((Z1, Z2), (Z2, Z3), (Z3, Z4)), 1): x, y = D[i]; ladder(h, x, y, z, zz+1250, 600, 'lacquer'); n = 'Ladder_%d' % i; h.spot(n+'_Low', (LANE, y, z)); h.spot(n+'_High', (LANE, y, zz)); h.col('Trigger_'+n, (900, 700, zz-z), (x+300, y, (z+zz)/2))
     h.add(cyl(46, Z3+2300-Z1, 0, 12), 'brass', (*PO, (Z1+Z3+2300)/2)); h.add(cyl(150, 50, 14, 16), 'brass', (*PO, Z1+25)); h.spot('Pole_High', (LANE, PO[1], Z3)); h.spot('Pole_Mid', (LANE, PO[1], Z2)); h.spot('Pole_Low', (LANE, PO[1], Z1))
-    for p in ((700, -300, Z2-150), (800, 1600, Z3-150), (800, -1500, Z3-150), (800, 1500, Z4-600), (800, -1800, Z4-900), (300, 200, 14700)): lamp(h, p, 420, 150)
+    for p in ((700, -300, Z2-150), (1480, 1600, Z3-150), (800, -1500, Z3-150), (800, 1500, Z4-600), (800, -1800, Z4-900), (300, 200, 14700)): lamp(h, p, 420, 150)
     # ---- the light room
     with h.at((-650, 150, Z1)):
         h.add(cyl(900, 260, 50, 32), 'lacquer', (0, 0, 130)); h.add(ring(880, 90, 110, 24, 32), 'brass', (0, 0, 310)); h.add(facing(lathe([(0, 340), (640, 350), (780, 700), (780, 1250), (560, 1720), (360, 1850), (0, 1860)], 32, ang=60)), 'jar'); h.add(cyl(420, 150, 30, 24), 'brass', (0, 0, 1900)); h.add(cyl(130, 700, 0, 12), 'brass', (0, 0, 2250)); h.add(torus(700, 40, 32, 7), 'brass', (0, 0, 480))

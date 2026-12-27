@@ -1,6 +1,7 @@
 """Yuwakashi-maru: a rolling steamed-bun shop in the shape of a kettle."""
 from lib import *
 import things as T
+WAY = (-130, -800, 650, 470)      # opening around a ladder: room for a bean with a steamer at its left side (motioncheck.py measures it)
 F = profile([(3900, 2450), (4330, 2850), (4700, 3600), (4900, 4700), (4880, 5700), (4680, 6900), (4280, 7900), (3700, 8600), (3420, 8900)]); TH = 130      # outer skin
 Z1, Z2, Z3 = 3000, 5900, 8760; CAB = lambda z: np.full_like(np.asarray(z, float), 3300.); A = 70; LANE = 1700
 WHEEL = ((3500, 'F'), (0, 'M'), (-3500, 'R')); TRACK, RAD = 3150, 1350
@@ -148,11 +149,10 @@ def outside(h):
         for s in (-1, 1): h.add(box(80, 170, 2650, 14), 'oakD', (x+850, s*480, 2050), ry=-25.8)
 def inside(h):
     """three floors. People walk along x = LANE; furniture stands behind them"""
-    q = lambda z, e=20: disc(float(F(z))-TH-e, 72); hole = lambda x, y, w=940, d=860: rect(x-d/2, y-w/2, x+d/2, y+w/2); HL = (560, -650); HU = (560, 1450); LIFT = (1700, -3050); L1 = hole(*LIFT, 1300, 1300)
-    planks(h, q(2990), Z1, 'oak', 440, 140); planks(h, q(5830).difference(hole(*HL)).difference(L1), Z2, 'pine', 440, 140); planks(h, disc(3180, 64).difference(hole(*HU)), Z3, 'oak', 400, 130)
-    for z, r in ((Z2, 4700), (Z3, 3150)):
-        for y in np.arange(-3, 4)*(r/3.6): w = np.sqrt(max((r-60)**2-y*y, 0)); h.add(box(2*w-200, 200, 260, 24), 'oakD', (0, y+(170 if abs(y+650) < 300 else 0), z-280))
-    for n, (x, y), z in (('Ladder_1', HL, Z1), ('Ladder_2', HU, Z2)): ladder(h, x, y, z, (Z2 if z == Z1 else Z3)+780); h.spot(n+'_Low', (LANE, y, z)); h.spot(n+'_High', (LANE, y, Z2 if z == Z1 else Z3)); h.col('Trigger_'+n, (900, 700, 2900), (x+300, y, z+1450))
+    q = lambda z, e=20: disc(float(F(z))-TH-e, 72); hole = lambda x, y, w=940, d=860: rect(x-d/2, y-w/2, x+d/2, y+w/2); HL = (560, -650); HU = (560, 1450); LIFT = (1700, -3050); L1 = hole(*LIFT, 1300, 1300); way = lambda x, y: (x+WAY[0], y+WAY[1], x+WAY[2], y+WAY[3])
+    planks(h, q(2990), Z1, 'oak', 440, 140); planks(h, q(5830).difference(rect(*way(*HL))).difference(L1), Z2, 'pine', 440, 140); planks(h, disc(3180, 64).difference(rect(*way(*HU))), Z3, 'oak', 400, 130)
+    for z, r, Q in ((Z2, 4700, (way(*HL), L1.bounds)), (Z3, 3150, (way(*HU),))): beams(h, np.arange(-3, 4)*(r/3.6), r, z-280, (200, 260, 24), 'oakD', Q); frame_hole(h, Q[0], z, 140 if z == Z2 else 130, 'oakD')
+    for n, (x, y), z in (('Ladder_1', HL, Z1), ('Ladder_2', HU, Z2)): ladder(h, x, y, z, (Z2 if z == Z1 else Z3)+1250); h.spot(n+'_Low', (LANE, y, z)); h.spot(n+'_High', (LANE, y, Z2 if z == Z1 else Z3)); h.col('Trigger_'+n, (900, 700, 2900), (x+300, y, z+1450))
     lamp(h, (900, 700, Z2-150)); lamp(h, (900, -2000, Z2-150)); lamp(h, (900, 0, Z3-140)); lamp(h, (900, 2700, Z3-420), 260); lamp(h, (300, 0, 10650), 360, 190)
     # lift
     h.pivot('Lift', (*LIFT, Z1)); x, y = LIFT
@@ -216,7 +216,7 @@ def inside(h):
     with h.at((-700, -500, Z3)): T.stool(h)
     with h.at((-600, -2300, Z3)):
         h.add(box(700, 1500, 380, 24), 'oakD', (-900, 0, 190), rz=0); h.add(box(640, 1440, 130, 50), 'indigo', (-900, 0, 440)); h.add(box(500, 380, 150, 60), 'cream', (-900, 480, 560)); h.add(cyl(200, 330, 20, 14, r2=240), 'terra', (300, -150, 165)); [h.add(ball(120, 250, 40, 10, 6), 'leaf', (300+140*np.cos(a), -150+140*np.sin(a), 480+70*(i % 3)), rx=35*np.sin(a), ry=-35*np.cos(a), rz=np.degrees(a)+90) for i, a in enumerate(np.arange(9)*.7)]
-    h.add(cyl(10, 700, 0, 5), 'rope', (700, 900, 10300)); h.add(ball(50, n=8, k=6), 'red', (700, 900, 9930)); h.spot('Task_Whistle', (LANE, 900, Z3))
+    h.add(cyl(10, 700, 0, 5), 'rope', (1330, 900, 10300)); h.add(ball(50, n=8, k=6), 'red', (1330, 900, 9930)); h.spot('Task_Whistle', (LANE, 900, Z3))
     # collisions
     for n, z, r in (('Floor1', Z1, 4250), ('Floor2', Z2, 4650), ('Floor3', Z3, 3150)):
         cut = sorted([(y, w) for y, w in {'Floor1': [], 'Floor2': [(LIFT[1], 1300)], 'Floor3': []}[n]]); y0 = -r

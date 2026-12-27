@@ -148,10 +148,19 @@ def rivets(h, pts, r=38, look='brass', nrm=None):
     for i, p in enumerate(pts): h.add(c, look, p, rnd=.5)
 def ladder(h, x, y, z0, z1, w=640, look='oakD'):
     for s in (-1, 1): h.add(box(90, 80, z1-z0, 14), look, (x, y+s*w/2, (z0+z1)/2))
-    n = int((z1-z0-120)/330)
-    for i in range(n): h.add(cyl(32, w, 6, 8, axis=1), 'oak', (x, y, z0+300+i*330))
+    for i in range(int((z1-z0-400)/330)+1): h.add(cyl(32, w, 6, 8, axis=1), 'oak', (x, y, z0+300+i*330))
 def lamp(h, loc, drop=520, r=170, look='glow'):
     x, y, z = loc; h.add(cyl(16, drop, 0, 6), 'iron', (x, y, z-drop/2)); h.add(cyl(r*.55, 60, 12, 12), 'brass', (x, y, z-drop)); h.add(ball(r, r, r*.95, 16, 9), look, (x, y, z-drop-r)); h.add(torus(r*1.02, 14, 16, 6), 'brass', (x, y, z-drop-r)); h.spot('Light_%d' % (len(h.spots)), (x, y, z-drop-r))
+def beams(h, ys, r, z, size, look, holes):
+    """joists under a round floor. holes: rectangles (x0, y0, x1, y1) in it; a joist stops short of a hole, and every hole gets a frame"""
+    w, t, b = size
+    for y in ys:
+        L = np.sqrt(max((r-60)**2-y*y, 0))-100; cut = sorted((x0-70, x1+70) for x0, y0, x1, y1 in holes if y0-w/2-20 < y < y1+w/2+20); x = -L
+        for a, e in [*cut, (L, L)]:
+            if min(a, L)-x > 250: h.add(box(min(a, L)-x, w, t, b), look, ((x+min(a, L))/2, y, z))
+            x = max(x, e)
+def frame_hole(h, q, z, t, look):
+    x0, y0, x1, y1 = q; [h.add(box(60, y1-y0+120, t+50, 8), look, (x, (y0+y1)/2, z-(t+50)/2+4)) for x in (x0-30, x1+30)]; [h.add(box(x1-x0, 60, t+50, 8), look, ((x0+x1)/2, y, z-(t+50)/2+4)) for y in (y0-30, y1+30)]
 def rail(h, pts, z, high=850, look='brass', post='oakD', r=34, top=None):
     p = np.asarray(pts, float); h.add(pipe(np.c_[p, np.full(len(p), z+high)], r*1.3, 8), top or look); h.add(pipe(np.c_[p, np.full(len(p), z+high*.5)], r*.7, 6), look); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
     for t in np.linspace(0, d[-1], max(2, round(d[-1]/800)+1)): q = [np.interp(t, d, p[:, k]) for k in (0, 1)]; h.add(box(80, 80, high, 12), post, (q[0], q[1], z+high/2))

@@ -30,8 +30,8 @@ fi
 if [ "$car" = rolling-houses ]; then
   # exteriors, rooms and the crew are baked two at a time with two threads each
   bake() { printf '%s\n' "kettle ext 4096" "kettle int 4096" "lantern ext 4096" "lantern int 4096" "crew ext 2048" | T=2 xargs -P 2 -I{} sh -c 'python3 bake.py {}'; }
-  make() { printf '%s\n' kettle lantern crew cargo | xargs -P 2 -I{} python3 make.py {}; cp readme_unity.txt "$W"ROLLING_HOUSES/README.txt; }
-  check() { python3 uvcheck.py; for m in kettle lantern crew; do python3 flips.py $m; done; printf '%s\n' Yuwakashimaru Yobinto RH_Crew RH_Cargo | xargs -P 2 -I{} python3 check.py {}; }
+  make() { printf '%s\n' kettle lantern cargo | xargs -P 2 -I{} python3 make.py {}; python3 crew_make.py; cp readme_unity.txt "$W"ROLLING_HOUSES/README.txt; }
+  check() { python3 uvcheck.py; for m in kettle lantern crew; do python3 flips.py $m; done; python3 motioncheck.py; python3 crewcheck.py; printf '%s\n' Yuwakashimaru Yobinto RH_Cargo | xargs -P 2 -I{} python3 check.py {}; }
   case $step in
     parts) bake; make ;;
     check) check ;;

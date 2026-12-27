@@ -6,3 +6,4 @@ pillow==13.0.0.post1
 pymeshlab==2025.7.post1
 bpy==5.3.1
 fonttools==4.69.1
+ufbx==0.0.13

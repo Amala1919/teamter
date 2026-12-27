@@ -114,7 +114,8 @@ modeling/build.sh rolling-houses check
 ```
 
 やかん形のむしぱん屋「湯わかし丸」と、ちょうちん形の郵便局「夜便灯」。元の図はなく、名前も形も乗組員もオリジナル。
-壁がひらいて中の部屋が見え、乗組員5体と荷物8つが付く。三角形は LOD0 が約14万8千と約14万、LOD1 が約7万ずつ、LOD2 が約2万2千と約2万6千。
+壁がひらいて中の部屋が見え、乗組員5体と荷物8つが付く。三角形は LOD0 が約14万9千と約14万2千、LOD1 が約7万ずつ、LOD2 が約2万2千と約2万6千。
+乗組員は骨入りで、待つ、歩く、走る、持ち上げる、運ぶ、はしご、すべり棒、舵など15種類の動きが付く(その場で足踏みする作り、毎秒60コマ)。
 テクスチャは Blender の Cycles で焼き付ける(4096px を4枚と2048px を1枚。2つ並べて10分ほど)。
 看板の字に [Yuji Syuku](https://github.com/google/fonts/tree/main/ofl/yujisyuku)(SIL Open Font License)を使うので、
 `modeling/work/rolling-houses/font/YujiSyuku-Regular.ttf` に置いておく。
@@ -125,8 +126,12 @@ modeling/build.sh rolling-houses check
 | `kettle.py`, `lantern.py`, `crew.py` | 湯わかし丸、夜便灯、乗組員と荷物の定義 |
 | `looks.py`, `paint.py` | 表面の種類と色の表、焼き付けにだけ使う質感 |
 | `bake.py` | UV の展開と、陰影、色、でこぼこ、光る所の焼き付け |
-| `make.py` | 部品の親子関係、3段階の詳しさ、当たり判定の箱、FBX と GLB の書き出し |
+| `make.py` | 家2台と荷物の書き出し。部品の親子関係、3段階の詳しさ、当たり判定の箱、FBX と GLB |
+| `rig.py`, `motions.py` | 乗組員の骨と皮の割り当て、15種類の動き |
+| `crew_make.py` | 骨入りの乗組員と動きの書き出し(人物ごとの FBX と、種類ごとの動きの FBX) |
 | `uvcheck.py`, `flips.py`, `check.py` | 焼き直しが要るか、裏返った面、FBX の読み直しと寸法 |
+| `motioncheck.py` | 足のすべり、床へのめり込み、荷物の食い込み、はしごと棒の穴を通るときの余裕 |
+| `crewcheck.py` | 乗組員の FBX を ufbx で読み直し、皮の位置と骨の名前の道筋を確かめる |
 | `look.py`, `view.py`, `viewer.py` | 確認用の画像、観察台のデータ |
 
 設計の向きは mm、壁がひらく側が +X、前が +Y、上が +Z。書き出すときに180度回して、ほかのモデルと同じ向きにそろえる。
