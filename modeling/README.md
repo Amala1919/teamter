@@ -11,9 +11,10 @@
 | `crz-gt300/` | GT300レースカー(ゼッケン55) | - | - | 約9万 |
 | `vemac-rd350r/` | GT300レースカー(ゼッケン62) | - | - | 約8万 |
 | `ts010/` | Toyota TS010(1993年ル・マン、ゼッケン36) | - | - | 約8万 |
+| `rolling-houses/` | 歩いて入れる家2台(車ではない。オリジナル) | - | - | 約15万と約14万 |
 
 上の2台は、ゲームにそのまま載せるには重い。軽量化、UV、マテリアルの統合はまだ入っていない。
-下の3台は最初からゲーム用で、「ゲーム用の車」にまとめた。
+下の3台と `rolling-houses` は最初からゲーム用で、それぞれの節にまとめた。
 
 ## 使い方
 
@@ -104,6 +105,31 @@ modeling/build.sh ts010 parts
 | `check.py`, `view.py`, `viewer.py` | FBX の読み直しと寸法、確認用の画像、観察台のデータ |
 
 次からゲーム用の車を作るときは、`vemac-rd350r/` か `ts010/` を写して始める。
+
+## 歩いて入れる家(rolling-houses)
+
+```bash
+modeling/build.sh rolling-houses parts
+modeling/build.sh rolling-houses check
+```
+
+やかん形のむしぱん屋「湯わかし丸」と、ちょうちん形の郵便局「夜便灯」。元の図はなく、名前も形も乗組員もオリジナル。
+壁がひらいて中の部屋が見え、乗組員5体と荷物8つが付く。三角形は LOD0 が約14万8千と約14万、LOD1 が約7万ずつ、LOD2 が約2万2千と約2万6千。
+テクスチャは Blender の Cycles で焼き付ける(4096px を4枚と2048px を1枚。2つ並べて10分ほど)。
+看板の字に [Yuji Syuku](https://github.com/google/fonts/tree/main/ofl/yujisyuku)(SIL Open Font License)を使うので、
+`modeling/work/rolling-houses/font/YujiSyuku-Regular.ttf` に置いておく。
+
+| ファイル | 役割 |
+|---|---|
+| `lib.py`, `things.py` | 形を作る共通の関数、棚や樽などの小物 |
+| `kettle.py`, `lantern.py`, `crew.py` | 湯わかし丸、夜便灯、乗組員と荷物の定義 |
+| `looks.py`, `paint.py` | 表面の種類と色の表、焼き付けにだけ使う質感 |
+| `bake.py` | UV の展開と、陰影、色、でこぼこ、光る所の焼き付け |
+| `make.py` | 部品の親子関係、3段階の詳しさ、当たり判定の箱、FBX と GLB の書き出し |
+| `uvcheck.py`, `flips.py`, `check.py` | 焼き直しが要るか、裏返った面、FBX の読み直しと寸法 |
+| `look.py`, `view.py`, `viewer.py` | 確認用の画像、観察台のデータ |
+
+設計の向きは mm、壁がひらく側が +X、前が +Y、上が +Z。書き出すときに180度回して、ほかのモデルと同じ向きにそろえる。
 
 ## 座標
 

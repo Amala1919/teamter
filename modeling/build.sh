@@ -6,11 +6,11 @@
 #   glb      merge the STLs into one coloured GLB
 #   overlay  lay the model over the four-view drawing (needs the drawing)
 # CAD is the command that runs the 3D Builds build tool, see README.md.
-# crz-gt300, vemac-rd350r and ts010 are built straight into game files and need no CAD:
+# crz-gt300, vemac-rd350r, ts010 and rolling-houses are built straight into game files and need no CAD:
 #   parts    build it: FBX with three detail levels, textures, GLB
 #   check    read the FBX back and measure it
 #   overlay  lay the model over the four-view drawing or the photographs (needs them)
-#   viewer   files for the web viewer (vemac-rd350r, ts010)
+#   viewer   files for the web viewer (vemac-rd350r, ts010, rolling-houses)
 set -euo pipefail
 cd "$(dirname "$0")"
 car=${1:?usage: build.sh <car> [step] [part names]}; step=${2:-parts}; only=("${@:3}")
@@ -23,6 +23,20 @@ if [ "$car" = crz-gt300 ]; then
     check) python3 check.py ;;
     overlay) printf '%s\n' side front rear top | xargs -P 4 -I{} python3 compare.py {} ;;
     all) python3 make.py; python3 check.py; printf '%s\n' side front rear top | xargs -P 4 -I{} python3 compare.py {} ;;
+    *) echo "unknown step for $car: $step" >&2; exit 1 ;;
+  esac
+  exit
+fi
+if [ "$car" = rolling-houses ]; then
+  # exteriors, rooms and the crew are baked two at a time with two threads each
+  bake() { printf '%s\n' "kettle ext 4096" "kettle int 4096" "lantern ext 4096" "lantern int 4096" "crew ext 2048" | T=2 xargs -P 2 -I{} sh -c 'python3 bake.py {}'; }
+  make() { printf '%s\n' kettle lantern crew cargo | xargs -P 2 -I{} python3 make.py {}; cp readme_unity.txt "$W"ROLLING_HOUSES/README.txt; }
+  check() { python3 uvcheck.py; for m in kettle lantern crew; do python3 flips.py $m; done; printf '%s\n' Yuwakashimaru Yobinto RH_Crew RH_Cargo | xargs -P 2 -I{} python3 check.py {}; }
+  case $step in
+    parts) bake; make ;;
+    check) check ;;
+    viewer) python3 viewer.py "$W"viewer ;;
+    all) bake; make; check; python3 viewer.py "$W"viewer ;;
     *) echo "unknown step for $car: $step" >&2; exit 1 ;;
   esac
   exit

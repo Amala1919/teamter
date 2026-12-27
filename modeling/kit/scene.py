@@ -96,12 +96,12 @@ def shoot(views, name='r', w=1280, h=720, n=24):
     if not c: c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); bpy.context.collection.objects.link(c); s.camera = c; c.data.clip_start = .02
     for v in views:
         p, t, f = CAM[v]; c.location = p; c.data.angle = np.radians(f); c.rotation_euler = (Vector(t)-Vector(p)).to_track_quat('-Z', 'Y').to_euler(); s.render.filepath = os.path.join(OV, '%s_%s.png' % (name, v)); bpy.ops.render.render(write_still=True)
-def export():
+def export(glb=True):
     """GLB: closest version only. FBX: all three. Its axes are written into the points, so every node arrives in Unity without a rotation."""
     from mathutils import Matrix
     import io_scene_fbx.export_fbx_bin as X
     for o in bpy.data.objects: o.select_set(not o.name.endswith(('_LOD1', '_LOD2')))
-    bpy.ops.export_scene.gltf(filepath=WORK+FILE+'.glb', export_format='GLB', use_selection=True, export_yup=True, export_image_format='AUTO')
+    if glb: bpy.ops.export_scene.gltf(filepath=WORK+FILE+'.glb', export_format='GLB', use_selection=True, export_yup=True, export_image_format='AUTO')
     T = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
     for m in bpy.data.meshes: m.transform(T)
     for o in bpy.data.objects: o.location = T @ o.location; o.select_set(True)

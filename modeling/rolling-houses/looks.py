@@ -1,0 +1,31 @@
+"""Surfaces. Each look: colour, second colour, kind of texture, metal, smoothness, light it gives off."""
+import bpy, numpy as np
+L = {  # name: (kind, colour, second colour, metal, smooth, glow)
+ 'enamel': ('enamel', '2f6f62', '3f8a78', 0, .78, 0), 'cream': ('enamel', 'efe3c8', 'dccba6', 0, .62, 0), 'copper': ('metal', 'c8784a', '8f4a2c', 1, .66, 0), 'copperH': ('hammer', 'c27247', '7d4128', 1, .6, 0), 'brass': ('metal', 'd9ae5a', '93692a', 1, .7, 0), 'iron': ('metal', '3a3c42', '232428', .7, .42, 0), 'steel': ('metal', 'b9bfc4', '7d848a', 1, .7, 0), 'gold': ('enamel', 'dfa23a', 'c0801f', .3, .6, 0),
+ 'oak': ('wood', 'a8713f', '74451f', 0, .4, 0), 'oakD': ('wood', '6d432a', '432716', 0, .42, 0), 'pine': ('wood', 'd3a467', 'a8743c', 0, .4, 0), 'cedar': ('wood', 'b9784a', '87502c', 0, .35, 0), 'bark': ('wood', '6a4a35', '3d291c', 0, .15, 0), 'cut': ('wood', 'dcb27c', 'b98650', 0, .2, 0), 'bamboo': ('wood', 'dcbc78', 'b48c44', 0, .4, 0), 'bambooD': ('wood', 'b38a45', '805c26', 0, .35, 0), 'rattan': ('wood', 'c79a5c', '7e5628', 0, .35, 0),
+ 'plaster': ('stone', 'eadbc0', 'd3bd97', 0, .2, 0), 'brick': ('brick', 'b9614a', '7d8078', 0, .2, 0), 'stone': ('stone', 'a79c8c', '7f7568', 0, .22, 0), 'terra': ('stone', 'bd6a45', '914a2c', 0, .3, 0), 'rubber': ('stone', '2a2729', '1b191b', 0, .2, 0), 'soot': ('stone', '1c1613', '0f0c0a', 0, .1, 0),
+ 'red': ('enamel', 'c4402f', '96281f', 0, .6, 0), 'indigo': ('cloth', '2b4a86', '1d3462', 0, .12, 0), 'linen': ('cloth', 'e2d3b2', 'c2ac82', 0, .1, 0), 'canvas': ('cloth', '9a7f56', '74603f', 0, .1, 0), 'rope': ('cloth', 'c9a86d', '8d6f3f', 0, .1, 0), 'cord': ('cloth', 'b7483a', '8c3026', 0, .15, 0), 'leaf': ('enamel', '5d8a3f', '3d6630', 0, .45, 0), 'ink': ('enamel', '221d25', '16121a', 0, .5, 0),
+ 'bun': ('stone', 'fbf1df', 'ecd9b8', 0, .4, 0), 'dough': ('stone', 'f3e2c0', 'e2c99c', 0, .35, 0), 'flour': ('stone', 'faf6ec', 'ebe2ce', 0, .1, 0), 'jarB': ('enamel', '3e6f93', '2b5170', 0, .75, 0), 'water': ('enamel', '6fa9b8', '4f8a9d', 0, .95, 0), 'map': ('map', 'ecdcb4', 'a4683c', 0, .2, 0), 'kraft': ('stone', 'c69a66', 'a87c48', 0, .2, 0), 'paperW': ('stone', 'f7f1e3', 'e6dcc4', 0, .2, 0), 'paperB': ('stone', 'cfdbe6', 'aebfd0', 0, .2, 0), 'paperP': ('stone', 'efd0c6', 'dcae a0'.replace(' ', ''), 0, .2, 0),
+ 'lacquer': ('enamel', '3b1f3d', '2a142e', 0, .86, 0), 'plum': ('enamel', '6c2f57', '4c1f3e', 0, .6, 0), 'washi': ('washi', 'f8e3b4', 'edc67e', 0, .3, .55), 'washiI': ('washi', 'f3dfb6', 'e3c18a', 0, .25, .12), 'navy': ('cloth', '27305c', '1a2145', 0, .15, 0), 'tatami': ('cloth', 'b9b06f', '968c4b', 0, .15, 0), 'moss': ('enamel', '6c7a45', '4d5a2f', 0, .5, 0),
+ 'roof': ('tile', '33305f', '241f45', 0, .62, 0), 'glowP': ('washi', 'ffe9bd', 'f6cf8a', 0, .3, 1.1),
+ 'glow': ('light', 'ffe2a0', 'ffc861', 0, .5, 3.2), 'glowR': ('light', 'ff9a62', 'e8583a', 0, .4, 1.5), 'glowG': ('light', 'd8f58a', '9fd848', 0, .5, 3.), 'ember': ('light', 'ffa23c', 'e2401a', 0, .3, 3.4),
+ 'pane': ('glass', 'cfe4e0', None, 0, .95, 0), 'jar': ('glass', 'e6f0e4', None, 0, .95, 0),
+ 'bean': ('skin', '9b3b34', '7a2a28', 0, .55, 0), 'beanG': ('skin', '9dbb59', '7a9a3e', 0, .55, 0), 'beanY': ('skin', 'e6c57e', 'cba35a', 0, .55, 0), 'fly': ('skin', '4a3f63', '362c4d', 0, .55, 0), 'flyB': ('skin', '3f5a63', '2c444d', 0, .55, 0), 'flyL': ('skin', 'e9d9bd', 'd3bd97', 0, .4, 0), 'cheek': ('skin', 'f08f78', 'e67a66', 0, .4, 0), 'eye': ('enamel', '1a1416', '1a1416', 0, .92, 0), 'white': ('enamel', 'fbf7ee', 'efe8d8', 0, .5, 0), 'wing': ('glass', 'e8f0d8', None, 0, .8, 0)}
+def rgb(x): return tuple(int(x[i:i+2], 16)/255 for i in (0, 2, 4))
+def lin(c): c = np.asarray(c, float); return tuple(np.where(c <= .04045, c/12.92, ((c+.055)/1.055)**2.4))
+def flat(l):
+    if 'flat_'+l in bpy.data.materials: return bpy.data.materials['flat_'+l]
+    k, a, b, me, sm, gl = L[l]; m = bpy.data.materials.new('flat_'+l); m.use_nodes = True; I = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs; c = lin(rgb(a)); I['Base Color'].default_value = (*c, 1); I['Metallic'].default_value = me; I['Roughness'].default_value = 1-sm
+    if gl: I['Emission Color'].default_value = (*c, 1); I['Emission Strength'].default_value = gl
+    if k == 'glass': I['Alpha'].default_value = .22
+    return m
+def stage(night=False):
+    from mathutils import Vector
+    s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.use_denoising = True; s.cycles.transparent_max_bounces = 24; s.cycles.max_bounces = 6; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.render.threads_mode = 'FIXED'; s.render.threads = 2
+    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; bg = next(k for k in w.node_tree.nodes if k.type == 'BACKGROUND'); bg.inputs['Color'].default_value = (.13, .16, .3, 1) if night else (.72, .8, .92, 1); bg.inputs[1].default_value = .35 if night else .75
+    for d, e, c, a in (((-.55, -.35, -.75), 1.0 if night else 3.4, (.6, .7, 1) if night else (1, .93, .82), 6), ((-.6, .7, -.3), .25 if night else .9, (.8, .88, 1), 30)):
+        l = bpy.data.lights.new('sun', 'SUN'); l.energy = e; l.color = c; l.angle = np.radians(a); o = bpy.data.objects.new('sun', l); o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler(); bpy.context.collection.objects.link(o)
+    me = bpy.data.meshes.new('ground'); me.from_pydata([(-90, -90, 0), (90, -90, 0), (90, 90, 0), (-90, 90, 0)], [], [(0, 1, 2, 3)]); m = bpy.data.materials.new('ground'); m.use_nodes = True; I = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs; I['Base Color'].default_value = (.32, .3, .27, 1); I['Roughness'].default_value = .95; me.materials.append(m); bpy.context.collection.objects.link(bpy.data.objects.new('ground', me))
+def shoot(cam, out, w, h, n=16):
+    from mathutils import Vector
+    s = bpy.context.scene; p, t, f = cam; c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); bpy.context.collection.objects.link(c); s.camera = c; c.location = p; c.data.angle = np.radians(f); c.data.clip_end = 300; c.rotation_euler = (Vector(t)-Vector(p)).to_track_quat('-Z', 'Y').to_euler(); s.render.resolution_x, s.render.resolution_y = w, h; s.cycles.samples = n; s.render.filepath = out; bpy.ops.render.render(write_still=True)
