@@ -102,7 +102,26 @@ public class GinzaCircuitBuilder : AssetPostprocessor
         if (cars.Count == 0) { EditorUtility.DisplayDialog("Ginza Circuit", "No car model found. Put the folder Cars (CRZ_GT300, VEMAC_RD350R, TOYOTA_TS010) into Assets.", "OK"); return; }
         var man = new GameObject("Walker"); man.transform.SetParent(top.transform, false); man.transform.position = course.Point(START - 7, -.4f); var w = man.AddComponent<GinzaWalker>(); w.course = course;
         foreach (var c in UnityEngine.Object.FindObjectsOfType<Camera>()) if (c.CompareTag("MainCamera")) c.gameObject.SetActive(false); var eye = new GameObject("Camera") { tag = "MainCamera" }; eye.transform.SetParent(top.transform, false); var cam = eye.AddComponent<Camera>(); cam.allowHDR = true; eye.AddComponent<AudioListener>();
-        var sound = new GameObject("Sound"); sound.transform.SetParent(eye.transform, false); sound.AddComponent<AudioSource>(); var snd = sound.AddComponent<GinzaSound>(); var play = eye.AddComponent<GinzaPlay>(); play.course = course; play.cars = cars.ToArray(); play.walker = w; play.sound = snd; Selection.activeGameObject = eye; Debug.Log("Ginza Circuit: ready. Press Play, click into the picture: 1 walk, 2 drive.");
+        var sound = new GameObject("Sound"); sound.transform.SetParent(eye.transform, false); sound.AddComponent<AudioSource>(); var snd = sound.AddComponent<GinzaSound>(); var play = eye.AddComponent<GinzaPlay>(); play.course = course; play.cars = cars.ToArray(); play.walker = w; play.sound = snd; Look(top.transform, eye); Selection.activeGameObject = eye; Debug.Log("Ginza Circuit: ready. Press Play, click into the picture: 1 walk, 2 drive.");
+    }
+    static Type Kind(string n) => AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(n)).FirstOrDefault(t => t != null);
+    /// <summary>Picture effects of URP: tone curve, glow, vignette, a little grain. Looked up by name, so that this file also compiles without URP.</summary>
+    static void Look(Transform top, GameObject eye)
+    {
+        if (Now != Pipe.Urp) return; const string U = "UnityEngine.Rendering.Universal.";
+        try
+        {
+            string f = Root + "/Look.asset"; AssetDatabase.DeleteAsset(f); Type profile = Kind("UnityEngine.Rendering.VolumeProfile"), volume = Kind("UnityEngine.Rendering.Volume"); var p = ScriptableObject.CreateInstance(profile); AssetDatabase.CreateAsset(p, f);
+            Action<string, object[]> add = (name, v) =>
+            {
+                var c = (ScriptableObject)profile.GetMethod("Add", new[] { typeof(Type), typeof(bool) }).Invoke(p, new object[] { Kind(U + name), false }); c.name = name; AssetDatabase.AddObjectToAsset(c, p);
+                for (int i = 0; i < v.Length; i += 2) { object q = c.GetType().GetField((string)v[i]).GetValue(c); var set = q.GetType().GetMethod("Override"); Type t = set.GetParameters()[0].ParameterType; set.Invoke(q, new[] { t.IsEnum ? Enum.ToObject(t, v[i + 1]) : Convert.ChangeType(v[i + 1], t) }); }
+            };
+            add("Tonemapping", new object[] { "mode", 2 }); add("Bloom", new object[] { "threshold", .95f, "intensity", .35f, "scatter", .7f }); add("ColorAdjustments", new object[] { "contrast", 8f, "saturation", 4f }); add("Vignette", new object[] { "intensity", .22f, "smoothness", .4f }); add("FilmGrain", new object[] { "intensity", .12f }); add("ChromaticAberration", new object[] { "intensity", .05f }); add("MotionBlur", new object[] { "intensity", .12f });
+            EditorUtility.SetDirty(p); AssetDatabase.SaveAssets(); var o = new GameObject("Look"); o.transform.SetParent(top, false); var comp = o.AddComponent(volume); volume.GetField("sharedProfile").SetValue(comp, p);
+            Type data = Kind(U + "UniversalAdditionalCameraData"); var cam = eye.AddComponent(data); data.GetProperty("renderPostProcessing").SetValue(cam, true);
+        }
+        catch (Exception e) { Debug.LogWarning("Ginza Circuit: picture effects not set, add a Global Volume by hand (Tonemapping ACES, Bloom, Vignette). " + e.Message); }
     }
     const float START = 2286;
     /// <summary>The seven materials of a car, for the render pipeline in use.</summary>

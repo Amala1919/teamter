@@ -5,7 +5,8 @@
 ・この一式は、Unity を動かせない環境で作りました。FBX は別の読み取りソフトで軸・大きさ・向きを確かめ、
   C# は Unity の公開参照ファイルに対してコンパイルが通ることを確かめてあります。
   車、歩き、カメラの C# は、Unity の代わりの小さな模擬環境で1周走らせて、向き、車輪、カメラ、タイムを確かめました。
-  Unity の画面そのもの(見え方、重さ、シェーダーのコンパイル、当たり判定)は未確認です。
+  シェーダーは、URP の関数の代用品を相手に、別のコンパイラで文法と型だけ確かめました。
+  Unity の画面そのもの(見え方、重さ、URP の中でのシェーダー、当たり判定)は未確認です。
 ・動く完成形を先に見たいときは、ブラウザ版(ページ)が見本になります。
 
 ■ 入れ方(Unity 2021.3 以降 / おすすめは Unity 6 + URP)
@@ -16,7 +17,7 @@
      3. Put in the cars, a walker and the camera     車3台、歩く人、カメラ、音を入れる(1 か 2 のあとに)
    3 まで済んだら再生ボタンを押し、画面を1回クリックすると、歩く・走るができます。操作は下の「操作」へ。
 3. Window > Rendering > Lighting の Generate Lighting で、映り込み(Reflection Probe)を焼く。
-4. カメラの Post Processing を入れ、Bloom、Tonemapping(ACES か AgX)、Vignette を弱めに足すと、ブラウザ版に近づきます。
+4. 3 のメニューを使うと、URP では画面効果(ACES、Bloom、周辺減光、弱い粒子)も入ります。自分のカメラを使うときは、Global Volume に同じものを足してください。
    Color Space は Linear にしてください(Project Settings > Player)。
 
 ■ 操作

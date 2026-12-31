@@ -14,7 +14,7 @@
    続けて Iroha Circuit > Put in the cars, a walker and the camera を選ぶと、車3台、歩く人、カメラ、音が入ります。
    再生ボタンを押し、画面を1回クリックすると、歩く・走るができます。操作は下の「操作」へ。
 3. URP の設定(Universal Render Pipeline Asset)で、影の距離を 150〜200、カスケードを 4 にする。
-4. カメラの Post Processing を入れ、Bloom、Tonemapping(ACES か AgX)、Vignette を弱めに足す。
+4. 2 の後半のメニューで、URP では画面効果(ACES、Bloom、周辺減光、弱い粒子)も入ります。自分のカメラを使うときは、Global Volume に同じものを足してください。
    Color Space は Linear にしてください(Project Settings > Player)。
 
 ■ 操作

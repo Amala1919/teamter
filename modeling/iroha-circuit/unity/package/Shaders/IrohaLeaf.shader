@@ -97,6 +97,17 @@ Shader "IrohaCircuit/Leaf (URP)"
             half4 Frag(V i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); Cut(i.uv, i.cs); return i.cs.z; }
             ENDHLSL
         }
+        Pass
+        {
+            Name "DepthNormals" Tags { "LightMode"="DepthNormals" } ZWrite On
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            struct A { float4 p : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID }; struct V { float4 cs : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            V Vert(A i) { V o; UNITY_SETUP_INSTANCE_ID(i); UNITY_TRANSFER_INSTANCE_ID(i, o); o.cs = TransformWorldToHClip(Sway(TransformObjectToWorld(i.p.xyz), i.p.y)); o.uv = TRANSFORM_TEX(i.uv, _BaseMap); o.n = TransformObjectToWorldNormal(i.n); return o; }
+            half4 Frag(V i) : SV_Target { UNITY_SETUP_INSTANCE_ID(i); Cut(i.uv, i.cs); return half4(normalize(i.n), 0); }
+            ENDHLSL
+        }
     }
     FallBack "Universal Render Pipeline/Lit"
 }
