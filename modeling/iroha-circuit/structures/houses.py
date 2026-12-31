@@ -101,6 +101,46 @@ def lampion(m, x, y, z, L, name='lantern_chaya', glow=2.5):
             a0, a1 = [2*np.pi*v/n-np.pi/2 for v in (j, j+1)]; (r0, z0), (r1, z1) = pr[i], pr[i+1]; f = lambda r, a, zz: (x+r*np.cos(a), y+r*np.sin(a), z+zz); U = [uv[0]+(uv[2]-uv[0])*(((v+n/4) % n)/n if v < n else ((v+n/4) % n)/n) for v in (j, j+1)]; U[1] = U[0]+(uv[2]-uv[0])/n; V = [uv[1]+(uv[3]-uv[1])*(zz+.36)/.72 for zz in (z0, z1)]; m.quad('sign', [f(r0, a0, z0), f(r0, a1, z0), f(r1, a1, z1), f(r1, a0, z1)], 'rest', uv=[(U[0], V[0]), (U[1], V[0]), (U[1], V[1]), (U[0], V[1])], glow=glow)
     m.box((x-.07, y-.07, z+.34), (x+.07, y+.07, z+.4), 'metal_dark'); L.append(('p', (x, y-.45, z), (1, .62, .3), 25, .15))
 GOODS = [dict(tint=(.62, .12, .08)), dict(tint=(.85, .7, .3)), dict(tint=(.88, .84, .74)), dict(tint=(.2, .32, .24))]
+# ---- goods of the souvenir shops; pictures: tex/signs_goods.py ----------------------------------------
+KINDS = ['momiji', 'kuri', 'kurumi', 'yuba', 'manju', 'kogen', 'ringo', 'choco', 'soba', 'mizu', 'karinto', 'arare', 'dango', 'miso']; BAGS = ['senbei', 'karinto', 'konpeito', 'shiitake', 'mame', 'ume', 'ame', 'okaki']; JARS = dict(hachimitsu=(.62, .34, .06), kokemomo=(.36, .03, .06), nameko=(.20, .12, .07), ponzu=(.20, .13, .04), jizake=(.30, .42, .44)); TOWELS = ['leaf', 'wave', 'hemp', 'arrow', 'check', 'word']
+def art(m, p, name, part=(0, 0, 1, 1), **k): u0, v0, u1, v1 = sign(name, 'goods')[0]; a, b, c, d = u0+(u1-u0)*part[0], v0+(v1-v0)*part[1], u0+(u1-u0)*part[2], v0+(v1-v0)*part[3]; m.quad('sign', p, 'goods', uv=[(a, b), (c, b), (c, d), (a, d)], **k)
+def pile(m, x, y, z, k, n, r, w=.26, d=.2, h=.05):
+    """n flat boxes on each other, front at y; every one a little out of line"""
+    for i in range(n):
+        o = x+r.uniform(-.006, .006); a, b, c, e = o-w/2, o+w/2, z+i*h, z+(i+1)*h-.002; y0 = y+r.uniform(0, .008); y1 = y0+d
+        art(m, [(a, y0, c), (b, y0, c), (b, y0, e), (a, y0, e)], 'edge_'+k); art(m, [(b, y0, c), (b, y1, c), (b, y1, e), (b, y0, e)], 'edge_'+k, (0, 0, .7, 1)); art(m, [(a, y1, c), (a, y0, c), (a, y0, e), (a, y1, e)], 'edge_'+k, (.3, 0, 1, 1))
+    art(m, [(a, y0, e), (b, y0, e), (b, y1, e), (a, y1, e)], 'lid_'+k); return z+n*h
+def upright(m, x, y, z, k, w=.26, lean=.06):
+    """a lid set up for show, leaning back"""
+    h = w*.2/.26; f = (x-w/2, x+w/2); art(m, [(f[0], y, z), (f[1], y, z), (f[1], y+lean, z+h), (f[0], y+lean, z+h)], 'lid_'+k); art(m, [(f[0], y+lean, z+h), (f[1], y+lean, z+h), (f[1], y+lean+.05, z+h-.012), (f[0], y+lean+.05, z+h-.012)], 'edge_'+k); [art(m, [(a, y+.05*(e < 0)+.0, z), (a, y+.05*(e > 0), z), (a, y+lean+.05*(e > 0), z+h-.012*(e > 0)), (a, y+lean+.05*(e < 0), z+h-.012*(e < 0))], 'edge_'+k, (0, 0, .2, 1)) for a, e in zip(f, (-1, 1))]
+def bagrow(m, x, y, z, k, n, r, w=.155, step=.05):
+    """filled bags one behind the other, bulging in the middle"""
+    h = w*.24/.17
+    for i in range(n):
+        o, yy = x+r.uniform(-.008, .008), y+i*step; b = r.uniform(.02, .032); l = r.uniform(.02, .05); a, c = o-w/2, o+w/2; zz = z+h*.45
+        for q, (z0, z1, y0, y1, v0, v1) in enumerate(((z, zz, yy, yy-b, 0, .45), (zz, z+h, yy-b, yy+l, .45, 1))): art(m, [(a, y0+.012, z0), (c, y0+.012, z0), (c, y1+.012, z1), (a, y1+.012, z1)], 'bag_'+k, (0, v0, 1, v1))
+def jar(m, x, y, z, k, h=.12, r=.038, n=9):
+    """glass with a printed label and a metal lid; tall ones are bottles"""
+    c = dict(tint=JARS[k]); tall = h > .17; hb = h*.62 if tall else h*.86; lathe(m, [(r, 0), (r, hb), (r*.38, h*.80), (r*.36, h*.9)] if tall else [(r, 0), (r, hb*.94), (r*.86, hb)], (x, y, z), 'plastic', n=n, **c); lathe(m, [(r*.42, h*.9), (r*.42, h), (0, h)] if tall else [(r*.93, hb), (r*.93, h), (0, h)], (x, y, z), 'metal_panel', n=n, tint=(.62, .5, .2) if tall else (.55, .5, .42)); z0, z1 = z+hb*.16, z+hb*.8; R_ = r+.0012
+    for i in range(n): t0, t1 = [2*np.pi*v/n-np.pi/2 for v in (i, i+1)]; art(m, [(x+R_*np.cos(t0), y+R_*np.sin(t0), z0), (x+R_*np.cos(t1), y+R_*np.sin(t1), z0), (x+R_*np.cos(t1), y+R_*np.sin(t1), z1), (x+R_*np.cos(t0), y+R_*np.sin(t0), z1)], 'label_'+k, ((i/n+.75) % 1, 0, (i/n+.75) % 1+1/n, 1) if (i/n+.75) % 1+1/n <= 1 else (1-1/n, 0, 1, 1))
+def note(m, x, y, z, k, w=.11, lean=.035): h = w*(.08/.13 if k.startswith('price') else .16/.22); art(m, [(x-w/2, y, z), (x+w/2, y, z), (x+w/2, y+lean, z+h), (x-w/2, y+lean, z+h)], k); m.quad('solid', [(x+w/2, y+.002, z), (x-w/2, y+.002, z), (x-w/2, y+lean+.002, z+h), (x+w/2, y+lean+.002, z+h)], 'plaster', tint=(.8, .78, .7))
+def spread(m, x0, x1, y, z, dep, r, kind, seed, up=1.):
+    """fills one table or shelf: 0 boxes in piles, 1 bags in trays, 2 jars and boxes. y = its front edge"""
+    n = max(1, int((x1-x0)/.29)); X = [x0+(x1-x0)*(i+.5)/n for i in range(n)]
+    for i, x in enumerate(X):
+        k = KINDS[(seed*5+i) % 14]; b = BAGS[(seed*3+i) % 8]
+        if kind == 1: m.box((x-.135, y+.03, z), (x+.135, y+min(dep-.02, .34), z+.07), 'wood', skip='z', **WOOD2); [bagrow(m, x+e*.066, y+.07, z+.03, BAGS[(seed*3+i+(e > 0)*(i % 2)) % 8], max(2, int((dep-.12)/.055)), r, w=.128) for e in (-1, 1)]; note(m, x, y+.022, z+.004, 'price_%d' % ((seed+i) % 6), .10, .003)
+        elif kind == 2 and i % 2 == 0:
+            for a in (-.085, 0., .085):
+                for q in range(max(1, int((dep-.06)/.095))): jar(m, x+a, y+.07+q*.09, z, list(JARS)[(seed+i//2) % 5], .12 if (seed+i//2) % 5 < 3 else .22, n=8)
+            note(m, x, y+.012, z, 'price_%d' % ((seed+i+3) % 6), .10)
+        elif dep > .42: q = 1+(seed+i) % 2; t = pile(m, x, y+.05, z, k, q, r); pile(m, x, y+.27, z, k, int(r.integers(3, 6)*up), r); note(m, x+.04, y+.10, t, 'price_%d' % ((seed+i) % 6), .10)
+        else:
+            t = pile(m, x, y+.05, z, k, max(1, int(r.integers(2, 5)*up)), r, d=min(.2, dep-.07)); upright(m, x, y+.08, t, k, .235) if i % 2 == seed % 2 else note(m, x, y+.07, t, 'price_%d' % ((seed+i) % 6), .10)
+def towel(m, x, y, z, k, w=.2, L=.6):
+    """printed cotton over a rod, both sides"""
+    a = [(x+w*(i/3-.5), y+.012*(-1)**i) for i in range(4)]
+    for i in range(3): (p, u), (q, v) = a[i], a[i+1]; art(m, [(p, u, z-L), (q, v, z-L), (q, y, z), (p, y, z)], 'towel_'+k, (i/3, 0, (i+1)/3, 1)); art(m, [(q, v+.003, z-L), (p, u+.003, z-L), (p, y+.003, z), (q, y+.003, z)], 'towel_'+k, (i/3, 0, (i+1)/3, 1))
 def vboard(m, x, z0, w, name, y=0., sheet_='rest', d=.05, mat='wood'):
     """upright board flat on the wall"""
     uv, a, b = sign(name, sheet_); board(m, x, x+w, z0, z0+w*b/a, y-d, d, sheet_, uv, mat=mat, tint=WOOD['tint'] if mat == 'wood' else ALU['tint'], rim=.03)
@@ -110,22 +150,18 @@ def flagsign(m, x, z0, w, name, out=.12, sheet_='rest', glow=0., th=.12):
 def back(m, x0, x1, y, seed):
     """shelves with goods along the back wall"""
     r = np.random.default_rng(seed+90)
-    for j, z in enumerate((.95, 1.4, 1.85)):
-        m.box((x0+.1, y-.3, z-.03), (x1-.1, y, z), 'wood', skip='YxX', **WOOD2); n = 9
-        for i in range(n): x = x0+.2+(x1-x0-.4)*(i+.5)/n; hh = r.uniform(.12, .3); m.box((x-.1, y-.26, z), (x+.1, y-.05, z+hh), 'plastic', skip='zYxX', **GOODS[(i//3+j+seed) % 4])
+    for j, z in enumerate((.95, 1.4, 1.85)): m.box((x0+.1, y-.3, z-.03), (x1-.1, y, z), 'wood', skip='YxX', **WOOD2); spread(m, x0+.16, x1-.16, y-.29, z, .28, r, (0, 2, 0)[(j+seed) % 3], seed+j*2, .8)
     m.box((x0+.1, y-.34, 0), (x1-.1, y, .9), 'wood', skip='zYxX', **WOOD)
 def openshop(m, L, x0, x1, h, dep=2.3, seed=0):
-    """a shop that is already open: real room behind the front, stepped tables with boxes, things hanging from the beam"""
+    """a shop that is already open: real room behind the front, stepped tables with goods, towels hanging from the beam, posters on the side walls"""
     r = np.random.default_rng(seed+5); q = lambda p, mat, **k: m.quad('solid', p, mat, **k); f = dict(tint=(.62, .6, .55)); w = dict(tint=(.84, .74, .56))
     q([(x0, 0, 0), (x1, 0, 0), (x1, dep, 0), (x0, dep, 0)], 'concrete', **f); q([(x0, dep, h), (x1, dep, h), (x1, 0, h), (x0, 0, h)], 'wood', **WOOD2); q([(x0, dep, 0), (x0, 0, 0), (x0, 0, h), (x0, dep, h)][::-1], 'plaster', **w); q([(x1, 0, 0), (x1, dep, 0), (x1, dep, h), (x1, 0, h)][::-1], 'plaster', **w); q([(x0, dep, 0), (x1, dep, 0), (x1, dep, h), (x0, dep, h)], 'plaster', glow=2., **w); back(m, x0, x1, dep, seed)
+    P = ['road', 'lake', 'fall', 'gate']; art(m, [(x0+.006, .75, 1.32), (x0+.006, 1.27, 1.32), (x0+.006, 1.27, 2.06), (x0+.006, .75, 2.06)], 'poster_'+P[seed % 4]); art(m, [(x1-.006, 1.27, 1.32), (x1-.006, .75, 1.32), (x1-.006, .75, 2.06), (x1-.006, 1.27, 2.06)], 'poster_'+P[(seed+1) % 4])
     b = (x1-x0-.7)/2
-    for a, c in ((x0+.05, x0+.05+b), (x1-.05-b, x1-.05)):                          # tables left and right, a passage between
-        for j, (y0, y1, z) in enumerate(((.12, .72, .62), (.72, 1.3, .92))):
-            m.box((a, y0, 0), (c, y1, z), 'wood', skip='zY', **WOOD2); n = max(2, int((c-a)/.24))
-            for i in range(n):
-                g = GOODS[(i//2+j+seed) % 4]; x = a+(c-a)*(i+.5)/n; hh = r.uniform(.08, .24); m.box((x-.095, y0+.06, z), (x+.095, y0+.44, z+hh), 'plastic', skip='zY', **g)
-    for i in range(6): x = x0+(x1-x0)*(i+.5)/6; y = .35+.15*(i % 2); z = h-.12-r.uniform(.25, .4); m.box((x-.06, y-.02, z), (x+.06, y+.02, h-.1), 'fabric', skip='Z', **[dict(tint=(.45, .08, .06)), dict(tint=(.12, .16, .28))][i % 2])
-    m.quad('solid', [(x0+.3, .95, h-.05), (x0+.3, .8, h-.05), (x1-.3, .8, h-.05), (x1-.3, .95, h-.05)][::-1], 'plastic', tint=(1, .84, .6), glow=70.); L.append(('p', ((x0+x1)/2, .85, h-.25), WARM, 1800, .3))
+    for g, (a, c) in enumerate(((x0+.05, x0+.05+b), (x1-.05-b, x1-.05))):          # tables left and right, a passage between
+        for j, (y0, y1, z) in enumerate(((.12, .72, .62), (.72, 1.3, .92))): m.box((a, y0, 0), (c, y1, z), 'wood', skip='zY', **WOOD2); spread(m, a+.02, c-.02, y0, z, .56, r, (seed+g+j) % 2, seed*2+g+j*3)
+    for i in range(6): towel(m, x0+(x1-x0)*(i+.5)/6, .30+.12*(i % 2), h-.09, TOWELS[(i+seed) % 6])
+    tube(m, [(x0+.05, .36, h-.085), (x1-.05, .36, h-.085)], .012, 'wood', n=5, ends=False, **WOOD); m.quad('solid', [(x0+.3, .95, h-.05), (x0+.3, .8, h-.05), (x1-.3, .8, h-.05), (x1-.3, .95, h-.05)][::-1], 'plastic', tint=(1, .84, .6), glow=70.); L.append(('p', ((x0+x1)/2, .85, h-.25), WARM, 1800, .3))
 def boards(m, w, h=1.05, y=0., k=WOOD, x0=0.):
     """dark boarding round the foot of a wall, rail on top"""
     bar(m, x0, w, y-.022, y, 0, h, 'wood', 'YzZ', **k); bar(m, x0, w, y-.05, y, h, h+.07, 'wood', 'YxX', **k)
@@ -153,19 +189,16 @@ def awning(m, x0, x1, cl):
     for x in (x0+.06, (x0+x1)/2, x1-.06): tube(m, [(x, -1.74, 2.58), (x, -.05, 2.5)], .018, 'galvanized', n=5, ends=False)
     for x, e in ((x0, 1), (x1, -1)): m.add('solid', [(x, -.03, 3.36), (x, -.95, 3.0), (x, -1.75, 2.62), (x, -.03, 2.62)], [(0, 1, 2), (0, 2, 3)] if e < 0 else [(0, 2, 1), (0, 3, 2)], [(0, .7), (.9, .4), (1.7, 0), (0, 0)], 'fabric', nrm=(-e, 0, 0), tint=cl[0])
 def goods(m, bays, b, seed):
-    """tables before the front with boxes in steps, a turning stand with cards, baskets"""
-    r = np.random.default_rng(seed+31); C2 = [(.5, .1, .07), (.12, .16, .28), (.16, .3, .2), (.6, .5, .3)][seed % 4]
+    """tables before the front with printed cloths, goods on them, a turning stand with picture cards"""
+    r = np.random.default_rng(seed+31); C2 = [(.42, .03, .03), (.05, .09, .22), (.10, .21, .09), (.52, .33, .07)]; F = ['meibutsu', 'omiyage', 'kashi', 'asa']; t = 0
     for j, x0 in enumerate(bays):
-        a, c = x0+.25, x0+b*.5-.32
         for a, c in ((x0+.2, x0+b*.5-.42), (x0+b*.5+.42, x0+b-.2)):
-            m.box((a, -.95, .0), (c, -.4, .62), 'fabric', skip='zZ', tint=C2); m.box((a-.03, -.98, .62), (c+.03, -.37, .66), 'wood', skip='z', **WOOD2); n = max(2, int((c-a)/.2))
-            for k, (y, zz) in enumerate(((-.92, .66), (-.66, .74))):
-                for i in range(n): x = a+(c-a)*(i+.5)/n; h = r.uniform(.06, .2)+k*.08; m.box((x-.08, y, .66), (x+.08, y+.22, .66+h), 'plastic', skip='zY', **GOODS[(i//2+j+k+seed) % 4])
+            f = (seed+t) % 4; m.box((a, -.95, .0), (c, -.4, .62), 'fabric', skip='zZ', tint=C2[f]); art(m, [(a, -.952, .02), (c, -.952, .02), (c, -.952, .62), (a, -.952, .62)], 'front_'+F[f]); m.box((a-.03, -.98, .62), (c+.03, -.37, .66), 'wood', skip='z', **WOOD2)
+            spread(m, a, c, -.96, .66, .57, r, (0, 1, 2, 1)[(t+seed) % 4], seed*3+t*2+1); x_ = (a+c)/2; tube(m, [(x_, -.415, .66), (x_, -.415, 1.05)], .006, 'galvanized', n=4, ends=False); note(m, x_, -.425, .95, ['pop_try', 'pop_best', 'pop_season'][(t+seed) % 3], .2, .0); t += 1
         if j == 0:
-            x = x0+b-.05; tube(m, [(x, -1.25, 0), (x, -1.25, 1.75)], .02, 'galvanized', n=5); q_ = [(.55, .3), (.9, .3), (1.25, .3)]
-            for z, h in q_:
-                for i in range(8):
-                    t0, t1 = [2*np.pi*(i+g)/8 for g in (.06, .94)]; p = [(x+k*np.cos(t), -1.25+k*np.sin(t), v) for k, t, v in ((.24, t0, z), (.24, t1, z), (.26, t1, z+h), (.26, t0, z+h))]; c_ = dict(tint=[(.75, .3, .12), (.25, .45, .6), (.8, .74, .6), (.3, .42, .2), (.7, .55, .2)][int(r.integers(5))]); m.quad('solid', p, 'plastic', **c_); m.quad('solid', p[::-1], 'plastic', tint=(.7, .68, .62))
+            x = x0+b-.05; tube(m, [(x, -1.25, 0), (x, -1.25, 1.75)], .02, 'galvanized', n=5); lathe(m, [(.22, 0), (.2, .03), (.03, .05)], (x, -1.25, 0), 'metal_dark', n=8, tint=(.2, .2, .2))
+            for q, z in enumerate((.55, .9, 1.25)):
+                for i in range(8): t0, t1 = [2*np.pi*(i+g)/8 for g in (.05, .95)]; p = [(x+k*np.cos(t_), -1.25+k*np.sin(t_), v) for k, t_, v in ((.24, t0, z), (.24, t1, z), (.26, t1, z+.3), (.26, t0, z+.3))]; art(m, p, 'card_%d' % ((i*2+q*3+seed) % 6)); m.quad('solid', p[::-1], 'plastic', tint=(.7, .68, .62))
 def souvenir(m, L, w=9., d=9., name='fascia_omiyage', open_=1, v=0, sh='rest', noren='noren_chaya', early=False, wsign=None, flag='nobori_dango', front=0, cl=None):
     """two storeys, eaves to the street; shop front 0: board under a small roof, 1: striped awning, board on the wall above, 2: small roof, long cloth before two bays, board on the roof"""
     K = [WHITE, CREAM][v % 2]; h1, H = 3.0, 5.9; n = 3; b = w/n; doors = []; up_ = .32 if front == 1 else 0.

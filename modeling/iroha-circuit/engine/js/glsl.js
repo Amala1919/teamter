@@ -21,12 +21,12 @@ vec4 field(vec2 p){ vec4 f = textureLod(uField, (p-uFieldR.xy)*uFieldR.zw, 0.); 
 `;
 
 export const VERT = FIELD + /* glsl */`
-uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform float uTime;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float uTime;
 in vec4 aPos, aNrm, aTint, aL0, aL1; in vec2 aUV;
-out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vT; out vec3 vE; out vec4 vX; out float vH; flat out int vL; flat out float vSeed;
+out vec3 vP; out vec3 vN; out vec2 vUV; out vec4 vT; out vec3 vE; out vec4 vX; out float vH; flat out int vL; flat out float vSeed; out vec3 vQ; out vec2 vR;      // vQ, vR: place seen from the eye and uv without its offset, fine enough for derivatives far from the origin
 void main(){
   mat4 M = modelMatrix; vec3 p = mat3(M)*aPos.xyz+M[3].xyz; vUV = vec2(M[0].w, M[1].w)+aUV*M[2].w; vT = vec4(aTint.rgb*aTint.rgb*2., aTint.a*aTint.a*64.); vSeed = aNrm.w*.5+.5; vL = int(aPos.w+.5);
-  vE = rgbm(aL0); vX = aL1; vP = p; vN = aNrm.xyz; vH = max(p.z-groundAt(p.xy), 0.)+.2; gl_Position = projectionMatrix*(viewMatrix*vec4(p, 1.));
+  vE = rgbm(aL0); vX = aL1; vP = p; vQ = mat3(M)*aPos.xyz+(M[3].xyz-cameraPosition); vR = aUV*M[2].w; vN = aNrm.xyz; vH = max(p.z-groundAt(p.xy), 0.)+.2; gl_Position = projectionMatrix*(viewMatrix*vec4(p, 1.));
 }`;
 
 // light, sky, shadow, mist
@@ -177,7 +177,7 @@ oC = vec4(veil(lake(W, V, dist), vP), 1.); return; }
 }`.replace('open_', 'field(vP.xy).z');
 
 export const SOLID = /* glsl */`
-in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vT; in vec3 vE; in vec4 vX; in float vH; flat in int vL; flat in float vSeed; out vec4 oC;
+in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vT; in vec3 vE; in vec4 vX; in float vH; flat in int vL; flat in float vSeed; in vec3 vQ; in vec2 vR; out vec4 oC;
 uniform mat4 uCarInv; uniform vec4 uCarBox; uniform sampler2D uGrain, uLeafS; uniform vec4 uLeafR[3]; uniform float uLen;
 vec4 f0_(vec2 p){ return field(p); }
 vec2 sat2(vec2 v){ return clamp(v, 0., 1.); }
@@ -186,7 +186,7 @@ vec4 strew(vec2 p, float dens){      // single leaves that lie on the road: colo
   const float C = .84; vec2 c = floor(p/C), q = p/C-c, dx = dFdx(p)/C, dy = dFdy(p)/C; float h = hash(c), g = hash(c+17.3); if (h > dens*1.6) return vec4(0.); int k = int(g*4.); if (k == 1) { q = vec2(q.y, 1.-q.x); dx = vec2(dx.y, -dx.x); dy = vec2(dy.y, -dy.x); } else if (k == 2) { q = 1.-q; dx = -dx; dy = -dy; } else if (k == 3) { q = vec2(1.-q.y, q.x); dx = vec2(-dx.y, dx.x); dy = vec2(-dy.y, dy.x); }
   vec4 r = uLeafR[int(hash(c+5.1)*2.99)]; vec2 s = r.zw-r.xy; vec4 t = textureGrad(uLeafS, r.xy+clamp(q, .01, .99)*s, dx*s, dy*s); return vec4(lin(t.rgb), smoothstep(.3, .6, t.a)*sat((dens*1.6-h)*6.)); }
 void main(){
-  vec3 Ng = normalize(vN), D = cameraPosition-vP; float dist = length(D); vec3 V = D/dist; if (dot(Ng, V) < 0. && vL == LRAIL) Ng = -Ng; vec4 l0 = uLay[vL*2], l1 = uLay[vL*2+1]; vec2 uv = vUV*l0.xy, dx = dFdx(uv), dy = dFdy(uv); float lay = float(vL); vec4 f = field(vP.xy); vec4 A, B; vec3 alb, emi = vec3(0.), N; float hgt = .5, metal = l0.w, rough, ao;
+  vec3 Ng = normalize(vN), D = -vQ; float dist = length(D); vec3 V = D/dist; if (dot(Ng, V) < 0. && vL == LRAIL) Ng = -Ng; vec4 l0 = uLay[vL*2], l1 = uLay[vL*2+1]; vec2 uv = vUV*l0.xy, dx = dFdx(vR)*l0.xy, dy = dFdy(vR)*l0.xy; float lay = float(vL); vec4 f = field(vP.xy); vec4 A, B; vec3 alb, emi = vec3(0.), N; float hgt = .5, metal = l0.w, rough, ao;
   if (vL == LWATER){ oC = vec4(veil(lake(vP, V, dist), vP), 1.); return; }
 #ifdef GROUND
   if (vL == LLITTER || vL == LROCK){ soil(vP, Ng, dist, f.z, alb, N, rough, ao); alb *= mix(vec3(1.), vT.rgb, .6); metal = 0.; rough = max(rough, mix(1.02, .8, smoothstep(.65, .5, Ng.z))); } else {      // loose leaves mirror no sky, like the terrain behind them
@@ -198,7 +198,7 @@ void main(){
   sd = 0.;
 #endif
   alb = A.rgb*vT.rgb; emi = A.rgb*vT.rgb*vT.w*uLampK; hgt = A.a; rough = B.z; ao = B.w; vec2 n2 = B.xy*2.-1.;
-  vec3 q0 = dFdx(vP), q1 = dFdy(vP); vec2 t0 = dFdx(vUV), t1 = dFdy(vUV); vec3 T = q0*t1.y-q1*t0.y, Bt = q1*t0.x-q0*t1.x; float mx = max(dot(T, T), dot(Bt, Bt)), iv = mx > 0. ? inversesqrt(mx) : 0.; if (t0.x*t1.y-t0.y*t1.x < 0.) iv = -iv; vec3 nt = vec3(n2, sqrt(max(1.-dot(n2, n2), .05)));
+  vec3 q0 = dFdx(vQ), q1 = dFdy(vQ); vec2 t0 = dFdx(vR), t1 = dFdy(vR); vec3 T = q0*t1.y-q1*t0.y, Bt = q1*t0.x-q0*t1.x; float mx = max(dot(T, T), dot(Bt, Bt)), iv = mx > 0. ? inversesqrt(mx) : 0.; if (t0.x*t1.y-t0.y*t1.x < 0.) iv = -iv; vec3 nt = vec3(n2, sqrt(max(1.-dot(n2, n2), .05)));
 #ifdef ROAD
   vec2 pw = vP.xy;
 #else
@@ -215,7 +215,7 @@ void main(){
 #endif
 #endif
 #ifdef ROAD
-  float gr = 0.; { float S = vUV.x, dd = vUV.y, X = vX.z*12.8-6.4, br = vX.w; float px = max(length(vec2(dFdx(dd), dFdy(dd))), 1e-4), ps = max(length(vec2(dFdx(S), dFdy(S))), 1e-4); float in_ = vX.x;
+  float gr = 0.; { float S = vUV.x, dd = vUV.y, X = vX.z*12.8-6.4, br = vX.w; float px = max(length(vec2(dFdx(vR.y), dFdy(vR.y))), 1e-4), ps = max(length(vec2(dFdx(vR.x), dFdy(vR.x))), 1e-4); float in_ = vX.x;
     // age: mottled, wheel paths polished, repairs, tar in the cracks
     float wheel = exp(-pow((abs(abs(dd)-1.78)-.78)/.34, 2.)); alb *= 1.-.1*wheel; rough *= 1.-.12*wheel; float L = floor(dd/3.5+.5); vec2 id = vec2(floor(S/23.+hash(vec2(L, 3.1))), L); float h = hash(id*1.31+7.7), a = hash(id+3.3), b = hash(id+9.1), tar = 0., nw = 0.;
     if (h < .22){ vec2 q = vec2(fract(S/23.+hash(vec2(L, 3.1)))*23., (dd/3.5+.5-L)*3.5), lo = vec2(1.+a*9., .08+.5*step(.6, b)), hi = vec2(21.-b*8., 3.42); vec2 e = min(q-lo, hi-q); float k = min(e.x+(m1.x-.5)*.05, e.y+(m1.y-.5)*.04), p = max(px, ps*.4); nw = smoothstep(-p, p+.01, k); alb *= mix(1., h < .12 ? .62 : 1.3, nw); tar = seam(k, .035, p)*.85; }
@@ -226,7 +226,7 @@ void main(){
     float shade = sat(f.x*.4)*.75+sat(f.y*.12)*.35; float edge = smoothstep(1.1, .0, ((vSeed*2.-1.)*2.5+3.-abs(dd))); float damp = in_ < .5 ? .1 : smoothstep(.74, .92, shade*.3+(m0.z-.5)*.9+(m0.x-.5)*.3+edge*.28-wheel*.22+(.5-hgt)*.35+tar*.1); alb *= mix(1.45, .8, damp); rough = mix(rough, .24+.25*hgt, damp); nt.xy *= 1.-.45*damp; rough = clamp(rough, .1, 1.);
     // leaves: many along the edges, some blown to the middle, none in a tunnel
     float lw = sat(edge*1.1+smoothstep(.6, .88, m0.w)*.2-.14*wheel-.01)*smoothstep(.3, .9, in_)*step(dist, 90.); if (lw > .01){ vec4 l = strew(vP.xy, lw*.8); vec4 l2 = strew(vP.yx*.93+3.7, lw*lw*.7); float fd = smoothstep(90., 40., dist); vec3 lc = l.a > l2.a ? l.rgb : l2.rgb; float la = max(l.a, l2.a)*fd; alb = mix(alb, lc*.85, la); rough = mix(rough, .6, la); nt.xy = mix(nt.xy, vec2(.0), la*.6); damp *= 1.-la; }
-    if (dist < 50.){ vec2 g0 = dFdx(vP.xy), g1 = dFdy(vP.xy); float sh = min(length(g0), length(g1)), lg = max(log2(max(sh*1.25, .0045)/.0045), 0.), fl = floor(lg), fr = fract(lg), t = exp2(-fl)/(.0045*256.); vec4 a_ = textureGrad(uGrain, vP.xy*t, g0*t*.3, g1*t*.3)-.5; gr = smoothstep(50., 8., dist)*(1.-tar*.7); nt.xy += a_.xy*.34*gr; alb *= 1.+a_.z*.7*gr; }
+    if (dist < 50.){ vec2 g0 = dFdx(vQ.xy), g1 = dFdy(vQ.xy); float sh = min(length(g0), length(g1)), lg = max(log2(max(sh*1.25, .0045)/.0045), 0.), fl = floor(lg), fr = fract(lg), t = exp2(-fl)/(.0045*256.); vec4 a_ = textureGrad(uGrain, vP.xy*t, g0*t*.3, g1*t*.3)-.5; gr = smoothstep(50., 8., dist)*(1.-tar*.7); nt.xy += a_.xy*.34*gr; alb *= 1.+a_.z*.7*gr; }
   }
 #else
   if (Ng.z < .5 && metal < .5){ float st = texture(uNoise, vec2(pw.x*.55+vSeed, pw.y*.018)).x*.6+texture(uNoise, vec2(pw.x*1.9, pw.y*.05+vSeed)).y*.4; float run = smoothstep(.5, .75, st); alb *= 1.-.38*run; alb = mix(alb, alb*vec3(.55, .66, .4), smoothstep(.55, .8, m0.w+m1.y*.2-.1)*.6*(1.-f.z*.6)); }      // walls: streaks, moss

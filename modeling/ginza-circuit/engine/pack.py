@@ -109,10 +109,17 @@ class Relight:
         q = np.unique(np.c_[(p/.1).round(), (n*4).round()].astype(np.int32), axis=0, return_index=True, return_inverse=True); i = q[1]; d, k = s.tree.query(np.c_[p[i], n[i]*2.5], k=4, distance_upper_bound=9.); bad = ~np.isfinite(d); w = np.where(bad, 0, 1/(d+.05)**2); v = (s.v[np.where(bad, 0, k)]*w[:, :, None]).sum(1)/np.maximum(w.sum(1), 1e-9)[:, None]; m = bad.all(1)
         if m.any(): v[m] = fakelight(p[i][m], n[i][m])*[.5, .5, .5, .3, .3, .3]
         return v[q[2].reshape(-1)]
+EVEN = np.array([all(abs(120/t-round(120/t)) < 1e-6 for t in l['tile']) for l in LAY])
+def near_uv(uv, la, tri):
+    """A block stores its uv in 65535 steps. Metres along the lap or on the map (thousands) would make steps of 6 to 30 cm, so every triangle is moved by whole 120 m, in which the patterns repeat evenly, to near 0."""
+    uv = np.asarray(uv, float); c = uv[tri].mean(1); sh = np.where((np.abs(c) > 130) & EVEN[np.asarray(la)[tri[:, 0]].astype(int) & 1023][:, None], -120*np.round(c/120), 0).astype(np.int64)
+    if not sh.any(): return np.arange(len(uv)), uv, tri
+    q, inv = np.unique(np.c_[tri.ravel(), np.repeat(sh, 3, axis=0)], axis=0, return_inverse=True); return q[:, 0], uv[q[:, 0]]+q[:, 1:], inv.reshape(-1, 3)
 def meshes():
     RL = Relight() if os.path.exists(LIGHT+'/pts_pos.npz') else None; moved = 0
     bad = {}; B = {}; nolight = 0
     def give(key, p, n, uv, ti, gl, la, ex, sd, tri):
+        if key[1] in ('ground', 'solid', 'mark'): i, uv, tri = near_uv(uv, la, tri); p, n, ti, gl, la, ex, sd = [np.asarray(v)[i] for v in (p, n, ti, gl, la, ex, sd)]
         q = B.setdefault(key, [[], [], [], [], [], [], [], [], [], 0]); o = q[9]
         for l, v in zip(q, (p, n, uv, ti, gl, la, ex, sd)): l.append(v)
         q[8].append(tri+o); q[9] += len(p)

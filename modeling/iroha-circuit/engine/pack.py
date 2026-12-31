@@ -30,7 +30,7 @@ def materials():
     M = js(TEX+'/materials.json'); out = []
     for n in LAYN: q = M.get(n, {}); t = float(q.get('tile', 1.)); xy = q.get('tile_xy') or [t, t]; out.append(dict(name=n, tile=[float(x) for x in xy], porous=float(q.get('porous', 0.)), metal=float(q.get('metal', 0)), height=float(q.get('height_mm', 2.) or 0), organic=int(n in ('asphalt', 'asphalt_old', 'leaf_litter', 'grass_dry', 'gravel', 'rock', 'moss_rock', 'concrete')), far=0))
     return out
-LAYN, SHN = used(); LAY = materials(); LI = {m['name']: i for i, m in enumerate(LAY)}
+LAYN, SHN = used(); LAY = materials(); LI = {m['name']: i for i, m in enumerate(LAY)}; SOILS = [LI[n] for n in ('leaf_litter', 'rock') if n in LI]
 def sheets():
     S = {}
     for f, base, kind in ((TEX+'/signs.json', TEX, 'sign'), (TEX+'/leaves.json', TEX, 'leaf'), (PROPS+'/sheets.json', PROPS, 'sign'), (ST+'/sheets.json', ST, 'sign')):
@@ -168,7 +168,7 @@ def meshes():
             for sub in ((False, True) if kind == 'road' else (None,)):
                 t = tri[(cid == k)] if sub is None else tri[(cid == k) & (mk == sub)]
                 if not len(t): continue
-                u, inv = np.unique(t.ravel(), return_inverse=True); w = uv[u]; key = bk
+                key = bk; u, w, inv = near_uv(t, uv, la, k, bk if sub is not False and b == 'solid' else '')
                 if sub is False: key = 'road'; w = np.c_[np.unwrap(s[u], period=C.N), d[u]]; w[:, 0] += C.N*np.round((k*CH-w[:, 0])/C.N) if len(w) else 0
                 if sub is True: key = 'mark'
                 sv = np.full(len(u), sd % 256, np.uint8) if key != 'road' else np.clip(np.round((np.where(d[u] > 0, C.at('hwL', s[u]), C.at('hwR', s[u]))-3)/2.5*127), 0, 127).astype(np.uint8); give((int(k), key), p[u], n[u], w, A['tint'][u], A['glow'][u, 0], la[u], ex[u], sv, inv.reshape(-1, 3))      # the road carries its half width as seed
@@ -191,6 +191,13 @@ def meshes():
         if bl: parts.append(dict(id=cid, blocks=bl, s=cid*CH if cid < 1000 else None))
       if parts: e = put('mesh/%d.bin' % grp[0], raw); e['parts'] = parts; out.append(e); tot += e['bytes']
     log('bank strips pressed under the road at s =', sorted(set(PRESSED))); log('blocks: %d files, %.1f MB, triangles %s, unknown names: %s' % (len(out), tot/1e6, tk, bad)); MAN['chunks'] = out; MAN['lamps'] = [[round(float(x), 3) for x in l] for l in LAMPS]; obstacles()
+def near_uv(t, uv, la, k, bk):
+    """One block stores its uv in 65535 steps. Metres along the lap (up to 15800) next to small parts that count from 0 would make steps of 24 cm, so every triangle is moved by whole 120 m - all patterns repeat evenly in that - to the place of its block."""
+    if bk not in ('ground', 'rail', 'mark', 'solid') and bk: bk = ''
+    if not bk: u, inv = np.unique(t.ravel(), return_inverse=True); return u, uv[u], inv.reshape(-1)
+    if bk == 'ground': e = np.isin(la, SOILS); uv = np.where(e[:, None], [k*CH+CH/2, 0.] if k < 1000 else [0., 0.], uv)      # the forest floor is drawn by place, not by uv
+    off = np.array([k*CH+CH/2, 0.] if k < 1000 else [0., 0.])-uv[t].mean(1); sh = np.where(np.abs(off) > 130, 120*np.round(off/120), 0).astype(np.int64)
+    q, inv = np.unique(np.c_[t.ravel(), np.repeat(sh, 3, axis=0)], axis=0, return_inverse=True); return q[:, 0], uv[q[:, 0]]+q[:, 1:], inv.reshape(-1)
 def feet(A):
     from scipy import ndimage; pts = []
     for x in A.values():
