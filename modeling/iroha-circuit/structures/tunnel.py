@@ -29,10 +29,10 @@ class Bore:
             if R.random() < .3: s.crack(u+R.uniform(2, 8), R.uniform(.25, .6))
         for x in getattr(s, 'nx', []): s.niche(x)
     def stain(s, u, side, w, h):
-        """damp run on the lining, foot at the side walk, bent with the wall"""
-        base = s.l[1]+.05; n = 5; g = np.linspace(base, base+h, n+1); g = g if side == 0 else s.l[-1]-g; e = 1 if side == 0 else -1
-        for off, f, tn in ((.012, 1., .8), (.02, .5, .62)):                             # damp concrete: wide pale edge, darker heart; narrow at the top
-            pt = [s.on(x, off) for x in g]; wd = w*.5*f*np.array([.55, .8, .62, .5, .3, .06])*R.uniform(.75, 1.25, 6); c = u+np.cumsum(R.uniform(-.07, .07, 6))
+        """water marks on the lining: a few narrow runs of different length that end at the side walk, bent with the wall"""
+        base = s.l[1]+.05; e = 1 if side == 0 else -1
+        for x in u+R.uniform(-w/2, w/2, int(3+w*2.5)):
+            n = 5; top = h*R.uniform(.35, 1); g = np.linspace(base, base+top, n+1); g = g if side == 0 else s.l[-1]-g; pt = [s.on(v, .012+.004*R.random()) for v in g]; b = R.uniform(.025, .085); wd = b*np.array([1.5, 1.05, .9, .8, .6, .12])*R.uniform(.8, 1.2, 6); c = x+np.cumsum(R.uniform(-.012, .012, 6)); tn = R.uniform(.6, .82)
             for i in range(n):
                 (d0, z0, n0), (d1, z1, n1) = pt[i], pt[i+1]; Q = [(c[i]-wd[i], d0, z0), (c[i]+wd[i], d0, z0), (c[i+1]+wd[i+1], d1, z1), (c[i+1]-wd[i+1], d1, z1)]; s.q.quad('solid', Q if e > 0 else Q[::-1], 'concrete_board', tint=(tn, tn*.98, tn*.93), nrm=[(0, *n0)]*2+[(0, *n1)]*2 if e > 0 else [(0, *n1)]*2+[(0, *n0)]*2)
     def crack(s, u, f, w=.5):
@@ -79,6 +79,12 @@ class Bore:
         for z, sg in ((-2.1, 1), (2.1, -1)): lathe(q, [(.56, z), (.56, z+sg*.5)] if sg < 0 else [(.56, z+sg*.5), (.56, z)][::-1], (0, 0, 0), 'metal_dark', n=14, M=M)
         for z in (-1., 1.): [beam(q, (x+z, d+e*.45, u+.45), (x+z, d+e*.5, s.top-.02), .08, .02, 'galvanized', up=(1, 0, 0)) for e in (-1, 1)]
         s.q.join(q)
+def ivy(q, x, y, z, w, h):
+    """ivy that comes over an edge and hangs: wide and thick at the top, single strands below"""
+    n = int(4+w*3)
+    for i in range(n):
+        k = i/n; a = R.uniform(.45, .75)*(1-.45*k); cx = x+R.uniform(-.5, .5)*w*(1-.55*k); cz = z+.12-a-(h-a)*max(k-.25, 0)/.75*R.uniform(.7, 1); yy = y-.03-.012*i; l, r_ = (-a/2, a/2) if i % 2 else (a/2, -a/2); p = [(cx+l, yy, cz), (cx+r_, yy, cz), (cx+r_, yy+.04, cz+a), (cx+l, yy+.04, cz+a)]
+        sh, it = leaf('ivy_a'); u0, v0, u1, v1 = it['uv']; uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]; o = slice(None) if l < r_ else slice(None, None, -1); g_ = R.uniform(.75, 1.1); q.quad('leaf', p[o], sh, uv=uv[o], nrm=(0, -.8, .6), tint=(g_, g_, g_*.9))
 def cover(d): return 7.9-.8*max(abs(d)-4.2, 0)
 def rockedge(s0, sg, sd):
     """upper edge of the rock face in the strips of ground/slope.py before a portal: rows (distance from the portal, d, u)"""
@@ -126,12 +132,16 @@ def portal(B, s0, sg, style, name=None):
         row[sd] = bankrow(s1, sd); X_ = [s0+sg*.05, s1, *[s1-sg*x for x in (2, 4, 6, 8, 10)]]; rows = []
         for i, x in enumerate(X_):
             r0 = bankrow(x, sd); a0, u0 = r0[0]; D = a0+np.array([0, .5, 1.2, 2.1, 3.2, 4.6, 6.2, 8.]); b_ = np.interp(D, *zip(*r0)); g = np.array([gz(x, sd*d)[0] for d in D]); w = np.clip((D-a0)/2.2, 0, 1); w = w*w*(3-2*w); z = b_+np.maximum(g-b_, 0)*w; k = [0, 0, .0, .0, .0, .04, .12, .3][i] if i < 8 else .3; z = z+.05-k-np.array([0, 0, 0, 0, 0, .05, .12, .3]); z[0] = u0+.01-k; rows.append([(x, sd*d, v) for d, v in zip(D, z)])
-        ribs(B.q, rows, 'leaf_litter', tint=(1, .97, .92)); row[sd] = [(d*sd, max(v, 0*v+v)) for _, d, v in rows[0]]
+        E_ = rockedge(s0, sg, sd)
+        if len(E_):                                                                  # the bank has a rock face here: close the gap to the wall with rock, and let the sheet of leaves start behind the edge
+            K = np.array(rows, float); ribs(B.q, K[:2, :4], 'rock', tint=(1.14, 1.1, 1.05)); K[1:, 3, 2] -= .3; K[0, 3, 2] -= .05; ribs(B.q, K[:, 3:], 'leaf_litter', tint=(1, .97, .92))
+        else: ribs(B.q, rows, 'leaf_litter', tint=(1, .97, .92))
+        row[sd] = [(d*sd, max(v, 0*v+v)) for _, d, v in rows[0]]
         for i in range(14):                                                          # stones and bushes where strip, slope and wing meet
             x, v = R.uniform(.35, 3.2), R.uniform(1.6, 5.4); q_ = [np.interp(x, [abs(r[2][0]-s0) for r in rows], [np.interp(v, range(8), [c[j] for c in r]) for r in rows]) for j in (1, 2)]; s_ = R.uniform(.35, .85)
             if i < 6: t_ = Mesh(); boulder(t_, A(0, 0, 0), s_, R, dict(tint=(1, 1, 1)) if i % 2 else dict(tint=(.7, .7, .68))); B.q.join(t_, A([1, 0, 0, s0-sg*x], [0, 1, 0, q_[0]], [0, 0, 1, q_[1]+.1*s_], [0, 0, 0, 1]))
             else: tuft(B.q, (s0-sg*x, q_[0], q_[1]-.08), ['bush_red', 'bush_yellow', 'bush_red_b', 'kumazasa'][i % 4], R.uniform(1., 1.7))
-        E_ = rockedge(s0, sg, sd)                                                    # a row of stones and shrubs on the edge between rock face and slope
+        # a row of stones and shrubs on the edge between rock face and slope
         for i, x in enumerate(np.arange(.2, 11.5, .55) if len(E_) else []):
             j = np.abs(E_[:, 0]-x).argmin()
             if abs(E_[j, 0]-x) > 1.3: continue
@@ -152,9 +162,9 @@ def portal(B, s0, sg, style, name=None):
             c = [(e*x0, -.1, t0), (e*x1, -.1, t1), (e*x1, -.1, t1+.26), (e*x0, -.1, t0+.26)]; c = c if e > 0 else [c[1], c[0], c[3], c[2]]; q.quad('solid', c, cp, tint=(.62, .6, .54)); c = [(e*x0, -.1, t0+.26), (e*x1, -.1, t1+.26), (e*x1, .55, t1+.26), (e*x0, .55, t0+.26)]; c = c if e > 0 else [c[1], c[0], c[3], c[2]]; q.quad('solid', c, 'moss_rock', tint=(.8, .85, .7))
             c = [(e*x0, .0, t0), (e*x1, .0, t1), (e*x1, -.1, t1), (e*x0, -.1, t0)][::-1]; c = c if e > 0 else c[::-1]; q.quad('solid', c, cp, tint=(.62, .6, .54))
         if e == 1 or st:                                                             # plants that hang over the coping
-            for i in range(5): x = R.uniform(WH+.3, max(X[-1]-.5, WH+.6)); h = R.uniform(.7, 1.3); z = top(x)+.3; card(q, [(e*x-h/2, -.14, z-h), (e*x+h/2, -.14, z-h), (e*x+h/2, -.12, z), (e*x-h/2, -.12, z)], 'ivy_a', nrm=(0, -.8, .6))
+            for i in range(5): x = R.uniform(WH+.3, max(X[-1]-.5, WH+.6)); ivy(q, e*x, -.1, top(x)+.26, R.uniform(.6, 1.4), R.uniform(.6, 1.4))
     for i in range(16): x = R.uniform(-WH, WH); tuft(q, (x, R.uniform(.5, 1.), TOP+.1), ['fern_brown', 'grass_tuft', 'kumazasa', 'bush_red', 'susuki', 'fern_brown_b'][i % 6], R.uniform(.4, .95))
-    for i in range(5): x = R.uniform(-WH+.6, WH-.6); h = R.uniform(.8, 1.5); z = TOP+(.12 if st else .02); y = -.4 if st else -.13; card(q, [(x-h/2, y, z-h), (x+h/2, y, z-h), (x+h/2, y+.03, z), (x-h/2, y+.03, z)], 'ivy_a', nrm=(0, -.8, .6))
+    for i in range(5): x = R.uniform(1.5, WH-.6)*(1 if i % 2 else -1); ivy(q, x, -.38 if st else -.11, TOP+(.12 if st else .02), R.uniform(.7, 2.2), R.uniform(.6, 1.7))
     for i in range(12): e = R.choice((-1, 1)); x = e*R.uniform(r+.7, WH-.05); w = R.uniform(.7, 1.3); z = R.choice((R.uniform(0, 1.2), R.uniform(TOP-2.2, TOP-1.5))); card(q, [(x-w/2, -.012, z), (x+w/2, -.012, z), (x+w/2, -.012, z+w), (x-w/2, -.012, z+w)], ['moss_a', 'moss_b', 'damp_run'][i % 3])
     qq = Mesh(); 
     # ground over the first metres; dives under the real slope where that begins
