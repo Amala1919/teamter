@@ -11,9 +11,16 @@
 ■ 入れ方(Unity 2021.3 以降 / おすすめは Unity 6 + URP)
 1. IrohaCircuit フォルダごと、プロジェクトの Assets に入れる。読み込みに数分かかります。
 2. 新しいシーンを開き、メニューの Iroha Circuit > Build scene を選ぶ。
+   続けて Iroha Circuit > Put in the cars, a walker and the camera を選ぶと、車3台、歩く人、カメラ、音が入ります。
+   再生ボタンを押し、画面を1回クリックすると、歩く・走るができます。操作は下の「操作」へ。
 3. URP の設定(Universal Render Pipeline Asset)で、影の距離を 150〜200、カスケードを 4 にする。
 4. カメラの Post Processing を入れ、Bloom、Tonemapping(ACES か AgX)、Vignette を弱めに足す。
    Color Space は Linear にしてください(Project Settings > Player)。
+
+■ 操作
+1 歩く / 2 運転する / WASD か矢印(歩く、アクセル、ブレーキ、ハンドル) / マウスで見回す(先にクリック、Esc で戻す) / Shift 走る
+C カメラ(後ろ、ボンネット、運転席) / V 次の車 / T 自動で走る / R コースに戻す / H ライト / Space サイドブレーキ、歩いているときはバリアを越える / F1 説明を消す
+ゲームパッドは、新しい Input System を使うプロジェクトでだけ効きます。
 
 ■ 入っているもの
 Models/Ground.fbx       路面、路肩、擁壁、ガードレール、道ばたの斜面(コースに沿って192mごとに分割)
@@ -26,6 +33,12 @@ Textures/               *_BaseColor 色 / *_Normal でこぼこ / *_Mask (R=金�
 Shaders/IrohaLeaf.shader       葉のシェーダー(両面、朝日の透け、風。URP用)
 Scripts/IrohaCourse.cs         s(基準点からの距離)と d(中心線からの左右)でコースを扱う
 Scripts/IrohaLapTimer.cs       車に付けると、周回タイム、3つの区間、逆走が分かる
+Scripts/IrohaDrive.cs          車の動きの計算(タイヤのすべり、荷重の移動、ギア、壁)。ブラウザ版と同じ式で、自動走行のタイムも同じです
+Scripts/IrohaCar.cs            計算した動きを車のモデルに付ける(傾き、車輪、ランプ)。車を足すときは IrohaCarData に1行足す
+Scripts/IrohaWalker.cs         歩く操作(足音の揺れ、なめらかな止まり方、バリア越え)
+Scripts/IrohaPlay.cs           歩く/運転の切り替え、3つのカメラ、速度とタイムの表示
+Scripts/IrohaSound.cs          エンジン、タイヤ、風の音(計算で作る。音声ファイルなし)
+Scripts/IrohaKeys.cs           キーボード、マウス、ゲームパッドの読み取り
 Editor/IrohaCircuitBuilder.cs  マテリアルと山を作り、全部を並べる
 
 ■ 決まりごと

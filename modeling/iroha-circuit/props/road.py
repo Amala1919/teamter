@@ -213,7 +213,7 @@ def closed_board(g, lod):
     g.rbox((.0, -.75, .72), (.04, .75, .98), 'steel_paint', .006, tint=ORANGE); [g.solidquad((.0415, -.72+i*.30, .73), (0, .13, 0), (0, 0, .24), 'kerb_paint', tint=BLACK) for i in range(5)]; plate(g, .10, 0, .22, .9, .45, 'way', 'num_race'); g.coll((-.2, -.75, 0), (.25, .75, 1.))
 for k, T in (('a', (.80, .80, .79)), ('b', RED), ('c', BLUE)): LIBF['vending_'+k] = vending('vend_'+k, T)
 LIBF.update(bench_iron=bench_iron, bench_granite=bench_granite, bin_pair=bin_pair, phone_booth=phone_booth, cone=cone, cone_bar=cone_bar, toilet_cabin=toilet_cabin); del LIBF['nobori_base']
-DAY = (('screen_', 2.5), ('startgantry', 12.), ('light_', 10.), ('vending', 2.), ('phone_booth', 3.), ('pitstand', 12.))      # lit faces: Ginza's values are dimmed for the evening
+DAY = (('screen_', 16.), ('startgantry', 12.), ('light_', 10.), ('vending', 6.), ('phone_booth', 3.), ('pitstand', 12.))      # lit faces: Ginza's values are dimmed for the evening
 def day(g, n):
     for k, f in DAY:
         if n.startswith(k) and n != 'light_tower':

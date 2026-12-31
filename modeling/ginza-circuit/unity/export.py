@@ -114,8 +114,14 @@ def field(out,step=2.):
     X,Y=np.meshgrid(lo[0]+(np.arange(n[0])+.5)*step,lo[1]+(np.arange(n[1])+.5)*step); d,i=cKDTree(P).query(np.c_[X.ravel(),Y.ravel()],k=8); w=1/(d+1.)**2; a=(v[i]*(w/w.sum(1)[:,None])[:,:,None]).sum(1).reshape(n[1],n[0],6)[::-1]
     for k,j,g in (('sky',0,2.),('lamp',3,12.)): Image.fromarray((np.sqrt(np.clip(a[:,:,j:j+3]/g,0,1))*255+.5).astype(np.uint8)).save(out+'/field_%s.png'%k)
     print('light for placed things from',len(P),'places',a.shape); return dict(field_x=float(lo[0]),field_z=float(lo[1]),field_w=float(n[0]*step),field_h=float(n[1]*step))
+def cars():
+    """the three race cars made earlier, if their folders are here"""
+    import shutil; M=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/work'
+    for a,b in (('crz-gt300','CRZ_GT300'),('vemac-rd350r','VEMAC_RD350R'),('ts010','TOYOTA_TS010')):
+        if os.path.isdir(M+'/%s/%s'%(a,b)): shutil.copytree(M+'/%s/%s'%(a,b),U+'/Cars/'+b,dirs_exist_ok=True)
 def tables():
     """lists for the builder script, and the pictures in the form Unity wants"""
+    cars()
     from PIL import Image; import shutil; from concurrent.futures import ThreadPoolExecutor
     for d in ('Data','Textures','Light'): os.makedirs(U+'/'+d,exist_ok=True)
     wr=lambda n,o:json.dump(o,open(U+'/Data/'+n,'w'),separators=(',',':')); f3=lambda v:round(float(v),3); T={}
@@ -159,7 +165,7 @@ def tables():
         at=[]; j=W+'/props/lib/%s.json'%k; li=json.load(open(j)).get('lights',[]) if os.path.exists(j) else []
         for l in L: at+=[f3(l[0]),f3(l[2]),f3(l[1]),f3(-np.degrees(l[3])),f3(l[4] if len(l)>4 else 1)]; [lamp(x,place(l[:3],l[3],l[4] if len(l)>4 else 1)) for x in li]
         P.append(dict(name=k,at=at))
-    for f in glob.glob(W+'/facade/fronts/*.json')+glob.glob(W+'/facade/back/*.json')+glob.glob(W+'/landmark/*.json'): [lamp(x) for x in json.load(open(f)).get('lights',[])]
+    for f in glob.glob(W+'/facade/fronts/*.json')+glob.glob(W+'/facade/back/*.json')+glob.glob(W+'/landmark/*.json'): [lamp(x) for x in (lambda j:j.get('lights',[]) if isinstance(j,dict) else [])(json.load(open(f)))]
     wr('props.json',dict(items=P)); wr('lights.json',dict(items=LI)); q=np.load(OUT+'/raceline.npz'); r=lambda v:[f3(x) for x in v]
     wr('course.json',dict(x=r(C.c[:,0]),y=r(C.z),z=r(C.c[:,1]),leftX=r(C.n[:,0]),leftZ=r(C.n[:,1]),half=r(C.hwL),barrierLeft=r(C.barL),barrierRight=r(C.barR),lineD=r(q['d']),lineSpeed=r(q['v'])))
     lj=W+'/light/light.json'

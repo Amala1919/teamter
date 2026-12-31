@@ -2,7 +2,17 @@
 from iro import *
 WOOD = dict(tint=(.36, .24, .16)); WOOD2 = dict(tint=(.6, .43, .29)); WHITE = dict(tint=(.9, .88, .82)); CREAM = dict(tint=(.84, .74, .56)); GREY = dict(tint=(.62, .61, .58)); ALU = dict(tint=(.62, .6, .57)); TILE = dict(tint=(.42, .43, .46)); BRN = dict(tint=(.34, .2, .13)); GRN = dict(tint=(.2, .34, .28)); DKM = dict(tint=(.5, .5, .5))
 ROT = {'f': lambda w, d: np.eye(4), 'r': lambda w, d: A([0, -1, 0, w], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]), 'b': lambda w, d: A([-1, 0, 0, w], [0, -1, 0, d], [0, 0, 1, 0], [0, 0, 0, 1]), 'l': lambda w, d: A([0, 1, 0, 0], [-1, 0, 0, d], [0, 0, 1, 0], [0, 0, 0, 1])}
-_wall = wall
+_wall, _window = wall, window
+PAPER = dict(tint=(1, .64, .33))
+def lit(m, x0, x1, z0, z1, y, glow, kind='blind'):
+    """light behind the glass that shows by day too: paper or cloth just in front of the pane (the page draws all room glass dark)"""
+    if glow < .5: return
+    f = lambda a, b, c, d, mat='fabric': m.quad('solid', [(a, y-.014, c), (b, y-.014, c), (b, y-.014, d), (a, y-.014, d)], mat, glow=5.*glow, **PAPER)
+    w, h = x1-x0, z1-z0
+    if kind == 'paper': f(x0, x1, z0, z1, 'plaster')
+    elif kind == 'curtain': f(x0, x0+w*.27, z0, z1); f(x1-w*.27, x1, z0, z1)
+    else: f(x0, x1, z1-h*.38, z1)
+def window(m, x0, x1, z0, z1, y, mat, **k): _window(m, x0, x1, z0, z1, y, mat, **k); k.get('fy') != .05 and lit(m, x0, x1, z0, z1, y, k.get('glow', 1.))
 def wall(m, x0, x1, z0, z1, holes, *a, **k):
     """the landmark kit's wall, but refuses openings whose edges lie so close that the kit would drop a line of the grid"""
     holes = [(*(round(float(v), 4) for v in h[:4]), *h[4:]) for h in holes]; x0, x1, z0, z1 = [round(float(v), 4) for v in (x0, x1, z0, z1)]
@@ -43,14 +53,14 @@ def shutter(m, x0, x1, z0, z1, y, k=GREY, sheet_=None, uv=None):
     if uv: w = min(.6, x1-x0-.3); xc = (x0+x1)/2; m.quad('sign', [(xc-w/2, y-.02, z0+1.), (xc+w/2, y-.02, z0+1.), (xc+w/2, y-.02, z0+1.+w*1.4), (xc-w/2, y-.02, z0+1.+w*1.4)], sheet_, uv=[(uv[0], uv[1]), (uv[2], uv[1]), (uv[2], uv[3]), (uv[0], uv[3])])
 def sliding(m, x0, x1, z0, z1, y, n=2, room='tatami', glow=1.2, k=WOOD, lat=5, low=.55):
     """lattice sliding doors with warm light behind"""
-    pane(m, x0, x1, z0+low, z1, y, None, 0, (1, .82, .55), glow, name=room); w = (x1-x0)/n
+    pane(m, x0, x1, z0+low, z1, y, None, 0, (1, .82, .55), glow, name=room); lit(m, x0, x1, z0+low, z1, y, glow, 'paper'); w = (x1-x0)/n
     for i in range(n):
         a, b = x0+i*w, x0+(i+1)*w; f = y-.05-.03*(i % 2); bar(m, a, b, f, y, z0, z0+low, 'wood', 'Yz', **k); bar(m, a, a+.06, f, y, z0+low, z1, 'wood', 'YzZ', **k); bar(m, b-.06, b, f, y, z0+low, z1, 'wood', 'YzZ', **k); bar(m, a, b, f, y, z1-.07, z1, 'wood', 'YZ', **k)
         for j in range(1, lat): x = a+w*j/lat; bar(m, x-.011, x+.011, f+.012, y, z0+low, z1-.07, 'wood', 'YzZ', **k)
         bar(m, a+.06, b-.06, f+.016, y, (z0+low+z1)/2-.012, (z0+low+z1)/2+.012, 'wood', 'YxX', **k)
 def sash(m, x0, x1, z0, z1, y, room='home', glow=0., light=(1, .8, .55), k=ALU, rail=False, curtain=True):
     """aluminium window, two leaves"""
-    window(m, x0, x1, z0, z1, y, 'metal_panel', nx=2, nz=1, fr=.05, th=.05, room='room:'+room, light=light, glow=glow, fy=.05, k=k); bar(m, x0-.06, x1+.06, y-.16, y-.05, z0-.05, z0, 'metal_panel', 'Y', **k)
+    window(m, x0, x1, z0, z1, y, 'metal_panel', nx=2, nz=1, fr=.05, th=.05, room='room:'+room, light=light, glow=glow, fy=.05, k=k); lit(m, x0, x1, z0, z1, y, glow, 'curtain'); bar(m, x0-.06, x1+.06, y-.16, y-.05, z0-.05, z0, 'metal_panel', 'Y', **k)
     if rail:
         for z in (z0+.12, z0+.55): bar(m, x0-.05, x1+.05, y-.3, y-.27, z, z+.03, 'wood', '', **WOOD)
         for x in np.linspace(x0, x1, int((x1-x0)/.18)+1): bar(m, x-.01, x+.01, y-.295, y-.275, z0+.0, z0+.55, 'wood', 'zZ', **WOOD)
@@ -177,7 +187,7 @@ def block(m, L, w=8., d=10., v=0):
     q = Mesh(); [aircon(q, x, .1) for x in (3.6, 4.6)]; aircon(q, 3.6, 3.4); gas(q, 7.6); pipe(q, 5.2, 0, H); duct(q, 1.2, 3., H-.3); m.join(q, ROT['l'](w, d)); q = Mesh(); stairs(q, .8, 17); pipe(q, 9.2, 0, H); aircon(q, 8., 3.5); m.join(q, ROT['r'](w, d)); antenna(m, .9, d-1., H-.3); planter(m, w-.45, -.35, v); crates(m, .55, -.35, 3); flagsign(m, w-.3, 3.3, .6, ['nobori_coffee', 'nobori_oden', 'nobori_kaji'][v % 3]); [m.quad('solid', [(.5+.0, -1.25, 2.62), (w*.62, -1.25, 2.62), (w*.62, -.02, 2.95), (.5, -.02, 2.95)], 'fabric', tint=[(.12, .3, .2), (.45, .08, .06), (.75, .7, .6)][v % 3]), m.quad('solid', [(w*.62, -1.25, 2.612), (.5, -1.25, 2.612), (.5, -.02, 2.942), (w*.62, -.02, 2.942)], 'fabric', tint=(.3, .3, .28)), m.quad('solid', [(.5, -1.25, 2.4), (w*.62, -1.25, 2.4), (w*.62, -1.25, 2.62), (.5, -1.25, 2.62)], 'fabric', tint=[(.12, .3, .2), (.45, .08, .06), (.75, .7, .6)][v % 3])]
 def stand(m, L, w=5.6, d=4.2):
     """ice-cream stand, one storey, counter closed by a flap; big cone beside it"""
-    H = 2.75; f = [(.5, 3.7, 1.05, 2.15, lambda q: (pane(q, .5, 3.7, 1.05, 2.15, .12, None, 0, (1, .85, .6), 1.3, name='coffee'), [bar(q, x-.03, x+.03, .04, .12, 1.05, 2.15, 'metal_panel', 'Y', **ALU) for x in (.53, 1.57, 2.63, 3.67)])), (4.3, 5.2, 0, 2.15, lambda q: q.quad('solid', [(4.3, .1, 0), (5.2, .1, 0), (5.2, .1, 2.15), (4.3, .1, 2.15)], 'steel_paint', tint=(.5, .6, .62)))]
+    H = 2.75; f = [(.5, 3.7, 1.05, 2.15, lambda q: (pane(q, .5, 3.7, 1.05, 2.15, .12, None, 0, (1, .85, .6), 1.3, name='coffee'), lit(q, .5, 3.7, 1.05, 2.15, .12, 1.3), [bar(q, x-.03, x+.03, .04, .12, 1.05, 2.15, 'metal_panel', 'Y', **ALU) for x in (.53, 1.57, 2.63, 3.67)])), (4.3, 5.2, 0, 2.15, lambda q: q.quad('solid', [(4.3, .1, 0), (5.2, .1, 0), (5.2, .1, 2.15), (4.3, .1, 2.15)], 'steel_paint', tint=(.5, .6, .62)))]
     body(m, w, d, H, 'wood', dict(f=f), dict(tint=(.72, .82, .84))); bar(m, .35, 3.85, -.32, .1, .98, 1.05, 'wood', '', **WOOD2); slab4(m, [(-.35, -1.3, 2.62), (w+.35, -1.3, 2.62), (w+.35, d+.3, 3.3), (-.35, d+.3, 3.3)], .1, 'corrugated', tint=(.5, .16, .12)); fascia(m, .7, 2.66, 3.6, .54, 'fascia_boat', -1.36, .05); [beam(m, (x, -1.15, 0), (x, -1.15, 2.5), .09, .09, 'wood', up=(1, 0, 0), **WOOD2) for x in (0, w)]
     for a, z in ((0, 1.),): lathe(m, [(.05, 0), (.3, .03), (.3, .1), (.06, .14)], (w+1., -.7, 0), 'steel_paint', n=8, tint=(.5, .5, .5)); lathe(m, [(.05, .14), (.09, .2), (.27, 1.0), (.3, 1.02), (.3, 1.1), (.24, 1.1)], (w+1., -.7, 0), 'plastic', n=12, tint=(.72, .45, .2)); lathe(m, [(.24, 1.1), (.31, 1.18), (.3, 1.3), (.24, 1.34), (.25, 1.42), (.22, 1.52), (.16, 1.55), (.16, 1.62), (.1, 1.74), (.02, 1.86)], (w+1., -.7, 0), 'plastic', n=12, tint=(.9, .88, .8))
     L.append(('p', (2.1, -.8, 2.35), WARM, 35, .15)); q = Mesh(); aircon(q, 1.2, .1); gas(q, 2.6); m.join(q, ROT['r'](w, d))

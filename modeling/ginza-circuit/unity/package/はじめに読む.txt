@@ -4,7 +4,8 @@
 ■ 正直なところ
 ・この一式は、Unity を動かせない環境で作りました。FBX は別の読み取りソフトで軸・大きさ・向きを確かめ、
   C# は Unity の公開参照ファイルに対してコンパイルが通ることを確かめてあります。
-  Unity の画面そのもの(見え方、重さ、シェーダーのコンパイル)は未確認です。
+  車、歩き、カメラの C# は、Unity の代わりの小さな模擬環境で1周走らせて、向き、車輪、カメラ、タイムを確かめました。
+  Unity の画面そのもの(見え方、重さ、シェーダーのコンパイル、当たり判定)は未確認です。
 ・動く完成形を先に見たいときは、ブラウザ版(ページ)が見本になります。
 
 ■ 入れ方(Unity 2021.3 以降 / おすすめは Unity 6 + URP)
@@ -12,9 +13,16 @@
 2. 新しいシーンを開き、メニューの Ginza Circuit から選ぶ。
      1. Build scene (URP: with the computed light)   計算済みの光と、雨上がりの路面つき。URP だけで使えます
      2. Build scene (standard materials)             Built-in / URP / HDRP の標準マテリアル。光は Unity 側で焼きます
+     3. Put in the cars, a walker and the camera     車3台、歩く人、カメラ、音を入れる(1 か 2 のあとに)
+   3 まで済んだら再生ボタンを押し、画面を1回クリックすると、歩く・走るができます。操作は下の「操作」へ。
 3. Window > Rendering > Lighting の Generate Lighting で、映り込み(Reflection Probe)を焼く。
 4. カメラの Post Processing を入れ、Bloom、Tonemapping(ACES か AgX)、Vignette を弱めに足すと、ブラウザ版に近づきます。
    Color Space は Linear にしてください(Project Settings > Player)。
+
+■ 操作
+1 歩く / 2 運転する / WASD か矢印(歩く、アクセル、ブレーキ、ハンドル) / マウスで見回す(先にクリック、Esc で戻す) / Shift 走る
+C カメラ(後ろ、ボンネット、運転席) / V 次の車 / T 自動で走る / R コースに戻す / H ライト / Space サイドブレーキ、歩いているときはバリアを越える / F1 説明を消す
+ゲームパッドは、新しい Input System を使うプロジェクトでだけ効きます。
 
 ■ 入っているもの
 Models/Ground.fbx       路面、歩道、縁石、白線、赤白の縁石(コースに沿って192mごとに分割)
@@ -24,11 +32,18 @@ Models/Background.fbx   裏側と遠くの建物
 Models/Props.fbx        街灯、並木、信号、標識、バリア、タイヤの壁、ピットの道具など(1種類1個。並べ方は Data/props.json)
 Models/Collision.fbx    当たり判定用の軽い形(地面、左右の壁、建物)
 Textures/               *_BaseColor 色 / *_Normal でこぼこ / *_Mask (R=金属 G=陰影 B=高さ A=なめらかさ) / *_Glow 窓の明かり / Sheet_* 看板・部屋・葉
-Light/                  計算済みの光。lm_sky 空の光、lm_lamp 街の明かり(どちらも2つめのUVで貼る)
+Light/                  計算済みの光。lm_sky 空の光、lm_lamp 街の明かり(どちらも2つめのUVで貼る)、field_* 小物に当てる光(真上から見た地図)
+Cars/                   CR-Z GT300 / RD350R / TS010(前にお渡しした車と同じもの)
 Data/course.json        1mごとの中心線、幅、壁の位置、理想の走行ラインと速度
 Shaders/GinzaStreet.shader     計算済みの光+ぬれた路面(URP用)
 Scripts/GinzaCourse.cs         s(スタートからの距離)と d(中心線からの左右)でコースを扱う
 Scripts/GinzaLapTimer.cs       車に付けると、周回タイム、3つの区間、逆走が分かる
+Scripts/GinzaDrive.cs          車の動きの計算(タイヤのすべり、荷重の移動、ギア、壁)。ブラウザ版と同じ式で、自動走行のタイムも同じです
+Scripts/GinzaCar.cs            計算した動きを車のモデルに付ける(傾き、車輪、ランプ)。車を足すときは GinzaCarData に1行足す
+Scripts/GinzaWalker.cs         歩く操作(足音の揺れ、なめらかな止まり方、バリア越え)
+Scripts/GinzaPlay.cs           歩く/運転の切り替え、3つのカメラ、速度とタイムの表示
+Scripts/GinzaSound.cs          エンジン、タイヤ、風の音(計算で作る。音声ファイルなし)
+Scripts/GinzaKeys.cs           キーボード、マウス、ゲームパッドの読み取り
 Scripts/GinzaLight.cs          夕暮れ/夜、ぬれ具合のつまみ
 Editor/GinzaCircuitBuilder.cs  マテリアルを作り、全部を並べる
 

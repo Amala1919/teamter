@@ -5,6 +5,11 @@ import export as X; from export import *; from scipy.ndimage import map_coordina
 X.U=U=W+'/unity/IrohaCircuit'; X.PKG=H+'/package'; X.FILES=dict(ground='/ground/[berw]*_*.npz',landmark='/structures/*.npz',props='/props/lib/*.npz')
 def kinds(): f=W+'/props/kinds.json'; return json.load(open(f)) if os.path.exists(f) else {}
 base=X.placed_names; X.placed_names=lambda:base()|{n for g in kinds().values() for v in (g.values() if isinstance(g,dict) else [g]) for n in v}
+def taken(x,y):
+    """inside the places kept clear for houses, bridges and race things"""
+    import shapely; L=[shapely.Polygon(np.asarray(c,float)[:,:2]).buffer(0) for d in ('props','structures') if os.path.exists(W+'/%s/clear.json'%d) for c in json.load(open(W+'/%s/clear.json'%d)) if len(c)>2]
+    if not L: return np.zeros(len(x),bool)
+    u=shapely.union_all(L); shapely.prepare(u); return shapely.contains_xy(u,x,y)
 def land():
     """heights 2049 x 2049 (u16), holes 2048 x 2048 bits, layers 1024 x 1024 x 4 bytes, plants 5 numbers each; row 0 = south"""
     os.makedirs(U+'/Data',exist_ok=True); G=np.load(OUT+'/ground.npz'); Z=G['z'].astype(float); x0,y0,st=float(G['x0']),float(G['y0']),float(G['step']); h,w=Z.shape; SX,SY=(w-1)*st,(h-1)*st; zl,zh=Z.min(),Z.max()
@@ -22,11 +27,17 @@ def land():
                 if not m.any(): continue
                 if nm not in names: names.append(nm)
                 p=F['pos'][m]; rows.append(np.c_[(p[:,0]-x0)/SX,(p[:,2]-zl)/(zh-zl),(p[:,1]-y0)/SY,-F['yaw'][m],F['scale'][m],np.full(m.sum(),names.index(nm))])
-    R=np.concatenate(rows).astype('<f4') if rows else np.zeros((0,6),'<f4'); R=R[((R[:,[0,2]]>0)&(R[:,[0,2]]<1)).all(1)]; R.tofile(U+'/Data/plants.bytes'); sky=json.load(open(X.TEX+'/sky.json'))['sun']; D=sky['dir']
+    R=np.concatenate(rows).astype('<f4') if rows else np.zeros((0,6),'<f4'); R=R[((R[:,[0,2]]>0)&(R[:,[0,2]]<1)).all(1)]; R=R[~taken(R[:,0]*SX+x0,R[:,2]*SY+y0)]; R.tofile(U+'/Data/plants.bytes'); sky=json.load(open(X.TEX+'/sky.json'))['sun']; D=sky['dir']
     json.dump(dict(x=x0,z=y0,low=zl,sizeX=SX,sizeZ=SY,height=zh-zl,resolution=2049,plants=names,count=len(R),layers=['leaf_litter','rock','grass_dry','gravel'],tiles=[X.MAT.get(q,{}).get('tile',3.) for q in ('leaf_litter','rock','grass_dry','gravel')],sunX=D[0],sunY=D[2],sunZ=D[1],sunR=sky['color'][0],sunG=sky['color'][1],sunB=sky['color'][2]),open(U+'/Data/land.json','w'),separators=(',',':')); print('heights %.1f to %.1f m, holes %.2f %%, plants %d of %d kinds'%(zl,zh,hole.mean()*100,len(R),len(names)))
+def water(n=1024):
+    """small waves that repeat without a seam: colour, normals, smoothness"""
+    from PIL import Image; rng=np.random.default_rng(8); f=np.fft.fftfreq(n)*n; fx,fy=np.meshgrid(f,f); k=np.maximum(np.hypot(fx,fy),1); a=np.exp(-(np.log(k/26)/.7)**2)*(1+1.5*np.abs(fx)/k); h=np.fft.ifft2(np.fft.fft2(rng.standard_normal((n,n)))*a).real; h/=h.std(); by=lambda q:(np.clip(q,0,1)*255+.5).astype(np.uint8)
+    gx=(np.roll(h,-1,1)-np.roll(h,1,1))*.45; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*.45; l=np.sqrt(gx**2+gy**2+1); T=U+'/Textures/water_'
+    Image.fromarray(by(np.dstack([-gx/l*.5+.5,gy/l*.5+.5,1/l*.5+.5]))).save(T+'Normal.jpg',quality=94,subsampling=0); c=.5+.08*h[:,:,None]; Image.fromarray(by(np.array([.20,.30,.32])*(c+.5))).save(T+'BaseColor.jpg',quality=92); o=np.ones((n,n)); Image.fromarray(by(np.dstack([0*o,o,.5+.15*h,.93*o])),'RGBA').save(T+'Mask.png')
 def tab():
     X.tables(); import shutil
     for q in ('leaf_litter','rock','grass_dry','gravel'):      # terrain layers need their pictures even if no mesh uses them
         if not os.path.exists(U+'/Textures/%s_BaseColor.jpg'%q): shutil.copy(X.TEX+'/%s_a.jpg'%q,U+'/Textures/%s_BaseColor.jpg'%q); shutil.copy(X.TEX+'/%s_n.jpg'%q,U+'/Textures/%s_Normal.jpg'%q)
+    if not os.path.exists(U+'/Textures/water_BaseColor.jpg'): water()
     j=json.load(open(U+'/Data/course.json')); j['tunnel']=[int(v) for v in C.tunnel]; json.dump(j,open(U+'/Data/course.json','w'),separators=(',',':'))
 if __name__=='__main__': a=sys.argv[1]; land() if a=='land' else tab() if a=='tables' else X.all_tints() if a=='tints' else X.run(a)

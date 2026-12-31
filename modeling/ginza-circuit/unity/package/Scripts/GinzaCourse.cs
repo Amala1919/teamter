@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>The lap as numbers: s = metres from the start line in driving direction, d = metres to the left of the centre line.</summary>
-public class GinzaCourse : MonoBehaviour
+public class GinzaCourse : MonoBehaviour, IGinzaLap
 {
     [Serializable] class Rows { public float[] x, y, z, leftX, leftZ, half, barrierLeft, barrierRight, lineD, lineSpeed; }
     public TextAsset data;                 // Data/course.json
@@ -24,6 +24,18 @@ public class GinzaCourse : MonoBehaviour
         for (int k = a; k < b; k++) { int i = ((k % n) + n) % n; float q = (R.x[i] - p.x) * (R.x[i] - p.x) + (R.z[i] - p.z) * (R.z[i] - p.z); if (q < m) { m = q; best = i; } }
         Vector3 v = p - new Vector3(R.x[best], p.y, R.z[best]); s = Mathf.Repeat(best + Vector3.Dot(v, Forward(best)), n); d = Vector3.Dot(v, Left(best));
     }
+    public float BarrierLeft(float s) => Lerp(R.barrierLeft, s);
+    public float BarrierRight(float s) => Lerp(R.barrierRight, s);
+    // the same lap for GinzaDrive: flat numbers, X = x, Y = z, without this object's own position
+    float IGinzaLap.Length => Length;
+    void IGinzaLap.Place(float s, float d, out float x, out float y) { Vector3 l = Left(s); x = Lerp(R.x, s) + l.x * d; y = Lerp(R.z, s) + l.z * d; }
+    float IGinzaLap.Heading(float s) { Vector3 f = Forward(s); return Mathf.Atan2(f.z, f.x); }
+    void IGinzaLap.Nearest(float x, float y, float last, out float s, out float d)
+    {
+        int n = Length, best = 0; float m = float.MaxValue; for (int k = (int)last - 14; k <= (int)last + 14; k++) { int i = ((k % n) + n) % n; float a = R.x[i] - x, b = R.z[i] - y, q = a * a + b * b; if (q < m) { m = q; best = i; } }
+        Vector3 v = new Vector3(x - R.x[best], 0, y - R.z[best]); s = Mathf.Repeat(best + Vector3.Dot(v, Forward(best)), n); d = Vector3.Dot(v, Left(best));
+    }
+    float IGinzaLap.Half(float s) => HalfWidth(s);
     void OnDrawGizmosSelected()
     {
         if (!data) return;

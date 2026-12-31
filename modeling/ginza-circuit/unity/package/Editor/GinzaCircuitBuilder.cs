@@ -87,6 +87,40 @@ public class GinzaCircuitBuilder : AssetPostprocessor
 
     [MenuItem("Ginza Circuit/1. Build scene (URP: with the computed light)")] static void Own() => Build(true);
     [MenuItem("Ginza Circuit/2. Build scene (standard materials)")] static void Plain() => Build(false);
+    [MenuItem("Ginza Circuit/3. Put in the cars, a walker and the camera")] static void Play()
+    {
+        var course = UnityEngine.Object.FindObjectOfType<GinzaCourse>(); if (!course) { EditorUtility.DisplayDialog("Ginza Circuit", "Build the scene first (menu 1 or 2).", "OK"); return; }
+        var old = GameObject.Find("Ginza Play"); if (old) Undo.DestroyObjectImmediate(old); var top = new GameObject("Ginza Play"); Undo.RegisterCreatedObjectUndo(top, "Ginza Play"); var cars = new List<GinzaCar>();
+        foreach (var d in GinzaCarData.All())
+        {
+            string file = AssetDatabase.FindAssets(d.model + " t:Model").Select(AssetDatabase.GUIDToAssetPath).OrderBy(q => Ours(q) ? 0 : 1).FirstOrDefault(q => Path.GetFileNameWithoutExtension(q) == d.model); if (file == null) { Debug.LogWarning("Ginza Circuit: car model not found: " + d.model); continue; }
+            if (Ours(file)) CarMaterials(file); var root = new GameObject("Car " + d.model); root.transform.SetParent(top.transform, false); var o = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(file), root.transform); o.transform.localPosition = Vector3.zero; o.transform.localRotation = Quaternion.identity;
+            if (!o.GetComponent<LODGroup>() && !o.GetComponentInChildren<LODGroup>()) { var all = o.GetComponentsInChildren<Renderer>(); var g = o.AddComponent<LODGroup>(); g.SetLODs(new[] { "_LOD0", "_LOD1", "_LOD2" }.Select((e, i) => new LOD(new[] { .35f, .08f, .004f }[i], all.Where(r => r.name.EndsWith(e)).ToArray())).ToArray()); g.RecalculateBounds(); }
+            var box = root.AddComponent<BoxCollider>(); box.center = new Vector3(0, .72f, (d.front - d.rear) / 2); box.size = new Vector3(d.halfWidth * 2, 1.05f, d.front + d.rear); root.transform.position = course.Point(START, -1.6f); root.transform.rotation = Quaternion.LookRotation(course.Forward(START));
+            var car = root.AddComponent<GinzaCar>(); car.course = course; car.data = d; car.body = o.transform; car.startAt = START; root.AddComponent<GinzaLapTimer>().course = course; cars.Add(car);
+        }
+        if (cars.Count == 0) { EditorUtility.DisplayDialog("Ginza Circuit", "No car model found. Put the folder Cars (CRZ_GT300, VEMAC_RD350R, TOYOTA_TS010) into Assets.", "OK"); return; }
+        var man = new GameObject("Walker"); man.transform.SetParent(top.transform, false); man.transform.position = course.Point(START - 7, -.4f); var w = man.AddComponent<GinzaWalker>(); w.course = course;
+        foreach (var c in UnityEngine.Object.FindObjectsOfType<Camera>()) if (c.CompareTag("MainCamera")) c.gameObject.SetActive(false); var eye = new GameObject("Camera") { tag = "MainCamera" }; eye.transform.SetParent(top.transform, false); var cam = eye.AddComponent<Camera>(); cam.allowHDR = true; eye.AddComponent<AudioListener>();
+        var sound = new GameObject("Sound"); sound.transform.SetParent(eye.transform, false); sound.AddComponent<AudioSource>(); var snd = sound.AddComponent<GinzaSound>(); var play = eye.AddComponent<GinzaPlay>(); play.course = course; play.cars = cars.ToArray(); play.walker = w; play.sound = snd; Selection.activeGameObject = eye; Debug.Log("Ginza Circuit: ready. Press Play, click into the picture: 1 walk, 2 drive.");
+    }
+    const float START = 2286;
+    /// <summary>The seven materials of a car, for the render pipeline in use.</summary>
+    static void CarMaterials(string file)
+    {
+        var imp = AssetImporter.GetAtPath(file) as ModelImporter; string at = Path.GetDirectoryName(file).Replace('\\', '/'); Pipe p = Now; var sh = Shader.Find(p == Pipe.BuiltIn ? "Standard" : p == Pipe.Hdrp ? "HDRP/Lit" : "Universal Render Pipeline/Lit"); if (!AssetDatabase.IsValidFolder(at + "/Materials")) AssetDatabase.CreateFolder(at, "Materials");
+        foreach (var m in AssetDatabase.LoadAllAssetsAtPath(file).OfType<Material>().Select(q => q.name).Distinct().ToArray())
+        {
+            string f = at + "/Materials/" + m + ".mat"; var x = AssetDatabase.LoadAssetAtPath<Material>(f); if (!x) { x = new Material(sh); AssetDatabase.CreateAsset(x, f); } else x.shader = sh; var a = AssetDatabase.LoadAssetAtPath<Texture2D>(at + "/Textures/" + m + ".png"); var k = AssetDatabase.LoadAssetAtPath<Texture2D>(at + "/Textures/" + m + "_Mask.png"); bool glass = m.EndsWith("Glass"), cut = m.EndsWith("Grille"), lamp = m.EndsWith("Light");
+            x.SetTexture(p == Pipe.Hdrp ? "_BaseColorMap" : p == Pipe.Urp ? "_BaseMap" : "_MainTex", a); x.SetColor(p == Pipe.BuiltIn ? "_Color" : "_BaseColor", glass ? new Color(.05f, .06f, .07f, .45f) : lamp ? (m.Contains("Tail") ? new Color(.45f, .02f, .02f) : new Color(.8f, .82f, .85f)) : Color.white); float smooth = m.EndsWith("Carbon") ? .72f : glass ? .95f : lamp ? .85f : .6f; x.SetFloat(p == Pipe.BuiltIn ? "_Glossiness" : "_Smoothness", smooth);
+            if (k) { if (p == Pipe.Hdrp) { x.SetTexture("_MaskMap", k); x.EnableKeyword("_MASKMAP"); } else { x.SetTexture("_MetallicGlossMap", k); x.SetTexture("_OcclusionMap", k); x.EnableKeyword(p == Pipe.Urp ? "_METALLICSPECGLOSSMAP" : "_METALLICGLOSSMAP"); x.EnableKeyword("_OCCLUSIONMAP"); x.SetFloat(p == Pipe.Urp ? "_Smoothness" : "_GlossMapScale", 1); } }
+            if (m.EndsWith("Paint") && p == Pipe.Hdrp) { x.SetFloat("_CoatMask", 1); x.EnableKeyword("_MATERIAL_FEATURE_CLEAR_COAT"); }
+            if (cut) { x.renderQueue = (int)RenderQueue.AlphaTest; if (p == Pipe.Hdrp) { x.SetFloat("_AlphaCutoffEnable", 1); x.SetFloat("_AlphaCutoff", .4f); } else { x.EnableKeyword("_ALPHATEST_ON"); x.SetFloat("_Cutoff", .4f); if (p == Pipe.Urp) x.SetFloat("_AlphaClip", 1); else x.SetFloat("_Mode", 1); } }
+            if (glass) { x.renderQueue = (int)RenderQueue.Transparent; if (p != Pipe.BuiltIn) { x.SetFloat(p == Pipe.Urp ? "_Surface" : "_SurfaceType", 1); x.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); } else x.SetFloat("_Mode", 3); x.SetFloat("_SrcBlend", (float)BlendMode.One); x.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); x.SetFloat("_ZWrite", 0); x.EnableKeyword("_ALPHAPREMULTIPLY_ON"); x.SetOverrideTag("RenderType", "Transparent"); }
+            if (lamp) { x.EnableKeyword("_EMISSION"); x.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; x.SetColor("_EmissionColor", Color.black); } EditorUtility.SetDirty(x); imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), m), x);
+        }
+        imp.SaveAndReimport();
+    }
     static void Build(bool own)
     {
         own &= Now == Pipe.Urp;

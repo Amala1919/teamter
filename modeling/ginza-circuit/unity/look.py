@@ -57,11 +57,30 @@ for q in json.load(open(PK+'/Data/props.json'))['items']:
     for px,py,pz,yaw,s in a:
         if not near((px,pz)): continue
         o=bpy.data.objects.new(x.name,x.data); sc.collection.objects.link(o); o.matrix_world=Matrix.Translation((-px,-pz,py))@Matrix.Rotation(-math.radians(yaw),4,'Z')@Matrix.Scale(s,4)@base; cnt+=1
+if os.path.exists(PK+'/Data/land.json'):      # Unity terrain and its plants, from the raw files as the builder reads them
+    q=json.load(open(PK+'/Data/land.json')); n=q['resolution']; H_=np.fromfile(PK+'/Data/terrain_heights.bytes','<u2').reshape(n,n)/65535*q['height']+q['low']; hole=np.unpackbits(np.fromfile(PK+'/Data/terrain_holes.bytes','u1').reshape(n-1,-1),axis=1,bitorder='little')[:,:n-1]; A=np.fromfile(PK+'/Data/terrain_layers.bytes','u1').reshape(1024,1024,4)
+    gx=q['x']+np.linspace(0,q['sizeX'],n); gz=q['z']+np.linspace(0,q['sizeZ'],n); X,Y=np.meshgrid(gx,gz); far=np.min([np.hypot(X-c[0],Y-c[1]) for c in cam],0)<R*2.4; k=np.arange(n*n).reshape(n,n); ok=(hole==0)&far[:-1,:-1]; F=np.stack([k[:-1,:-1],k[:-1,1:],k[1:,1:],k[1:,:-1]],-1)[ok]; u_,F=np.unique(F,return_inverse=True); F=F.reshape(-1,4); V=np.c_[-X.ravel()[u_],-Y.ravel()[u_],H_.ravel()[u_]]
+    me=bpy.data.meshes.new('Terrain'); me.from_pydata(V.tolist(),[],F.tolist()); me.shade_smooth(); uv=me.uv_layers.new(name='UV0'); li=np.zeros(len(me.loops),'i4'); me.loops.foreach_get('vertex_index',li); uv.data.foreach_set('uv',(V[li,:2]).astype('f4').ravel()); ix=np.clip(((-V[:,0]-q['x'])/q['sizeX']*1024).astype(int),0,1023); iz=np.clip(((-V[:,1]-q['z'])/q['sizeZ']*1024).astype(int),0,1023); w4=A[iz,ix]/255.; ca=me.color_attributes.new('Light','FLOAT_COLOR','POINT'); ca.data.foreach_set('color',w4.astype('f4').ravel()); ob=bpy.data.objects.new('Terrain',me); sc.collection.objects.link(ob)
+    mt=bpy.data.materials.new('GROUND_LAYERS'); me.materials.append(mt); LAY=(q['layers'],q['tiles'])
+    P=np.fromfile(PK+'/Data/plants.bytes','<f4').reshape(-1,6); px=P[:,0]*q['sizeX']+q['x']; pz=P[:,2]*q['sizeZ']+q['z']; py=P[:,1]*q['height']+q['low']; dd=np.min([np.hypot(px-c[0],pz-c[1]) for c in cam],0); near_=np.nonzero(dd<R)[0]; other={}
+    for x in lib.values():
+        k_=x.name.split('.')[0]
+        if k_.endswith('_LOD1'): other[k_[:-5]]=x
+    no=set()
+    for i in near_:
+        nm=q['plants'][int(P[i,5])]; x=(other.get(nm) if dd[i]>45 else None) or kinds.get(nm)
+        if x is None: no.add(nm); continue
+        b=x.matrix_world.copy(); b.translation=(0,0,0); o=bpy.data.objects.new(x.name,x.data); sc.collection.objects.link(o); o.matrix_world=Matrix.Translation((-px[i],-pz[i],py[i]))@Matrix.Rotation(-P[i,3],4,'Z')@Matrix.Scale(P[i,4],4)@b
+    print('terrain',len(F),'plants',len(near_),'without a model',sorted(no)[:6])
 for x in lib.values(): x.hide_render=True
 print('placed',cnt,'kinds without a model',sorted(miss)[:8])
 g=[x for x in bpy.data.objects if x.type=='MESH' and not x.hide_render][:400]; print('extent',np.min([np.array(x.matrix_world.translation) for x in g],0),x.name,[u.name for u in g[0].data.uv_layers],[c.name for c in g[0].data.color_attributes])
 cs={c.name for x in bpy.data.objects if x.type=='MESH' for c in x.data.color_attributes}; print('colours',cs); CN=(sorted(cs) or [''])[0]
-for mt in bpy.data.materials: shade(mt)
+def ground_layers(mt):
+    mt.use_nodes=True; T=mt.node_tree; N,K=T.nodes,T.links; N.clear(); o=N.new('ShaderNodeOutputMaterial'); e=N.new('ShaderNodeEmission'); vc=N.new('ShaderNodeVertexColor'); vc.layer_name='Light'; sp=N.new('ShaderNodeSeparateColor'); K.new(vc.outputs[0],sp.inputs[0]); w=[sp.outputs[0],sp.outputs[1],sp.outputs[2],vc.outputs[1]]; tot=None
+    for i,(n,t) in enumerate(zip(*LAY)): u=N.new('ShaderNodeUVMap'); u.uv_map='UV0'; m=N.new('ShaderNodeMapping'); m.inputs['Scale'].default_value=(1/t,1/t,1); K.new(u.outputs[0],m.inputs[0]); x=N.new('ShaderNodeTexImage'); x.image=img(n+'_BaseColor'); K.new(m.outputs[0],x.inputs[0]); v=N.new('ShaderNodeVectorMath'); v.operation='SCALE'; K.new(x.outputs[0],v.inputs[0]); K.new(w[i],v.inputs['Scale']); a=N.new('ShaderNodeVectorMath'); K.new(v.outputs[0],a.inputs[0]); tot and K.new(tot,a.inputs[1]); tot=a.outputs[0]
+    K.new(tot,e.inputs[0]); K.new(e.outputs[0],o.inputs[0])
+for mt in bpy.data.materials: ground_layers(mt) if mt.name=='GROUND_LAYERS' else shade(mt)
 sc.render.engine='CYCLES'; sc.cycles.samples=int(os.environ.get('SPP','6')); sc.cycles.use_denoising=False; sc.cycles.max_bounces=0; sc.cycles.transparent_max_bounces=12; sc.render.threads_mode='FIXED'; sc.render.threads=3; sc.view_settings.view_transform='AgX'; sc.view_settings.exposure=float(os.environ.get('EXPO','4.6')); wd=bpy.data.worlds.new('w'); sc.world=wd; wd.use_nodes=True; wd.node_tree.nodes['Background'].inputs[0].default_value=(.06,.1,.2,1)
 sc.render.resolution_x,sc.render.resolution_y=w,h; c=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',c); sc.collection.objects.link(co); sc.camera=co; c.lens=24; c.clip_end=8000; F=[]
 for i,(x,y,z,yaw,pitch) in enumerate(views):      # Blender's importer turns the scene by half a turn, hence the signs
