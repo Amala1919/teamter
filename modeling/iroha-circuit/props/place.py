@@ -111,7 +111,7 @@ def bends():
                 p = np.r_[C.pos(s % N, D+0., 0.)[:2], 0]; p = np.r_[q, 0] if abs(D-D0) < .25 else p; p[2] = zat(s, D+sd*.3)+.0; f = y-np.pi/2 if sd > 0 else y+np.pi/2; put(kind, p, f, 0, 1., m % 2); m += 1
             LOG[kind] = LOG.get(kind, 0)+m; tall = .32 if m else 0.
         # mirror on the outside, a little past the middle
-        if i % 3 != 2 or r < 9.6 and i % 2: s = a+.64*L; D = beside(s, sd, .85) if not (W_(s) and kind) else sd*(hw(s, sd)+1.42+wall(s, sd)*.22+.35); p = xyz(s, D); p[2] = max(p[2], roadz(s)-.4) if wall(s, sd) <= .3 or not kind else p[2]-(1.2 if wall(s, sd) > 1.6 else 0); open_(s) and put('mirror_2' if i % 5 == 0 else 'mirror_1', p, look(p, TR(s-16)), .4)
+        if i % 3 != 2 or r < 9.6 and i % 2: s = a+.64*L; D = beside(s, sd, .85) if not (W_(s) and kind) else sd*(hw(s, sd)+1.42+wall(s, sd)*.22+.35); p = xyz(s, D); p[2] = max(p[2], roadz(s)-.4) if wall(s, sd) <= .3 or not kind else p[2]-(.5 if wall(s, sd) > 1.6 else 0); open_(s) and put('mirror_2' if i % 5 == 0 else 'mirror_1', p, look(p, TR(s-16)), .4)
         # arrows round the outside
         s = a+.12*L; c = 'chev_yellow_' if i % 2 else 'chev_red_'; w = 'l' if b['side'] == 'L' else 'r'; wide = r < 12 and not kind
         while s < e-.08*L:

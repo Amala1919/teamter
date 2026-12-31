@@ -19,6 +19,9 @@
 4. 2 の後半のメニューで、URP では画面効果(ACES、Bloom、周辺減光、弱い粒子)も入ります。自分のカメラを使うときは、Global Volume に同じものを足してください。
    Color Space は Linear にしてください(Project Settings > Player)。
 
+5. トンネルと町の明かりは、影なしのリアルタイムライト約240個です。URP では Renderer の Rendering Path を Forward+ にしてください
+   (ふつうの Forward は1つの物に届くライトが8個までなので、トンネルの中に明るさの段差が出ます)。
+
 ■ 操作
 1 歩く / 2 運転する / WASD か矢印(歩く、アクセル、ブレーキ、ハンドル) / マウスで見回す(先にクリック、Esc で戻す) / Shift 走る
 C カメラ(後ろ、ボンネット、運転席) / V 次の車 / T 自動で走る / R コースに戻す / H ライト / Space サイドブレーキ、歩いているときはバリアを越える / F1 説明を消す
@@ -26,7 +29,7 @@ C カメラ(後ろ、ボンネット、運転席) / V 次の車 / T 自動で走
 
 ■ 入っているもの
 Models/Ground.fbx       路面、路肩、擁壁、ガードレール、道ばたの斜面(コースに沿って192mごとに分割)
-Models/Landmarks.fbx    トンネル、橋、明智平の休憩所と駅、湖の町、大鳥居
+Models/Landmarks.fbx    トンネル、橋、明智平の休憩所と駅、湖の町、大鳥居、滝
 Models/Props.fbx        木と下草(詳しさ3段階)、標識、バリア、レースの道具(1種類1個)
 Data/terrain_*.bytes    山の高さ(2049x2049)、道の部分の穴、地面の塗り分け。Build scene が Unity の地形にします
 Data/plants.bytes       木と下草の場所、向き、大きさ。地形の木として並べます
@@ -35,11 +38,12 @@ Textures/               *_BaseColor 色 / *_Normal でこぼこ / *_Mask (R=金�
 Shaders/IrohaLeaf.shader       葉のシェーダー(両面、朝日の透け、風。URP用)
 Scripts/IrohaCourse.cs         s(基準点からの距離)と d(中心線からの左右)でコースを扱う
 Scripts/IrohaLapTimer.cs       車に付けると、周回タイム、3つの区間、逆走が分かる
-Scripts/IrohaDrive.cs          車の動きの計算(タイヤのすべり、荷重の移動、ギア、壁)。ブラウザ版と同じ式で、自動走行のタイムも同じです
+Scripts/IrohaDrive.cs          車の動きの計算(タイヤのすべり、荷重の移動、ギア、壁)。ブラウザ版と同じ式です
 Scripts/IrohaCar.cs            計算した動きを車のモデルに付ける(傾き、車輪、ランプ)。車を足すときは IrohaCarData に1行足す
 Scripts/IrohaWalker.cs         歩く操作(足音の揺れ、なめらかな止まり方、バリア越え)
 Scripts/IrohaPlay.cs           歩く/運転の切り替え、3つのカメラ、速度とタイムの表示
 Scripts/IrohaSound.cs          エンジン、タイヤ、風の音(計算で作る。音声ファイルなし)
+Scripts/IrohaFalls.cs          滝の水を流す(ビルド時に自動で付く)
 Scripts/IrohaKeys.cs           キーボード、マウス、ゲームパッドの読み取り
 Editor/IrohaCircuitBuilder.cs  マテリアルと山を作り、全部を並べる
 

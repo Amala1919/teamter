@@ -80,6 +80,18 @@ class Bore:
         for z in (-1., 1.): [beam(q, (x+z, d+e*.45, u+.45), (x+z, d+e*.5, s.top-.02), .08, .02, 'galvanized', up=(1, 0, 0)) for e in (-1, 1)]
         s.q.join(q)
 def cover(d): return 7.9-.8*max(abs(d)-4.2, 0)
+def rockedge(s0, sg, sd):
+    """upper edge of the rock face in the strips of ground/slope.py before a portal: rows (distance from the portal, d, u)"""
+    o = {}
+    for k in {int(s0-sg*x)//120 for x in (0, 6, 12)}:
+        f = WORK+'/ground/bank_%s_%03d.npz' % ('L' if sd > 0 else 'R', k % (C.N//120+1))
+        if not os.path.exists(f): continue
+        m = Mesh.load(f); q = m.arrays().get('solid')
+        if q is None or 'rock' not in m.names: continue
+        P = q['pos'].astype(float); T = q['tri']; mt = np.ravel(q['mat'][T[:, 0]]) == m.names.index('rock'); s, d = C.sd(P[:, :2]); x = (s0-s)*sg; ok = (x > -.5) & (x < 13) & (np.abs(d) < 13); c = np.cross(P[T[:, 1]]-P[T[:, 0]], P[T[:, 2]]-P[T[:, 0]]); st = np.abs(c[:, 2])/np.maximum(np.linalg.norm(c, axis=1), 1e-9); key = lambda i: tuple(P[i].round(2)); rk = {key(i) for i in T[mt & (st < .75)].ravel() if ok[i]}
+        for i in np.unique(T[~mt].ravel()):
+            if ok[i] and key(i) in rk: h = round(float(x[i])/.5); z = P[i, 2]-C.at('z', s[i]); h in o and o[h][2] < z or o.__setitem__(h, (float(x[i]), float(abs(d[i])), float(z)))
+    return np.array(sorted(o.values())).reshape(-1, 3)
 def portal(B, s0, sg, style, name=None):
     """wall round the mouth, wings, plate, plants, and the ground behind the wall that joins the slope"""
     r = B.r; q = Mesh(); M = frame_at(s0, sg); d_ = lambda x: -sg*x; st = style == 'stone'; WH = 6.4 if st else 6.1; TOP = B.top+(1.75 if st else 1.45); foot = lambda x: float(min(gz(s0+sg*y, d_(x))[0] for y in (-1.5, 0, .8)))
@@ -119,6 +131,13 @@ def portal(B, s0, sg, style, name=None):
             x, v = R.uniform(.35, 3.2), R.uniform(1.6, 5.4); q_ = [np.interp(x, [abs(r[2][0]-s0) for r in rows], [np.interp(v, range(8), [c[j] for c in r]) for r in rows]) for j in (1, 2)]; s_ = R.uniform(.35, .85)
             if i < 6: t_ = Mesh(); boulder(t_, A(0, 0, 0), s_, R, dict(tint=(1, 1, 1)) if i % 2 else dict(tint=(.7, .7, .68))); B.q.join(t_, A([1, 0, 0, s0-sg*x], [0, 1, 0, q_[0]], [0, 0, 1, q_[1]+.1*s_], [0, 0, 0, 1]))
             else: tuft(B.q, (s0-sg*x, q_[0], q_[1]-.08), ['bush_red', 'bush_yellow', 'bush_red_b', 'kumazasa'][i % 4], R.uniform(1., 1.7))
+        E_ = rockedge(s0, sg, sd)                                                    # a row of stones and shrubs on the edge between rock face and slope
+        for i, x in enumerate(np.arange(.2, 11.5, .55) if len(E_) else []):
+            j = np.abs(E_[:, 0]-x).argmin()
+            if abs(E_[j, 0]-x) > 1.3: continue
+            h = np.clip(np.searchsorted(E_[:, 0], x), 1, len(E_)-1); c_ = [np.interp(x, E_[:, 0], E_[:, v]) for v in (1, 2)] if np.abs(E_[h]-E_[h-1])[1:].max() < 2.6 else E_[j, 1:]; s_ = R.uniform(.26, .5); t_ = Mesh()
+            if c_[1] < .15: continue
+            boulder(t_, A(0, 0, 0), s_, R, dict(tint=(1.35, 1.33, 1.28)) if i % 3 else dict(tint=(.9, .89, .86)), 0 if s_ < .4 else 1); B.q.join(t_, A([1, 0, 0, s0-sg*(x+R.uniform(-.12, .12))], [0, 1, 0, sd*c_[0]+R.uniform(-.1, .1)], [0, 0, 1, c_[1]+R.uniform(-.12, .06)], [0, 0, 0, 1])); tuft(B.q, (s0-sg*(x+R.uniform(-.3, .3)), sd*(c_[0]+R.uniform(-.1, .5)), c_[1]-.12), ['bush_red', 'fern_brown', 'bush_yellow', 'kumazasa', 'fern_brown_b', 'bush_red_b'][int(R.integers(6))], R.uniform(.55, 1.1))
         for i in range(20): x, k = R.uniform(.5, 9.5), R.integers(2, 8); q_ = [np.interp(x, [abs(r[k][0]-s0) for r in rows], [r[k][j] for r in rows]) for j in (1, 2)]; tuft(B.q, (s0-sg*x, q_[0], q_[1]-.06), ['bush_red', 'kumazasa', 'fern_brown', 'bush_yellow', 'susuki', 'kumazasa_b'][i % 6], R.uniform(.5, 1.0)+(.6 if k > 4 else 0))
     low = lambda x: min(foot(x), float(np.interp(abs(x), *zip(*row[1 if d_(x) > 0 else -1]))))
     # wings: stepped down with the slope behind them

@@ -158,6 +158,7 @@ void main(){
 #endif
   { A = textureGrad(uA, vec3(uv, lay), dx, dy); B = textureGrad(uN, vec3(uv, lay), dx, dy); }
   if (l1.w > .5){ float k = smoothstep(.005, .018, max(length(dx), length(dy))); if (k > 0.){ A = mix(A, textureLod(uA, vec3(uv, lay), 12.), k); B = mix(B, textureLod(uN, vec3(uv, lay), 12.), k); B.xy = mix(B.xy, vec2(.5), k); B.z = max(B.z, .42*k); } }      // fine holes and slats: only their mean colour from afar, no shimmer
+  if (B.z < .34){ vec4 q = textureGrad(uN, vec3(uv, lay), max(abs(dx), vec2(.03)), max(abs(dy), vec2(.03))); q.xy = mix(vec2(.5), q.xy, .5); B = mix(q, B, smoothstep(.2, .34, B.z)); }      // glass and polish: the blocks of the jpg would show in a lamp's image
   vec3 alb = A.rgb*vT.rgb, emi = alb*vT.w*uLampK; float hgt = A.a, metal = l0.w, rough = B.z, ao = B.w; vec2 n2 = B.xy*2.-1.;
   float glz = 0.; vec3 Es, El; if (vL.y == 1){ vec3 a = texture(uLmS, vLM).rgb, b = texture(uLmL, vLM).rgb; Es = a*a*uLmG.x*uSkyK; El = b*b*uLmG.y*uLampK; } else { Es = vS; El = vE; }
   if (l1.z > .5){      // distant houses: every window has its own lamp

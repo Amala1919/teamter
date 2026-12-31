@@ -33,6 +33,7 @@ def shade(mt):
     r=op('MULTIPLY',col,light); r=op('ADD',r,op('MULTIPLY',col,(m['glow'],)*3)) if m['glow'] else r
     if m['e']: r=op('ADD',r,op('MULTIPLY',tex(m['e']).outputs[0],(1.5,)*3))
     K.new(r,e.inputs[0]); last=e.outputs[0]
+    if m.get('soft') and a: x=N.new('ShaderNodeMixShader'); tr=N.new('ShaderNodeBsdfTransparent'); K.new(a.outputs[1],x.inputs[0]); K.new(tr.outputs[0],x.inputs[1]); K.new(last,x.inputs[2]); last=x.outputs[0]
     if m['cut'] and a: x=N.new('ShaderNodeMixShader'); tr=N.new('ShaderNodeBsdfTransparent'); c=N.new('ShaderNodeMath'); c.operation='GREATER_THAN'; c.inputs[1].default_value=.4; K.new(a.outputs[1],c.inputs[0]); K.new(c.outputs[0],x.inputs[0]); K.new(tr.outputs[0],x.inputs[1]); K.new(last,x.inputs[2]); last=x.outputs[0]
     if not m['twoSided']: x=N.new('ShaderNodeMixShader'); tr=N.new('ShaderNodeBsdfTransparent'); g=N.new('ShaderNodeNewGeometry'); K.new(g.outputs[6],x.inputs[0]); K.new(last,x.inputs[1]); K.new(tr.outputs[0],x.inputs[2]); last=x.outputs[0]
     K.new(last,o.inputs[0])

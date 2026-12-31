@@ -6,13 +6,25 @@ def card(g, p, x, y, w, h, name, sheet=U, nrm=None, tint=1., flip=False, rect=No
     """card standing on p (bottom centre) with its right along x and its height along y"""
     a, b, a2, b2 = item(sheet, name)['uv'] if rect is None else rect; a, a2 = (a2, a) if flip else (a, a2); p, x, y = [np.asarray(v, float) for v in (p, x, y)]; q = np.array([p-x*w/2, p+x*w/2, p+x*w/2+y*h, p-x*w/2+y*h]); n = np.tile((0, 0, 1.), (4, 1)) if nrm is None else nrm
     g.add('leaf', q, [(0, 1, 2), (0, 2, 3)], [(a, b), (a2, b), (a2, b2), (a, b2)], sheet, nrm=n, tint=(tint,)*3)
-def clump(names, n, R, size, seed, lean=.18, tall=1., ring=True):
+def clump(names, n, R, size, seed, lean=.18, tall=1., ring=True, foot=.05):
     """n cards standing in a small group, each turned another way"""
     def f(g, lod):
         rs = np.random.default_rng(seed)
         for i in range(n if not lod else max(n//3, 2)):
-            a = i*2.4+rs.uniform(-.4, .4); r = R*np.sqrt((i+.5)/n) if n > 2 else 0; c, s = np.cos(a), np.sin(a); b = rs.uniform(0, 3.14); x = np.array([np.cos(b), np.sin(b), 0]); y = unitv(np.array([c*lean*r/max(R, .01)+rs.normal(0, .06), s*lean*r/max(R, .01)+rs.normal(0, .06), 1.])); w = size*rs.uniform(.82, 1.18)*(1.5 if lod else 1); p = np.array([c*r, s*r, -.05]); o = np.array([c, s, 0])*min(r/max(R, .01), 1)*.55
+            a = i*2.4+rs.uniform(-.4, .4); r = R*np.sqrt((i+.5)/n) if n > 2 else 0; c, s = np.cos(a), np.sin(a); b = rs.uniform(0, 3.14); x = np.array([np.cos(b), np.sin(b), 0]); y = unitv(np.array([c*lean*r/max(R, .01)+rs.normal(0, .06), s*lean*r/max(R, .01)+rs.normal(0, .06), 1.])); w = size*rs.uniform(.82, 1.18)*(1.5 if lod else 1); p = np.array([c*r, s*r, -foot]); o = np.array([c, s, 0])*min(r/max(R, .01), 1)*.55
             nr = unitv(np.array([o+x*k+(0, 0, 1.) for k in (-.30, .30, .30, -.30)])); card(g, p, x, y, w, w*tall, names[rs.integers(len(names))], nrm=nr, tint=float(SHADE[[2, 3, 3, 4][rs.integers(4)]]), flip=rs.random() < .5)
+    return f
+def rosette(names, n, L, seed, up=(60, 82), hang=(45, 78), green=0.):
+    """fern: n fronds from one root, each bent in two pieces, so that it is round from every side"""
+    def f(g, lod):
+        rs = np.random.default_rng(seed); k = n if not lod else max(n//2, 3); m = 2
+        for i in range(k):
+            a = i*6.283/k+rs.uniform(-.25, .25); l = L*rs.uniform(.78, 1.12); w = l*.46*(1 if not lod else 1.5); e0 = np.radians(rs.uniform(*up)); b = np.radians(rs.uniform(*hang)); o = np.array([np.cos(a), np.sin(a), 0]); s = np.array([-np.sin(a), np.cos(a), 0]); nm = names[1 if rs.random() < green else 0]+('_b' if rs.random() < .5 else ''); u0, v0, u1, v1 = item('spray', nm)['uv']; tw = s*np.cos(.2*rs.normal())+np.array([0, 0, .2*rs.normal()]); P = [o*.02-(0, 0, .08)]
+            E = [e0-b*(j+.5)/m*1.0 for j in range(m)]; P += [None]*m
+            for j in range(m): P[j+1] = P[j]+(o*np.cos(E[j])+np.array([0, 0, np.sin(E[j])]))*l/m*(1 if j else 1.12)
+            sh = float(SHADE[[2, 3, 4][rs.integers(3)]]); V, U_, N = [], [], []
+            for j, (q, t) in enumerate(((P[0], 0.), (P[1], .5), (P[2], 1.))): up_ = unitv(np.array([*(o[:2]*(.15+.55*t)), 1.])); h = w/2; V += [q-tw*h, q+tw*h] if j < 2 else [q]; U_ += [(u0, v0+(v1-v0)*t), (u1, v0+(v1-v0)*t)] if j < 2 else [((u0+u1)/2, v1)]; N += [unitv(up_-s*.25), unitv(up_+s*.25)] if j < 2 else [up_]
+            g.add('leaf', V, [(0, 1, 3), (0, 3, 2), (2, 3, 4)], U_, 'spray', nrm=np.array(N), tint=(sh*.86,)*3)      # the tip is one triangle
     return f
 def rock(seed, L, sub, sink=.22, mat='moss_rock', flat=.72):
     """boulder: a ball cut by some planes, rough, sunk a little"""
@@ -60,11 +72,11 @@ def branch(seed, L, moss=False):
     return f
 def log(g, lod): rs = np.random.default_rng(5); g.tube([(-1.7, 0, .15), (-.4, .06, .17), (1.8, -.05, .14)], (.19, .17, .15), 'bark', 7 if not lod else 5, tint=(.8, .95, .55)); g.caps((-1.6, 0, .15), (1.7, 0, .15), .18)
 KU = ('kumazasa', 'kumazasa_b')
-LIBU = dict(sasa_a=clump(KU, 7, .75, .95, 1, .25), sasa_b=clump(KU, 11, 1.15, .95, 2, .22), sasa_low=clump(KU, 5, .55, .62, 3, .30),
- fern_a=clump(('fern_brown', 'fern_brown_b'), 3, .22, .80, 4, .3), fern_b=clump(('fern_brown', 'fern_brown_b'), 5, .50, .72, 5, .35),
+LIBU = dict(sasa_a=clump(KU, 7, .75, 1.08, 1, .25, foot=.25), sasa_b=clump(KU, 11, 1.15, 1.08, 2, .22, foot=.25), sasa_low=clump(KU, 5, .55, .72, 3, .30, foot=.18),
+ fern_a=rosette(('frond_brown', 'frond_green'), 6, .74, 4, green=.2), fern_b=rosette(('frond_green', 'frond_brown'), 8, .86, 5, green=.45),
  susuki_a=clump(('susuki', 'susuki_b'), 3, .18, 1.75, 6, .10), susuki_b=clump(('susuki', 'susuki_b', 'grass_tuft'), 6, .60, 1.55, 7, .16),
  grass_a=clump(('grass_tuft', 'grass_tuft_b'), 3, .16, .50, 8, .2), grass_b=clump(('grass_tuft', 'grass_tuft_b'), 7, .55, .46, 9, .25), grass_c=clump(('grass_tuft', 'grass_tuft_b', 'fern_brown', 'stems'), 6, .5, .55, 10, .25),
- shrub_red=clump(('bush_red', 'bush_red_b'), 6, .35, 1.05, 11, .45), shrub_yellow=clump(('bush_yellow', 'bush_yellow_b'), 6, .35, 1.0, 12, .45), shrub_low=clump(('bush_red', 'bush_yellow_b', 'bush_yellow'), 4, .25, .62, 13, .5), stems=clump(('stems',), 3, .2, 1.0, 14, .2),
+ shrub_red=clump(('bush_red', 'bush_red_b'), 6, .35, 1.05, 11, .45, foot=.14), shrub_yellow=clump(('bush_yellow', 'bush_yellow_b'), 6, .35, 1.0, 12, .45, foot=.14), shrub_low=clump(('bush_red', 'bush_yellow_b', 'bush_yellow'), 4, .25, .62, 13, .5), stems=clump(('stems',), 3, .2, 1.0, 14, .2),
  rock_s_a=rock(21, .38, 1), rock_s_b=rock(22, .30, 1, mat='rock'), rock_m_a=rock(23, .85, 1), rock_m_b=rock(24, 1.05, 1, flat=.6), rock_l_a=rock(25, 1.9, 2), rock_l_b=rock(26, 2.6, 2, flat=.62),
  drift_a=drift(31, 1.6, .9, 4), drift_b=drift(32, 2.6, 1.3, 7), drift_red=drift(33, 1.8, 1.2, 5, ('litter_maple', 'litter_maple', 'litter_cards')), 
  branch_a=branch(41, 2.4), branch_b=branch(42, 1.5), branch_c=branch(43, 3.2, True), log=log)

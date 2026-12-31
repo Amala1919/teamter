@@ -63,7 +63,7 @@ def mirror(k):
                 q = np.linspace(-1.25, 1.25, 9 if not lod else 5); V = []      # hood over the upper half
                 for t in q: V += [(.425*np.cos(t), .425*np.sin(t), .0), (.425*np.cos(t), .425*np.sin(t), .10+.10*np.cos(t))]
                 V = np.array(V); T = [(2*i, 2*i+2, 2*i+3) for i in range(len(q)-1)]+[(2*i, 2*i+3, 2*i+1) for i in range(len(q)-1)]; N = V*(1, 1, 0); N = N/np.linalg.norm(N, axis=1)[:, None]; g.add('solid', V, T, V[:, 1:], 'steel_paint', nrm=N, tint=O); g.add('solid', V-N*.006, np.array(T)[:, ::-1], V[:, 1:], 'steel_paint', nrm=-N, tint=O)
-        g.tube([(-.18, 0, -.9), (-.18, 0, 2.55 if k == 2 else 2.2), (-.18, 0, 3.0 if k == 2 else 2.62)], .045, 'steel_paint', 9 if not lod else 4, tint=O); g.lathe([(.05, 0), (0, .02)], 'steel_paint', 6, tint=O) if 0 else None; g.rbox((-.4, -.22, -1.3), (.04, .22, .04), 'concrete', .01, skip='z'); g.caps((-.18, 0, 0), (-.18, 0, 2.6), .06)
+        g.tube([(-.18, 0, -1.9), (-.18, 0, 2.55 if k == 2 else 2.2), (-.18, 0, 3.0 if k == 2 else 2.62)], .045, 'steel_paint', 9 if not lod else 4, tint=O); g.lathe([(.05, 0), (0, .02)], 'steel_paint', 6, tint=O) if 0 else None; g.rbox((-.4, -.22, -2.1), (.04, .22, .04), 'concrete', .01, skip='z'); g.caps((-.18, 0, 0), (-.18, 0, 2.6), .06)
         for i in range(k):
             z = 2.35+.0*i if k == 1 else 2.55; ya = 0 if k == 1 else (-.62, .62)[i]; yaw = 0 if k == 1 else (-.55, .55)[i]
             head(place((0, ya, z), yaw)@rot('y', np.pi/2+.13)@rot('z', np.pi)); g.tube([(-.18, 0, z), (-.10, ya, z)], .022, 'steel_paint', 5, tint=O) if k == 2 else None; g.rbox((-.2, ya-.03, z-.05), (-.07, ya+.03, z+.05), GAL, .004)
@@ -172,7 +172,7 @@ for n in ('dango', 'soba', 'yuba', 'amazake', 'oden', 'coffee', 'momiji', 'kaji'
 LIBF['flag_iroha'] = nobori('flag_iroha', 'iroha', .75, 2.25)
 @prop
 def bus_stop(g, lod):
-    g.lathe([(.26, 0), (.27, .03), (.22, .10), (.05, .13), (.0, .13)], 'concrete', 12); g.tube([(0, 0, .1), (0, 0, 2.35)], .028, 'steel_paint', 7, tint=WHITE); g.rbox((-.018, -.235, .82), (.018, .235, 2.24), 'steel_paint', .004, tint=WHITE); g.face((.0195, -.225, .83), (0, .45, 0), (0, 0, 1.4), 'rest', 'bus_stop'); g.face((-.0195, .225, .83), (0, -.45, 0), (0, 0, 1.4), 'rest', 'bus_stop'); g.coll((-.25, -.25, 0), (.25, .25, 2.3))
+    g.lathe([(.26, 0), (.27, .03), (.22, .10), (.05, .13), (.0, .13)], 'concrete', 12); g.tube([(0, 0, .1), (0, 0, 2.35)], .028, 'steel_paint', 7, tint=WHITE); g.rbox((-.018, .034, .82), (.018, .504, 2.24), 'steel_paint', .004, tint=WHITE); g.face((.0195, .044, .83), (0, .45, 0), (0, 0, 1.4), 'rest', 'bus_stop'); g.face((-.0195, .494, .83), (0, -.45, 0), (0, 0, 1.4), 'rest', 'bus_stop'); [g.rbox((-.034, -.034, z-.02), (.034, .045, z+.02), GAL, .004) for z in (.95, 2.1)]; g.coll((-.25, -.25, 0), (.25, .25, 2.3))
 @prop
 def bench_wood(g, lod):
     """log bench without a back"""

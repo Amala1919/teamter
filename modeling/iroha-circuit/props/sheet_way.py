@@ -66,4 +66,4 @@ if __name__ == '__main__':
     at = Image.open(PROPS+'/prop.jpg').convert('RGB'); W, H = at.size
     for n in REDO: u = q['prop']['items'][n]['uv']; x, y, x1, y1 = round(u[0]*W), round((1-u[3])*H), round(u[2]*W), round((1-u[1])*H); at.paste(draw(dict(PI[n], fn=FN.get(n, PI[n]['fn'])), n, x1-x, y1-y, S.PAD), (x-S.PAD, y-S.PAD))
     at.save(PROPS+'/prop.jpg', quality=90, subsampling=0, optimize=True)
-    q['way'] = atlas('way', 1024, 1024); q['iroha_led'] = atlas('iroha_led', 2048, 1024); json.dump(q, open(PROPS+'/sheets.json', 'w'), indent=1); print({k: len(v['items']) for k, v in q.items()}, 'drawn again', REDO, 'lap', mmss(LAP))
+    q['way'] = atlas('way', 1024, 1024); q['iroha_led'] = atlas('iroha_led', 2048, 1024); old = json.load(open(PROPS+'/sheets.json')) if os.path.exists(PROPS+'/sheets.json') else {}; q.update({k: old[k] for k in ('spray',) if k in old}); json.dump(q, open(PROPS+'/sheets.json', 'w'), indent=1); print({k: len(v['items']) for k, v in q.items()}, 'drawn again', REDO, 'lap', mmss(LAP))

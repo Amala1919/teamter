@@ -143,18 +143,45 @@ def antenna(m, x, y, z): tube(m, [(x, y, z), (x, y, z+2.)], .02, 'galvanized', n
 def planter(m, x, y, k=0): m.box((x-.3, y-.14, 0), (x+.3, y+.14, .24), 'terracotta', skip='z'); [tuft(m, (x+a, y, .2), ['bush_red', 'bush_yellow', 'grass_tuft'][(k+j) % 3], .5, n=2) for j, a in enumerate((-.15, .15))]
 def crates(m, x, y, n=3): [m.box((x-.27+.02*(i % 2), y-.2, .3*i), (x+.27+.02*(i % 2), y+.2, .3*i+.28), 'plastic', skip='z', **[dict(tint=(.75, .6, .08)), dict(tint=(.5, .12, .08))][(i+n) % 2]) for i in range(n)]
 # ---- types ---------------------------------------------------------------------------------------
-def souvenir(m, L, w=9., d=9., name='fascia_omiyage', open_=1, v=0, sh='rest', noren='noren_chaya', early=False, wsign=None, flag='nobori_dango'):
-    """two storeys, eaves to the street, shop front under a small roof"""
-    K = [WHITE, CREAM][v % 2]; h1, H = 3.0, 5.9; n = 3; b = w/n; doors = []
+def awning(m, x0, x1, cl):
+    """striped cloth on steel arms"""
+    n = int(round((x1-x0)/.55)); X = np.linspace(x0, x1, n+1); P = [(-.03, 3.36), (-.95, 3.0), (-1.75, 2.62)]
+    for i, (a, b) in enumerate(zip(X, X[1:])):
+        k = dict(tint=cl[i % 2])
+        for (y0, z0), (y1, z1) in zip(P, P[1:]): m.quad('solid', [(a, y1, z1), (b, y1, z1), (b, y0, z0), (a, y0, z0)], 'fabric', **k); m.quad('solid', [(b, y1, z1-.008), (a, y1, z1-.008), (a, y0, z0-.008), (b, y0, z0-.008)], 'fabric', tint=tuple(v*.55+.05 for v in cl[i % 2]))
+        c = (a+b)/2; m.quad('solid', [(a, -1.75, 2.46), (b, -1.75, 2.46), (b, -1.75, 2.62), (a, -1.75, 2.62)], 'fabric', **k); m.quad('solid', [(b, -1.745, 2.46), (a, -1.745, 2.46), (a, -1.745, 2.62), (b, -1.745, 2.62)], 'fabric', **k); m.add('solid', [(a, -1.75, 2.46), (c, -1.75, 2.38), (b, -1.75, 2.46)], [(0, 1, 2)], [(0, 0), (.3, -.1), (.55, 0)], 'fabric', nrm=(0, -1, 0), **k)
+    for x in (x0+.06, (x0+x1)/2, x1-.06): tube(m, [(x, -1.74, 2.58), (x, -.05, 2.5)], .018, 'galvanized', n=5, ends=False)
+    for x, e in ((x0, 1), (x1, -1)): m.add('solid', [(x, -.03, 3.36), (x, -.95, 3.0), (x, -1.75, 2.62), (x, -.03, 2.62)], [(0, 1, 2), (0, 2, 3)] if e < 0 else [(0, 2, 1), (0, 3, 2)], [(0, .7), (.9, .4), (1.7, 0), (0, 0)], 'fabric', nrm=(-e, 0, 0), tint=cl[0])
+def goods(m, bays, b, seed):
+    """tables before the front with boxes in steps, a turning stand with cards, baskets"""
+    r = np.random.default_rng(seed+31); C2 = [(.5, .1, .07), (.12, .16, .28), (.16, .3, .2), (.6, .5, .3)][seed % 4]
+    for j, x0 in enumerate(bays):
+        a, c = x0+.25, x0+b*.5-.32
+        for a, c in ((x0+.2, x0+b*.5-.42), (x0+b*.5+.42, x0+b-.2)):
+            m.box((a, -.95, .0), (c, -.4, .62), 'fabric', skip='zZ', tint=C2); m.box((a-.03, -.98, .62), (c+.03, -.37, .66), 'wood', skip='z', **WOOD2); n = max(2, int((c-a)/.2))
+            for k, (y, zz) in enumerate(((-.92, .66), (-.66, .74))):
+                for i in range(n): x = a+(c-a)*(i+.5)/n; h = r.uniform(.06, .2)+k*.08; m.box((x-.08, y, .66), (x+.08, y+.22, .66+h), 'plastic', skip='zY', **GOODS[(i//2+j+k+seed) % 4])
+        if j == 0:
+            x = x0+b-.05; tube(m, [(x, -1.25, 0), (x, -1.25, 1.75)], .02, 'galvanized', n=5); q_ = [(.55, .3), (.9, .3), (1.25, .3)]
+            for z, h in q_:
+                for i in range(8):
+                    t0, t1 = [2*np.pi*(i+g)/8 for g in (.06, .94)]; p = [(x+k*np.cos(t), -1.25+k*np.sin(t), v) for k, t, v in ((.24, t0, z), (.24, t1, z), (.26, t1, z+h), (.26, t0, z+h))]; c_ = dict(tint=[(.75, .3, .12), (.25, .45, .6), (.8, .74, .6), (.3, .42, .2), (.7, .55, .2)][int(r.integers(5))]); m.quad('solid', p, 'plastic', **c_); m.quad('solid', p[::-1], 'plastic', tint=(.7, .68, .62))
+def souvenir(m, L, w=9., d=9., name='fascia_omiyage', open_=1, v=0, sh='rest', noren='noren_chaya', early=False, wsign=None, flag='nobori_dango', front=0, cl=None):
+    """two storeys, eaves to the street; shop front 0: board under a small roof, 1: striped awning, board on the wall above, 2: small roof, long cloth before two bays, board on the roof"""
+    K = [WHITE, CREAM][v % 2]; h1, H = 3.0, 5.9; n = 3; b = w/n; doors = []; up_ = .32 if front == 1 else 0.
     for i in range(n):
         x0, x1 = i*b+.14, (i+1)*b-.14
-        if i == open_ and early: doors.append((x0, x1, .0, 2.45, lambda q, a=x0, c=x1: openshop(q, L, a, c, 2.45, seed=v)))
+        if (i == open_ or front == 1 and i == 1) and early: doors.append((x0, x1, .0, 2.45, lambda q, a=x0, c=x1: openshop(q, L, a, c, 2.45, seed=v)))
         elif i == open_: doors.append((x0, x1, .0, 2.45, lambda q, a=x0, c=x1: sliding(q, a, c, 0, 2.45, .14, n=2, room='stationery' if v % 2 else 'patisserie', glow=1.5, low=.3)))
         else: doors.append((x0, x1, .0, 2.45, lambda q, a=x0, c=x1, i=i: shutter(q, a, c, 0, 2.45, .14, [GREY, GRN, CREAM][(i+v) % 3], 'shop', sign('plate_closed_race', 'shop')[0] if i == (open_+1) % n else None)))
-    up = [(x, x+1.8, 3.95, 5.1, lambda q, a=x, i=i: sash(q, a, a+1.8, 3.95, 5.1, .14, glow=1.1 if (i+v) % 3 == 0 else .02, rail=True)) for i, x in enumerate(np.arange(w/6-.9, w-1.5, w/3))]
+    up = [(x, x+1.8, 3.95+up_, 5.1+up_, lambda q, a=x, i=i: sash(q, a, a+1.8, 3.95+up_, 5.1+up_, .14, glow=1.1 if (i+v) % 3 == 0 else .02, rail=True)) for i, x in enumerate(np.arange(w/6-.9, w-1.5, w/3))]
     s = [(2., 3.2, 4.0, 5.0, lambda q: sash(q, 2., 3.2, 4., 5., .14)), (5.6, 6.4, 1.3, 2.2, lambda q: sash(q, 5.6, 6.4, 1.3, 2.2, .14))]
-    body(m, w, d, H, 'plaster', dict(f=doors+up, l=s, r=s), K); posts(m, [.065, *[b*i for i in range(1, n)], w-.065], 0, H-.05); sill(m, 0, w, 2.62); sill(m, 0, w, 3.6, .1); sill(m, 0, w, H-.12); pent(m, -.35, w+.35, 3.5, 1.35, .55, 'roof' if v % 2 == 0 else 'corrugated', **(TILE if v % 2 == 0 else BRN)); gable(m, w, d, H, 1.75, wall_='plaster', wk=K, **(TILE if v < 2 else dict(tint=(.5, .36, .28)))); fw = min(w-1.2, sign(name, sh)[1]*1.15); fascia(m, w/2-fw/2, 3.02+.06, fw, fw*sign(name, sh)[2]/sign(name, sh)[1], name, -1.42, sheet_=sh); [beam(m, (w/2+e*fw*.4, -1.36, 3.12), (w/2+e*fw*.4, -.02, 3.44), .05, .05, 'wood', **WOOD) for e in (-1, 1)]
-    cloth(m, open_*b+.3, (open_+1)*b-.3, 1.9 if early else 1.75, 2.4, -.08, noren, 'rest' if noren == 'noren_chaya' else 'shop'); pipe(m, w-.2, 0, H-.35); q = Mesh(); aircon(q, 3.6, .1); gas(q, 1., 0); meter(q, 5., 1.5); boards(q, d); frame_side(q, d, H); wsign and vboard(q, d-1.9, 1.4, 1.1, wsign, -.03); m.join(q, ROT['l'](w, d)); q = Mesh(); boards(q, d); frame_side(q, d, H); wsign and vboard(q, .8, 1.4, 1.1, wsign, -.03); duct(q, 6.9, 3.2, H-.2); m.join(q, ROT['r'](w, d))
+    body(m, w, d, H, 'plaster', dict(f=doors+up, l=s, r=s), K); posts(m, [.065, *[b*i for i in range(1, n)], w-.065], 0, H-.05); sill(m, 0, w, 2.62); sill(m, 0, w, 3.6, .1) if front != 1 else None; sill(m, 0, w, H-.12); pent(m, -.35, w+.35, 3.5, 1.35, .55, 'roof' if v % 2 == 0 else 'corrugated', **(TILE if v % 2 == 0 else BRN)) if front != 1 else awning(m, .1, w-.1, cl); gable(m, w, d, H, 1.75, wall_='plaster', wk=K, **(TILE if v < 2 else dict(tint=(.5, .36, .28)))); uv_, sw, sh_ = sign(name, sh); fw = min(w-1.2, sw*1.15)
+    if front == 0: fascia(m, w/2-fw/2, 3.02+.06, fw, fw*sh_/sw, name, -1.42, sheet_=sh); [beam(m, (w/2+e*fw*.4, -1.36, 3.12), (w/2+e*fw*.4, -.02, 3.44), .05, .05, 'wood', **WOOD) for e in (-1, 1)]
+    elif front == 1: fh = .74; fw = fh*sw/sh_; fascia(m, w/2-fw/2, 3.42, fw, fh, name, -.09, sheet_=sh)
+    else: fh = .86; fw = fh*sw/sh_; x = [w/2-fw/2, .25, w-.25-fw][open_]; fascia(m, x, 3.32, fw, fh, name, -1.0, sheet_=sh, d=.09); [beam(m, (x+g*fw, -.96, 3.95), (x+g*fw, -.02, 4.15), .05, .05, 'wood', **WOOD) for g in (.1, .9)]; [beam(m, (x+g*fw, -.97, 3.0), (x+g*fw, -.97, 3.4), .07, .07, 'wood', up=(1, 0, 0), **WOOD) for g in (.1, .9)]
+    early and goods(m, [i*b for i in range(n) if i == open_ or front == 1 and i == 1], b, v)
+    x0, x1 = (open_*b+.3, (open_+1)*b-.3) if front != 2 else (min(open_, 1)*b+.2, (min(open_, 1)+2)*b-.2); noren and cloth(m, x0, x1, 1.9 if early else 1.75, 2.4, -.08 if front != 2 else -.16, noren, 'rest' if noren == 'noren_chaya' else 'shop', n=6 if front != 2 else 10); pipe(m, w-.2, 0, H-.35); q = Mesh(); aircon(q, 3.6, .1); gas(q, 1., 0); meter(q, 5., 1.5); boards(q, d); frame_side(q, d, H); wsign and vboard(q, d-1.9, 1.4, 1.1, wsign, -.03); m.join(q, ROT['l'](w, d)); q = Mesh(); boards(q, d); frame_side(q, d, H); wsign and vboard(q, .8, 1.4, 1.1, wsign, -.03); duct(q, 6.9, 3.2, H-.2); m.join(q, ROT['r'](w, d))
     flagsign(m, .35, 3.75, .55, flag); antenna(m, w*.7, d*.5, H+1.8); planter(m, (open_ != 0)*.0+(.6 if open_ else w-.7), -.4, v); crates(m, w-.55 if open_ != n-1 else .55, -.3, 2+v % 2); L.append(('p', (open_*b+b/2, -.9, 2.3), WARM, 40, .15)); [m.quad('solid', [(x+.12, -.5, 2.93), (x-.12, -.5, 2.93), (x-.12, -.74, 2.93), (x+.12, -.74, 2.93)][::-1], 'plastic', tint=(1, .8, .5), glow=30.) for x in (b*.5, b*1.5, b*2.5)]
 def soba(m, L, w=8., d=10.5):
     """gable end to the street, dark boards, white field in the gable"""

@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 
 public class IrohaCircuitBuilder : AssetPostprocessor
 {
-    [Serializable] class Mat { public string name, kind, a, n, m, e; public float r, g, b, glow, porous, metal; public bool ground, cut, twoSided; }
+    [Serializable] class Mat { public string name, kind, a, n, m, e; public float r, g, b, glow, porous, metal; public bool ground, cut, twoSided, soft; }
     [Serializable] class Mats { public Mat[] items; }
     [Serializable] class Prop { public string name; public float[] at; }          // x y z yaw scale, one after the other
     [Serializable] class Props { public Prop[] items; }
@@ -61,6 +61,11 @@ public class IrohaCircuitBuilder : AssetPostprocessor
                 if (k) { x.SetTexture("_MetallicGlossMap", k); x.SetTexture("_OcclusionMap", k); x.EnableKeyword(u ? "_METALLICSPECGLOSSMAP" : "_METALLICGLOSSMAP"); x.EnableKeyword("_OCCLUSIONMAP"); x.SetFloat(u ? "_Smoothness" : "_GlossMapScale", 1); } else { x.SetFloat("_Metallic", m.metal); x.SetFloat(u ? "_Smoothness" : "_Glossiness", .6f); }
                 if (lit) { x.EnableKeyword("_EMISSION"); x.SetTexture("_EmissionMap", e ? e : a); x.SetColor("_EmissionColor", shine); x.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive; }
                 if (m.cut) { x.EnableKeyword("_ALPHATEST_ON"); x.SetFloat("_Cutoff", .4f); if (u) x.SetFloat("_AlphaClip", 1); else x.SetFloat("_Mode", 1); x.renderQueue = (int)RenderQueue.AlphaTest; } if (m.twoSided && u) x.SetFloat("_Cull", 0);
+            }
+            if (m.soft)      // falling water and its mist: seen through, no shadow of the cards
+            {
+                x.renderQueue = (int)RenderQueue.Transparent + (m.name.Contains("mist") ? 10 : 0); if (p != Pipe.BuiltIn) { x.SetFloat(p == Pipe.Urp ? "_Surface" : "_SurfaceType", 1); x.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); } else { x.SetFloat("_Mode", 2); x.EnableKeyword("_ALPHABLEND_ON"); }
+                x.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); x.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); x.SetFloat("_ZWrite", 0); x.SetFloat(p == Pipe.BuiltIn ? "_Glossiness" : "_Smoothness", .25f); x.SetOverrideTag("RenderType", "Transparent"); x.SetShaderPassEnabled("ShadowCaster", false);
             }
             x.enableInstancing = true; EditorUtility.SetDirty(x); all[m.name] = x;
         }
@@ -167,7 +172,7 @@ public class IrohaCircuitBuilder : AssetPostprocessor
         {
             EditorUtility.DisplayProgressBar("Iroha Circuit", "Materials", .1f); var all = Materials(); Remap(all);
             var old = GameObject.Find("Iroha Circuit"); if (old) Undo.DestroyObjectImmediate(old); var top = new GameObject("Iroha Circuit"); Undo.RegisterCreatedObjectUndo(top, "Iroha Circuit"); Transform t = top.transform;
-            EditorUtility.DisplayProgressBar("Iroha Circuit", "Road", .3f); foreach (string n in new[] { "Ground", "Landmarks" }) { var o = Model(n, t); if (o) foreach (var f in o.GetComponentsInChildren<MeshFilter>()) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; }
+            EditorUtility.DisplayProgressBar("Iroha Circuit", "Road", .3f); foreach (string n in new[] { "Ground", "Landmarks" }) { var o = Model(n, t); if (o) foreach (var f in o.GetComponentsInChildren<MeshFilter>()) { f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; if (f.name == "falls") f.gameObject.AddComponent<IrohaFalls>(); } }
             var lib = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Models/Props.fbx"); var kinds = new Dictionary<string, Transform>(); if (lib) foreach (Transform c in lib.transform) kinds[c.name] = c;
             EditorUtility.DisplayProgressBar("Iroha Circuit", "Mountain and forest", .5f); Mountain(t, kinds);
             EditorUtility.DisplayProgressBar("Iroha Circuit", "Things beside the road", .75f); var group = new GameObject("Props").transform; group.SetParent(t, false);
@@ -179,7 +184,7 @@ public class IrohaCircuitBuilder : AssetPostprocessor
             EditorUtility.DisplayProgressBar("Iroha Circuit", "Light", .9f); var course = top.AddComponent<IrohaCourse>(); course.data = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Data/course.json"); Land q = Read<Land>("land.json");
             foreach (var l in UnityEngine.Object.FindObjectsOfType<Light>()) if (l.type == LightType.Directional) l.gameObject.SetActive(false);
             var sun = new GameObject("Morning sun").AddComponent<Light>(); sun.transform.SetParent(t, false); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.LookRotation(-new Vector3(q.sunX, q.sunY, q.sunZ)); sun.color = new Color(q.sunR, q.sunG, q.sunB).gamma; sun.intensity = Now == Pipe.Hdrp ? 60000 : 2.6f; sun.shadows = LightShadows.Soft; RenderSettings.sun = sun;
-            var lamps = new GameObject("Tunnel lamps").transform; lamps.SetParent(t, false); foreach (var l in Read<Lamps>("lights.json").items) { var o = new GameObject(l.kind); o.transform.SetParent(lamps, false); o.transform.localPosition = new Vector3(l.x, l.y, l.z); var k = o.AddComponent<Light>(); k.type = LightType.Point; k.color = new Color(l.r, l.g, l.b).gamma; k.intensity = Now == Pipe.Hdrp ? l.power * 4 : Mathf.Clamp(l.power / 40, .3f, 12); k.range = Mathf.Clamp(Mathf.Sqrt(l.power) * 1.6f, 5, 25); k.lightmapBakeType = LightmapBakeType.Baked; }
+            var lamps = new GameObject("Tunnel lamps").transform; lamps.SetParent(t, false); foreach (var l in Read<Lamps>("lights.json").items) { var o = new GameObject(l.kind); o.transform.SetParent(lamps, false); o.transform.localPosition = new Vector3(l.x, l.y, l.z); var k = o.AddComponent<Light>(); k.type = LightType.Point; k.color = new Color(l.r, l.g, l.b).gamma; k.intensity = Now == Pipe.Hdrp ? l.power * 4 : Mathf.Clamp(l.power / 40, .3f, 12); k.range = Mathf.Clamp(Mathf.Sqrt(l.power) * 1.6f, 5, 25); k.shadows = LightShadows.None; }
             var sky = Tex("Sky"); if (sky) { var x = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/SkyBox.mat"); if (!x) { x = new Material(Shader.Find("Skybox/Panoramic")); AssetDatabase.CreateAsset(x, Root + "/Materials/SkyBox.mat"); } x.SetTexture("_MainTex", sky); x.SetFloat("_Exposure", 1.1f); RenderSettings.skybox = x; }
             RenderSettings.ambientMode = AmbientMode.Skybox; RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .00055f; RenderSettings.fogColor = new Color(.62f, .66f, .72f); DynamicGI.UpdateEnvironment(); AssetDatabase.SaveAssets();
             Selection.activeGameObject = top; Debug.Log("Iroha Circuit: done.");

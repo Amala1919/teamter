@@ -5,7 +5,7 @@ for f in sorted(glob.glob(DIR+'/*.npz')):
     m = Mesh.load(f); n = os.path.basename(f)[:-4]; msg = []; tot += sum(m.count().values()); L = json.load(open(f[:-4]+'.json'))['lights']; lamps_ += len(L)
     for b, B in m.arrays().items():
         for i in np.unique(B['mat']):
-            k = m.names[i]; ok = dict(solid=k in J['materials'] or k == 'water', sign=k in J['signs'], leaf=k in J['leaves'], glass=k[5:] in J['rooms'])[b]
+            k = m.names[i]; ok = dict(solid=k in J['materials'] or k in ('water', 'mist'), sign=k in J['signs'], leaf=k in J['leaves'], glass=k[5:] in J['rooms'])[b]
             if not ok: msg.append(f'unknown {b} {k}')
         p, t = B['pos'].astype(float), B['tri']; c = np.cross(p[t[:, 1]]-p[t[:, 0]], p[t[:, 2]]-p[t[:, 0]]); a = np.linalg.norm(c, axis=1); d = (c*B['nrm'][t].mean(1)).sum(1)/np.maximum(a, 1e-12); bad = (d < -.05) & (a > 1e-6)
         if b != 'leaf' and bad.any(): msg.append(f'{b}: {bad.sum()} faces against normals {sorted({m.names[int(k)] for k in B["mat"][t[bad][:, 0], 0]})}')

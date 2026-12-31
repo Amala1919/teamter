@@ -2,21 +2,81 @@
 from houses import *
 VER = dict(tint=(.78, .085, .035)); BLK = dict(tint=(.03, .03, .035)); WL = 1268.95
 KEEP = []                                                                          # (s0, s1, d0, d1) no trees here
-SPOTS = []                                                                         # good places for loose things of the prop kit: name, s, d, heading relative to the course in degrees
 def lamps(L, M): return [lamp((M @ A(*l[1], 1))[:3].tolist(), l[2], l[3], l[4], 'lamp') for l in L]
 def site(m, L, s0, side, d0, f, w, dep, ap=2.6, xl=.5, xr=.5, **k):
     """puts a house of width w, its middle at s0, its front at distance d0 from the centre line"""
     e = side; smp = [(s0+x, e*(d0+y)) for x in np.linspace(-w/2, w/2, 4) for y in np.linspace(-ap, dep, 5)]; g = np.array([float(gz(a, b)[0])+C.at('z', a)-C.at('z', s0) for a, b in smp]); up = max(.03, float(np.quantile(g, .8))+.06, float(g[[i for i, (a, b) in enumerate(smp) if abs(b) <= d0+.1]].max())+.04); drop = float(up-g.min())+.7
     t, n = C.at('t', s0), C.at('n', s0); c = C.pos(float(s0), e*d0, 0); X = e*t; Y = e*n; M = np.eye(4); M[:2, 0] = X; M[:2, 1] = Y; M[:3, 3] = c-np.r_[X, 0]*w/2+[0, 0, up]; q = Mesh(); l = []; plinth(q, w, dep, drop, ap, xl, xr, low=lambda x: float(gz(s0+e*(x-w/2), e*(d0-ap))[0])+C.at('z', s0+e*(x-w/2))-C.at('z', s0)-up); f(q, l, w=w, d=dep, **k); m.join(q, M); L += lamps(l, M); KEEP.append((s0-w/2-2.5, s0+w/2+2.5, *sorted((e*(d0-ap-1.), e*(d0+dep+3.))))); return M, up
+PAVE = ((1, 9302, 9506), (1, 9596, 9748), (-1, 9302, 9524), (-1, 9590, 9748)); LOTS = ((1, 9351.2, 9364.8, 16.6), (-1, 9419.2, 9433.6, 16.4))     # pavements; car parks between the houses (side, s0, s1, depth)
+def lot_at(s, e): return max([np.clip(min(s-a, b-s)/1.2+1, 0, 1) for f, a, b, _ in LOTS if f == e]+[0.])
+_B = {}
+def backline(s, e):
+    """height of the rear edge of the pavement: over the ground, smoothed along the road"""
+    if e not in _B: S = np.arange(9290, 9762, 2.); g = np.array([max(float(gz(v, e*(6.3+hw(v, e)-3.55))[0]), float(gz(v, e*(5.4+hw(v, e)-3.55))[0]))+.05 for v in S]); g = np.maximum(np.maximum(g, np.r_[g[1:], 0]), np.r_[0, g[:-1]]); _B[e] = S, np.convolve(np.pad(np.maximum(g, .19), 2, 'edge'), [.2]*5, 'valid')
+    return float(np.interp(s, *_B[e]))
+def pz(s, e, D):
+    """surface of the pavement and what lies behind it, D = distance on the standard road"""
+    k = .17-.05*lot_at(s, e); return k+(backline(s, e)-k)*np.clip((D-4.36)/1.94, 0, 1)
+ASIDE = {(1, 9694): 9692.5, (1, 9374): 9371.8, (1, 9616): 9612.8, (-1, 9636): 9638., (-1, 9714): 9712.4, (1, 9668): 9665.6, (-1, 9740): 9742.5, (1, 9441): 9443.2}      # boxes and lamps that make room for the arrow posts, flags and post markers of the prop kit
+def pave(m):
+    """raised pavement: granite kerb, block paving, covered gutter at its rear edge; lamps, planters"""
+    q = Mesh(); r = np.random.default_rng(8)
+    for e, a, b in PAVE:
+        S = np.unique(np.r_[div(a, b, 2.4), [v for f, x, y, _ in LOTS if f == e for v in (x-1.2, x, y, y+1.2)]]); h = [hw(s, e)-3.55 for s in S]; Z = lambda D: [pz(s, e, D) for s in S]
+        row = lambda *P: [[(s, e*(D+k), z(s, D) if callable(z) else z) for D, z in P] for s, k in zip(S, h)]; f = lambda s, D: pz(s, e, D); dn = lambda s, D: float(gz(s, e*(D+hw(s, e)-3.55))[0])-.25
+        ribs(q, row((4.155, .06), (4.16, f)), 'kerb_granite', tint=(.8, .79, .76)); ribs(q, row((4.16, f), (4.36, f)), 'kerb_granite', tint=(.86, .85, .82)); ribs(q, row((4.36, f), (5.3, f), (6.3, f)), 'paving_tile', tint=(.95, .92, .88)); ribs(q, row((6.71, f), (6.95, dn)), 'concrete', tint=(.6, .58, .54)); C_ = div(a, b, .8)
+        for i, (x, y) in enumerate(zip(C_, C_[1:])):                                 # gutter: concrete covers, a grating now and then
+            p = [(v, e*(D+hw(v, e)-3.55), pz(v, e, 6.3)) for v, D in ((x, 6.3), (y, 6.3), (y, 6.71), (x, 6.71))]; p = p if e > 0 else p[::-1]; t = r.uniform(.62, .86); q.quad('solid', p[::-1] if np.cross(A(*p[1])-p[0], A(*p[2])-p[0])[2] < 0 else p, 'grate' if i % 7 == 0 else 'concrete', tint=(.8, .8, .8) if i % 7 == 0 else (t, t*.98, t*.93))
+        ends = lambda s, w: q.quad('solid', [(s, e*(D+hw(s, e)-3.55), z) for D, z in ((4.16, -.1), (6.71, -.2), (6.71, f(s, 6.71)), (4.16, f(s, 4.16)))][::w*e], 'kerb_granite', tint=(.8, .79, .76)); ends(a, -1); ends(b, 1); KEEP.append((a-1, b+1, *sorted((e*4., e*7.2))))
+        for i, s in enumerate(np.arange(a+9., b-4, 26.)):                            # small lamps in an old style, flower boxes between
+            v = ASIDE.get((e, int(s)), s); lot_at(s, e) == 0 and (s < 9590) == (e > 0) and lantern(m, v, e*(4.72+hw(v, e)-3.55), pz(v, e, 4.72), e)
+            if lot_at(s+11., e) == 0 and s+11. < b-2: v = ASIDE.get((e, int(s+11.)), s+11.); box_(m, v, e*(4.72+hw(v, e)-3.55), pz(v, e, 4.72), i)
+    lay(q, m)
+def lantern(m, s, d, z, e):
+    """black post with two milk-glass lamps and a cloth"""
+    q = Mesh(); lathe(q, [(.17, 0), (.17, .1), (.1, .2), (.075, .8), (.05, .95), (.042, 3.4), (.06, 3.45), (.03, 3.8), (.0, 3.86)], (0, 0, 0), 'steel_paint', n=8, **BLK); tube(q, [(0, -.52, 3.42), (0, -.3, 3.55), (0, 0, 3.5), (0, .3, 3.55), (0, .52, 3.42)], .022, 'steel_paint', n=5, **BLK)
+    for y in (-.52, .52): lathe(q, [(.03, -.06), (.14, .0), (.17, .14), (.15, .3), (.08, .38)], (0, y, 3.02), 'plastic', n=8, tint=(1, .93, .8), glow=1.5); lathe(q, [(.09, .37), (.19, .4), (.05, .5), (.0, .52)], (0, y, 3.02), 'steel_paint', n=8, **BLK)
+    uv, w, h = sign('nobori_momiji', 'rest'); w, h = .42, .42*h/w; x0, x1 = sorted((-e*.07, -e*(.07+w))); z0 = 1.5
+    for x_, y_, U in (((x0, x1), -.004, (uv[0], uv[2])), ((x1, x0), .004, (uv[0], uv[2]))): q.quad('sign', [(x_[0], y_, z0), (x_[1], y_, z0), (x_[1], y_, z0+h), (x_[0], y_, z0+h)], 'rest', uv=[(U[0], uv[1]), (U[1], uv[1]), (U[1], uv[3]), (U[0], uv[3])])
+    [tube(q, [(0, 0, v), (-e*(.1+w), 0, v)], .012, 'steel_paint', n=4, **BLK) for v in (z0-.01, z0+h+.01)]; m.join(q, to(s, d, z))
+def box_(m, s, d, z, k): q = Mesh(); q.box((-.24, -.6, 0), (.24, .6, .42), 'wood', skip='z', **WOOD); q.box((-.27, -.63, .42), (.27, .63, .47), 'wood', skip='z', tint=(.5, .42, .34)); [tuft(q, (0, y, .4), ['bush_red', 'bush_yellow', 'kumazasa', 'fern_brown'][(k+i) % 4], .62, n=2) for i, y in enumerate((-.36, 0, .36))]; m.join(q, to(s, d, z))
+def lots(m):
+    """small car parks: asphalt, white bays, wheel stops, board"""
+    q = Mesh(); gg = lambda s, d: float(gz(s, d)[0])+.115
+    for e, a, b, dp in LOTS:
+        S = div(a, b, 2.3); D = [6.71, 8.2, 10.4, 13., dp-.3, dp]; z = lambda s, d: max(gg(s, e*d), 0) if d > 6.8 else pz(s, e, 6.71); ribs(q, [[(s, e*d, z(s, d)-(.4 if j == len(D)-1 else 0)) for j, d in enumerate(D)] for s in S], 'asphalt_old', tint=(1.05, 1.05, 1.05)); n = int((b-a-.6)/2.55); x0 = (a+b)/2-n*1.275; dz = lambda s, d: float(np.interp(d, D[:5], [z(s, v) for v in D[:5]]))+.012
+        def stripe(s0, s1, d0, d1):
+            t = div(d0, d1, 1.3)
+            for u, v in zip(t, t[1:]): p = [(s0, e*u, dz(s0, u)), (s1, e*u, dz(s1, u)), (s1, e*v, dz(s1, v)), (s0, e*v, dz(s0, v))]; q.quad('solid', p if e > 0 else p[::-1], 'line_white', tint=(.8, .8, .78))
+        for i in range(n+1): x = x0+i*2.55; stripe(x-.06, x+.06, dp-5.6, dp-.7)
+        stripe(x0, x0+n*2.55, dp-.82, dp-.7) if 0 else None
+        for i in range(n):
+            x = x0+(i+.5)*2.55; [q.box((x+g-.3, min(e*(dp-1.45), e*(dp-1.32)), dz(x, dp-1.4)-.02), (x+g+.3, max(e*(dp-1.45), e*(dp-1.32)), dz(x, dp-1.4)+.1), 'concrete', skip='z', tint=(.75, .74, .7)) for g in (-.55, .55)]
+        KEEP.append((a-1, b+1, *sorted((e*4., e*(dp+1.5)))))
+    lay(q, m)
+def spots():
+    """loose props of the kit before the shops: world x, y, z, yaw (they look along +x at yaw 0)"""
+    o = []
+    def put(k, s, D, e, u=None, turn=0.):
+        t = np.ravel(C.at('t', s))[:2]; n = np.ravel(C.at('n', s))[:2]*-e; p = np.ravel(C.pos(float(s), e*(D+hw(s, e)-3.55), 0)); z = pz(s, e, D) if D < 6.7 else float(gz(s, e*D)[0])+.115 if u is None else u; o.append([k, *[round(float(v), 3) for v in (p[0], p[1], p[2]+z, np.arctan2(n[1], n[0])+turn)]])
+    for k, s, D, e, *t in (('bench_wood', 9313.6, 5.95, 1), ('vending_b', 9325.0, 7.6, 1), ('vending_a', 9326.1, 7.6, 1), ('bench_wood', 9339.6, 5.95, 1), ('r_park_p', 9350.6, 5.95, 1), ('bin_pair', 9327.3, 7.6, 1), ('bench_wood', 9378.8, 5.95, 1), ('vending_c', 9380., 7.8, 1), ('vending_a', 9381.1, 7.8, 1), ('bench_iron', 9390.5, 5.95, 1), ('r_menu_board', 9366.9, 5.9, 1, .3), ('bench_wood', 9489.6, 5.95, 1), ('vending_b', 9476.6, 7.8, 1), ('nobori_amazake', 9366.0, 5.9, 1), ('nobori_dango', 9312.4, 5.9, 1), ('r_menu_board', 9323.4, 5.9, 1, -.2),
+                           ('bench_wood', 9334.4, 5.95, -1), ('vending_a', 9346.8, 7.7, -1), ('vending_c', 9347.9, 7.7, -1), ('bin_pair', 9349.2, 7.7, -1), ('bench_wood', 9352.6, 5.95, -1), ('picnic', 9361.8, 8.2, -1, .2), ('nobori_yuba', 9345.4, 5.9, -1), ('bench_iron', 9392.6, 5.95, -1), ('r_menu_board', 9403.2, 5.9, -1, .2), ('nobori_coffee', 9393.4, 5.9, -1), ('r_park_p', 9418.6, 5.95, -1), ('vending_b', 9434.8, 7.7, -1), ('bench_wood', 9723.4, 5.95, -1), ('vending_a', 9734.2, 7.7, -1), ('nobori_momiji', 9722.6, 5.9, -1), ('bench_wood', 9619.4, 5.95, 1), ('nobori_oden', 9608.8, 5.9, 1)): put(k, s, D, e, None, *t)
+    # what props/place.py sets on the old verge gives way to the pavement; the same things again, at the height of the paving
+    for k, s, D, e in (('post_chuzenjiko', 9306.6, 5.85, -1), ('vending_a', 9307.7, 5.8, -1), ('vending_c', 9308.9, 5.8, -1), ('bin_pair', 9310.1, 5.8, -1), ('nobori_soba', 9340.8, 4.9, 1), ('nobori_dango', 9341.9, 4.9, 1), ('nobori_amazake', 9343., 4.9, 1), ('phone_booth', 9400.8, 5.75, -1), ('vending_b', 9436.6, 5.8, 1), ('vending_a', 9437.7, 5.8, 1), ('bin_pair', 9439., 5.8, 1), ('nobori_coffee', 9440.2, 4.9, 1), ('nobori_momiji', 9490.6, 4.9, -1), ('nobori_momiji', 9491.7, 4.9, -1), ('nobori_kaji', 9492.9, 4.9, -1),
+                       ('vending_c', 9612.6, 5.8, -1), ('vending_b', 9613.7, 5.8, -1), ('bin_pair', 9615., 5.8, -1), ('r_menu_board', 9616.4, 5.8, -1), ('nobori_dango', 9668.6, 5., 1), ('nobori_yuba', 9669.7, 5., 1), ('nobori_soba', 9670.9, 5., 1), ('r_menu_board', 9672.2, 5.4, 1), ('post_kegon', 9716.6, 5.85, -1), ('nobori_coffee', 9719.8, 4.9, -1)): put(k, s, D, e)
+    for s, e in ((9375, 1), (9455, 1), (9615, 1), (9695, 1), (9315, -1), (9395, -1), (9475, -1), (9635, -1), (9715, -1)): put('snowarrow', s, 4.73, e)
+    for e, a, b, dp, V in ((*LOTS[0], ((0, 'van_grey', 1), (3, 'van_service', 0))), (*LOTS[1], ((1, 'van_grey', 0), (2, 'van_grey', 1), (4, 'van_service', 1)))):   # parked: nose out or nose in
+        n = int((b-a-.6)/2.55); x0 = (a+b)/2-n*1.275
+        for i, k, out_ in V: put(k, x0+(i+.5)*2.55, dp-5.75 if out_ else dp-1., e, float(gz(x0+(i+.5)*2.55, e*(dp-3.2))[0])+.12, 0. if out_ else np.pi)
+    json.dump(o, open(DIR+'/.keep_spots', 'w'))
 def yards(m):
-    """what lies between the houses: forecourts of old asphalt along the street, block walls, fences, hedges"""
+    """what lies between the houses: forecourts of old asphalt behind the pavement, block walls, fences, hedges"""
     q = Mesh(); gg = lambda s, d: float(gz(s, d)[0])
-    for e, a, b in ((1, 9306, 9414), (-1, 9329, 9408), (1, 9460, 9494), (-1, 9432, 9448), (1, 9605, 9622), (-1, 9624, 9641), (1, 9696, 9716), (-1, 9721, 9737)):
-        S = div(a, b, 2.5); D = [5.05, 5.7, 6.6, 7.6, 8.8, 10.2]; T = np.clip(np.minimum(S-a, b-S)/1.2, 0, 1); rows = []
-        for s, t in zip(S, T): h = hw(s, e)-3.55; rows.append([(s, e*(d+h), (-.02 if i == 0 else max(gg(s, e*(d+h))+.11, -.02 if i < 3 else -9)) if t > 0 else gg(s, e*(d+h))-.12-(.2 if i < 2 else 0)) for i, d in enumerate(D)])
+    for e, a, b in ((1, 9306, 9350.2), (1, 9365.8, 9414), (-1, 9329, 9408), (1, 9460, 9494), (-1, 9434.4, 9448), (1, 9605, 9622), (-1, 9624, 9641), (1, 9696, 9716), (-1, 9721, 9737)):
+        S = div(a, b, 2.5); D = [6.71, 7.4, 8.8, 10.2]; T = np.clip(np.minimum(S-a, b-S)/1.2, 0, 1); rows = []
+        for s, t in zip(S, T): h = hw(s, e)-3.55; rows.append([(s, e*(d+h), (pz(s, e, 6.7)-.01 if i == 0 else gg(s, e*(d+h))+.11) if t > 0 else gg(s, e*(d+h))-.12) for i, d in enumerate(D)])
         for r in rows: r[-1] = (*r[-1][:2], r[-1][2]-.12)
         ribs(q, rows, 'asphalt_old', tint=(1, 1, 1))
-        for s in S[2:-2:4]: q_ = gg(s, e*7.)+.115; w = Mesh(); w.quad('solid', [(-.3, -.2, 0), (.3, -.2, 0), (.3, .2, 0), (-.3, .2, 0)], 'grate', tint=(.7, .7, .7)); q.join(w, A([1, 0, 0, s], [0, 1, 0, e*7.], [0, 0, 1, q_], [0, 0, 0, 1]))
     def run(s0, s1, d0, d1, e, kind):
         n = max(1, int(np.hypot(s1-s0, d1-d0)/2.)); P = [(s0+(s1-s0)*i/n, e*(d0+(d1-d0)*i/n)) for i in range(n+1)]; Z = [gg(*p) for p in P]
         for i in range(n):
@@ -25,8 +85,8 @@ def yards(m):
             if kind == 'fence': [g.box((j*l/9+.01, -.015, .1), ((j+1)*l/9-.01, .015, 1.35-.02*(j % 2)), 'wood', skip='', **WOOD) for j in range(9)]; [g.box((0, .015, h), (l, .055, h+.07), 'wood', skip='xX', **WOOD) for h in (.3, 1.05)]; g.box((-.05, -.05, lo-z), (.05, .05, 1.45), 'wood', skip='z', **WOOD)
             if kind == 'hedge': [tuft(g, (l*(j+.5)/3, R.uniform(-.1, .1), -.05), ['bush_red', 'bush_yellow', 'bush_red_b', 'kumazasa'][(i+j) % 4], R.uniform(.9, 1.35), n=2) for j in range(3)]
             q.join(g, M)
-    for a in ((9324.2, 9326.6, 10.2, 10.2, 1, 'fence'), (9337, 9340., 10.8, 10.8, 1, 'block'), (9350.6, 9365.6, 10., 10., 1, 'hedge'), (9350.6, 9350.6, 10., 19., 1, 'block'), (9365.4, 9365.4, 10, 19, 1, 'fence'), (9378.6, 9393., 11, 11, 1, 'fence'), (9311.6, 9311.6, 11, 20, 1, 'fence'), (9410.6, 9426, 10.5, 10.5, 1, 'hedge'), (9426, 9446, 10.2, 10.2, 1, 'block'), (9474, 9478, 10.5, 10.5, 1, 'fence'),
-              (9346, 9351.5, 10.4, 10.4, -1, 'fence'), (9361.5, 9377.5, 10., 10., -1, 'block'), (9390, 9392.8, 10.4, 10.4, -1, 'fence'), (9404, 9434, 10., 10., -1, 'hedge'), (9318, 9333, 10.2, 10.2, -1, 'hedge'), (9445, 9466, 10., 10., -1, 'fence'), (9592, 9607.5, 10., 10., 1, 'hedge'), (9638, 9654, 10., 10., -1, 'fence'), (9680, 9696, 10.4, 10.4, 1, 'block'), (9716, 9732, 10.4, 10.4, 1, 'hedge'), (9735, 9752, 10., 10., -1, 'block')): run(*a)
+    for a in ((9324.2, 9326.6, 10.2, 10.2, 1, 'fence'), (9337, 9340., 10.8, 10.8, 1, 'block'), (9350.6, 9365.6, 17.6, 17.6, 1, 'hedge'), (9350.6, 9350.6, 10., 19., 1, 'block'), (9365.4, 9365.4, 10, 19, 1, 'fence'), (9378.6, 9393., 11, 11, 1, 'fence'), (9311.6, 9311.6, 11, 20, 1, 'fence'), (9410.6, 9426, 10.5, 10.5, 1, 'hedge'), (9426, 9446, 10.2, 10.2, 1, 'block'), (9474, 9478, 10.5, 10.5, 1, 'fence'),
+              (9346, 9351.5, 10.4, 10.4, -1, 'fence'), (9361.5, 9377.5, 10., 10., -1, 'block'), (9390, 9392.8, 10.4, 10.4, -1, 'fence'), (9404, 9418.6, 10., 10., -1, 'hedge'), (9418.6, 9434., 17.4, 17.4, -1, 'hedge'), (9318, 9333, 10.2, 10.2, -1, 'hedge'), (9445, 9466, 10., 10., -1, 'fence'), (9592, 9607.5, 10., 10., 1, 'hedge'), (9638, 9654, 10., 10., -1, 'fence'), (9680, 9696, 10.4, 10.4, 1, 'block'), (9716, 9732, 10.4, 10.4, 1, 'hedge'), (9735, 9752, 10., 10., -1, 'block')): run(*a)
     lay(q, m)
 def torii(m, L, s0, span=6.7, H=12.2):
     """ryobu-type gate: two leaning pillars with small posts before and behind, double lintel with raised ends, tie beam, name board"""
@@ -34,12 +94,12 @@ def torii(m, L, s0, span=6.7, H=12.2):
     base = {e: float(gz(s0, -e*(span+.1))[0]) for e in (1, -1)}
     for e in (1, -1):
         zz = np.array([.0, .9, .901, 2.4, 4.2, 6., 7.8, 9.4, zt]); X = lambda z: e*f(z)
-        lathe(q, [(1.06, base[e]-1.), (1.06, .28), (.98, .36), (.0, .36)][:3], (X(0), 0, 0), 'stone_dark', n=18, tint=(.7, .7, .7)); q.add('solid', [(X(0)+.98*np.cos(a), .98*np.sin(a), .36) for a in np.linspace(0, 2*np.pi, 18, endpoint=False)], [(0, i, i+1) for i in range(1, 17)], np.zeros((18, 2)), 'stone_dark', nrm=(0, 0, 1), tint=(.7, .7, .7))
+        lathe(q, [(1.06, base[e]-1.), (1.06, .28), (.98, .36), (.0, .36)][:3], (X(0), 0, 0), 'concrete', n=18, tint=(.3, .3, .31)); q.add('solid', [(X(0)+1.012*np.cos(a), 1.012*np.sin(a), .344) for a in np.linspace(0, 2*np.pi, 18, endpoint=False)], [(0, i, i+1) for i in range(1, 17)], np.zeros((18, 2)), 'concrete', nrm=(0, 0, 1), tint=(.3, .3, .31))
         tube(q, [(X(z), 0, z) for z in (.36, .8, 1.3)], [r+.05]*3, 'steel_paint', n=20, ends=False, **BLK); lathe(q, [(r, 0), (r+.05, 0)][::-1], (X(1.3), 0, 1.3), 'steel_paint', n=20, **BLK)
         z = np.linspace(1.3, zt, 9); tube(q, [(X(v), 0, v) for v in z], r-.012*(z-1.3), 'steel_paint', n=20, ends=False, **VER)
         lathe(q, [(r-.1, 0), (r+.12, .02), (r+.16, .22), (r+.02, .26)], (X(zt), 0, zt-.26), 'steel_paint', n=20, **BLK)
         for y in (-1, 1):                                                          # small posts and their tie bars
-            Y = y*2.25; tube(q, [(X(0), Y*1.05, base[e]-.8), (X(0), Y*1.05, .5)], .5, 'stone_dark', n=12, tint=(.7, .7, .7)); tube(q, [(X(0), Y*1.05, .5), (X(1.), Y*1.03, 1.1)], .345, 'steel_paint', n=12, ends=False, **BLK); tube(q, [(X(1), Y*1.03, 1.1), (X(2.4), Y, 2.5), (X(4.6), Y*.97, 4.7)], .3, 'steel_paint', n=12, ends=False, **VER)
+            Y = y*2.25; tube(q, [(X(0), Y*1.05, base[e]-.8), (X(0), Y*1.05, .5)], .5, 'concrete', n=12, tint=(.3, .3, .31)); tube(q, [(X(0), Y*1.05, .5), (X(1.), Y*1.03, 1.1)], .345, 'steel_paint', n=12, ends=False, **BLK); tube(q, [(X(1), Y*1.03, 1.1), (X(2.4), Y, 2.5), (X(4.6), Y*.97, 4.7)], .3, 'steel_paint', n=12, ends=False, **VER)
             q.box((X(4.7)-.5, Y*.97-.5, 4.7), (X(4.7)+.5, Y*.97+.5, 4.82), 'metal_dark', **BLK); q.add('solid', [(X(4.7)+a*.5, Y*.97+b*.5, 4.82) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]+[(X(4.7), Y*.97, 5.12)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], np.zeros((5, 2)), 'metal_dark', nrm=[(-.4, -.4, .8), (.4, -.4, .8), (.4, .4, .8), (-.4, .4, .8), (0, 0, 1)], **BLK)
         for z in (1.75, 3.75): q.box((X(z)-.12, -2.62, z), (X(z)+.12, 2.62, z+.42), 'steel_paint', **VER)
     zn = zt-1.9; X1 = f(zn)+1.55; q.box((-X1, -.2, zn), (X1, .2, zn+.72), 'steel_paint', **VER)                   # tie beam with wedges
@@ -98,6 +158,24 @@ def lake(m):
         for a, b in zip(br, br[1:]): X = div(x0+xs[a]*w, x0+(xs[b-1]+1)*w, 45.); [m.quad('solid', [(u, y0+j*w, WL), (v, y0+j*w, WL), (v, y0+(j+1)*w, WL), (u, y0+(j+1)*w, WL)], 'water') for u, v in zip(X, X[1:])]
     j0, j1 = y[x == 0].min(), y[x == 0].max()+1; Y = np.linspace(y0+j0*w-160, y0+j1*w+160, 9); X = [x0-1100, x0-650, x0-300, x0-100, x0]; [m.quad('solid', [(a, c, WL), (b, c, WL), (b, e, WL), (a, e, WL)], 'water') for a, b in zip(X, X[1:]) for c, e in zip(Y, Y[1:])]
     return Z, x0, y0, st
+def shore_plants(m):
+    """reeds along the near shore, a dark line of trees round the far one where the forest of the page ends"""
+    from scipy.ndimage import label, binary_dilation, map_coordinates, distance_transform_edt as edt; from scipy.spatial import cKDTree
+    D = np.load(WORK+'/data/dem.npz'); fx, fy, A_ = D['fx'], D['fy'], D['far']; r = np.random.default_rng(21); G = np.load(OUT+'/ground.npz'); gx, gy = float(G['x0']), float(G['y0']); st = 8.; X, Y = np.meshgrid(np.arange(-2700, -1440, st), np.arange(-900, 1300, st))
+    H = map_coordinates(A_.astype(float), [(Y-fy[0])/(fy[1]-fy[0]), (X-fx[0])/(fx[1]-fx[0])], order=1); k = X > gx+4; H[k] = ground(np.c_[X[k], Y[k]]); w = H < np.where(k, WL+.25, 1269.12); lb, n = label(w); w = lb == lb[int((120+900)/st), int((-1700+2700)/st)]; e = edt(~w)*st
+    old = cKDTree(np.load(OUT+'/forest.npz')['pos'][:, :2]); road = cKDTree(C.c[:, :2]); nt = 0
+    for lo, hi, pr in ((3, 12, .75), (14, 26, .6), (28, 44, .42), (46, 70, .28)):
+        for j, i in zip(*np.nonzero((e > lo) & (e < hi))):
+            p = A(X[j, i], Y[j, i])+r.uniform(-4, 4, 2)
+            if r.random() > pr*(1 if p[0] > -2200 else .7) or (p[0] > -1660 and abs(p[1]-174) < 85) or old.query(p)[0] < 9 or road.query(p)[0] < 26: continue
+            nm = ['cedar_green_a', 'cedar_green_b', 'cedar_green_a', 'maple_red_a', 'beech_gold_a', 'larch_gold_a'][int(r.integers(6)) if lo < 28 else int(r.integers(3))]; nm = nm if leaf(nm) else 'cedar_green_b'; t = r.uniform(.6, .95); q = leaf(nm)[1]; h = r.uniform(13, 21); z = H[j, i]-.8; b = r.uniform(0, 3.14); ww = h*q['w']/q['h']/2; nt += 1
+            for g in (b, b+np.pi/2): c, s_ = np.cos(g)*ww, np.sin(g)*ww; card(m, [(p[0]-c, p[1]-s_, z), (p[0]+c, p[1]+s_, z), (p[0]+c, p[1]+s_, z+h), (p[0]-c, p[1]-s_, z+h)], nm, tint=(t, t, t), nrm=(0, 0, 1))
+    st = 2.; X, Y = np.meshgrid(np.arange(gx+6, -1448, st), np.arange(-240, 310, st)); H = ground(np.c_[X.ravel(), Y.ravel()]).reshape(X.shape); w = H < WL-.02; e = edt(w)*st; f = edt(~w)*st; nr = 0; big = binary_dilation(edt(w) > 6, iterations=8)
+    for j, i in zip(*np.nonzero(big & (e < 2.5) & (f < 2.5))):
+        p = A(X[j, i], Y[j, i])+r.uniform(-1, 1, 2); gap = np.sin(p[1]*.11+1)+np.sin(p[0]*.07)+.6*np.sin(p[1]*.31)
+        if r.random() > (.85 if gap > -.2 else .1) or abs(p[1]-172) < 7 or (abs(p[1]-174) < 30 and r.random() < .6): continue
+        tuft(m, (p[0], p[1], max(float(H[j, i]), WL-.5)-.1), ['susuki', 'susuki_b', 'grass_tuft', 'susuki'][int(r.integers(4))], r.uniform(1.3, 2.3), n=2); nr += 1
+    print('shore: trees', nt, 'reeds', nr)
 def stream(m):
     """the outlet between lake and stone bridge: a flat ribbon wide enough to run under both banks"""
     P = A((-1504, 226), (-1484, 225), (-1470, 224), (-1455, 222), (-1440, 221), (-1420, 221), (-1400, 222), (-1383, 221), (-1366, 221), (-1352, 216), (-1341, 207), (-1335, 196), (-1330, 184), (-1323, 170)); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; bed = np.array([min(float(ground([p+k*u])[0]) for u in np.arange(-6, 7, 2.)) for p, k in zip(P, n)]); lv = bed+.42; lv[:2] = WL+.01; lv[2:] = np.maximum(np.convolve(np.pad(lv, 1, 'edge'), (.25, .5, .25), 'valid')[2:], bed[2:]+.25); w = np.where(np.arange(len(P)) > 9, 6., 8.)
@@ -120,12 +198,12 @@ def landing(m, L, x, y):
     q = Mesh(); q.box((0, -1.5, -1.8), (4.4, 1.5, .62), 'concrete', skip='z', tint=(.55, .53, .48)); m.join(q, M)      # abutment on the shore
 def main():
     H, L = Mesh(), []; S = lambda *a, **k: site(H, L, *a, **k); a = souvenir
-    S(9318, 1, 9.4, a, 9., 9., v=0, early=True, wsign='nobori_yuba', flag='nobori_dango'); S(9331.5, 1, 9.2, block, 8., 10., v=0); S(9345, 1, 9.6, soba, 8., 10.5); S(9372, 1, 9.2, a, 10., 9., name='fascia_sayozuki', sh='shop', noren='noren_sayozuki', open_=2, v=1, early=True, wsign='nobori_dango', flag='nobori_amazake'); S(9402, 1, 10.4, inn, 14., 11.)
-    S(9340, -1, 9.2, a, 9., 9., v=2, open_=0, early=True, wsign='nobori_kaji', flag='nobori_yuba'); S(9356, -1, 9.4, stand, 5.6, 4.2, xr=2.); S(9384, -1, 9.2, block, 9., 10., v=1); S(9398, -1, 9.3, a, 8.4, 9., v=3, name='fascia_suzuran', sh='shop', wsign='nobori_coffee', flag='nobori_coffee', noren='noren_chaya'); S(9440, -1, 9.6, soba, 8., 10.5)
-    S(9468, 1, 9.4, block, 8., 10., v=2); S(9484, 1, 9.4, a, 9., 9., v=3, open_=0, early=True, wsign='nobori_momiji', flag='nobori_oden')
-    S(9614, 1, 9.4, a, 9., 9., v=1, name='fascia_nishikigi', sh='shop', wsign='nobori_oden', flag='nobori_oden'); S(9632, -1, 9.4, block, 8.5, 10., v=0); S(9706, 1, 9.6, inn, 14., 11.); S(9728, -1, 9.3, a, 9., 9., v=0, open_=2, early=True, wsign='nobori_yuba', flag='nobori_momiji')
+    S(9318, 1, 9.4, a, 9., 9., v=0, early=True, wsign='nobori_yuba', flag='nobori_dango'); S(9331.5, 1, 9.2, block, 8., 10., v=0); S(9345, 1, 9.6, soba, 8., 10.5); S(9372, 1, 9.2, a, 10., 9., name='fascia_sayozuki', sh='shop', noren='noren_sayozuki', open_=2, v=1, early=True, front=2, wsign='nobori_dango', flag='nobori_amazake'); S(9402, 1, 10.4, inn, 14., 11.)
+    S(9340, -1, 9.2, a, 9., 9., v=2, open_=0, early=True, name='fascia_fujigae', sh='shop', front=1, cl=((.07, .1, .22), (.8, .77, .68)), noren=None, wsign='nobori_kaji', flag='nobori_yuba'); S(9356, -1, 9.4, stand, 5.6, 4.2, xr=2.); S(9384, -1, 9.2, block, 9., 10., v=1); S(9398, -1, 9.3, a, 8.4, 9., v=3, name='fascia_suzuran', sh='shop', front=1, cl=((.3, .1, .06), (.3, .1, .06)), wsign='nobori_coffee', flag='nobori_coffee', noren='noren_chaya'); S(9440, -1, 9.6, soba, 8., 10.5)
+    S(9468, 1, 9.4, block, 8., 10., v=2); S(9484, 1, 9.4, a, 9., 9., v=3, open_=0, early=True, name='fascia_sumigami', sh='shop', front=1, cl=((.1, .26, .16), (.82, .79, .7)), noren=None, wsign='nobori_momiji', flag='nobori_oden')
+    S(9614, 1, 9.4, a, 9., 9., v=1, name='fascia_nishikigi', sh='shop', wsign='nobori_oden', flag='nobori_oden'); S(9632, -1, 9.4, block, 8.5, 10., v=0); S(9706, 1, 9.6, inn, 14., 11.); S(9728, -1, 9.3, a, 9., 9., v=0, open_=1, front=2, name='fascia_tenhomare', sh='shop', noren='noren_tenhomare', wsign='nobori_soba', flag='nobori_yuba')
     for s_, e, d0, w_, dp, v in ((9309, 1, 27, 8, 7.5, 0), (9326, 1, 25, 9, 8, 1), (9352, 1, 26, 8, 7, 2), (9385, 1, 14, 7, 7, 3), (9428, 1, 15, 9, 8, 0), (9448, 1, 24, 8, 7.5, 2), (9326, -1, 14, 8, 7, 1), (9368, -1, 17, 8, 8, 3), (9414, -1, 15, 8, 7.5, 0), (9428, -1, 24, 9, 8, 2), (9458, -1, 16, 8, 7, 1), (9598, 1, 15, 8, 7, 2), (9648, -1, 14, 8, 8, 3), (9688, 1, 16, 8, 7, 0), (9724, 1, 15, 8, 8, 1), (9745, -1, 18, 9, 8, 2)): S(s_, e, d0, home, w_, dp, ap=1.6, v=v)
-    yards(H)
+    yards(H); pave(H); lots(H); spots()
     print('houses', H.count(), len(L)); out('town_houses', H, L)
     T, TL = Mesh(), []; torii(T, TL, 9206.); out('town_torii', T, TL)
     P, PL = Mesh(), []; prev = {}
@@ -136,6 +214,6 @@ def main():
             if prev is not None: wires(P, prev, q)
             prev = q; KEEP.append((s-1.5, s+1.5, *sorted((side*5.8, side*8.8))))
     out('town_wires', P, PL)
-    K, KL = Mesh(), []; Z, x0, y0, st = lake(K); stream(K); y = 172.; x = shore(Z, x0, y0, st, y); print('shore at', x, y); landing(K, KL, x, y); out('town_lake', K, KL); json.dump(dict(level=WL, landing=[float(x), float(y)]), open(DIR+'/lake.info', 'w'))
+    K, KL = Mesh(), []; Z, x0, y0, st = lake(K); stream(K); shore_plants(K); y = 172.; x = shore(Z, x0, y0, st, y); print('shore at', x, y); landing(K, KL, x, y); out('town_lake', K, KL); json.dump(dict(level=WL, landing=[float(x), float(y)]), open(DIR+'/lake.info', 'w'))
     json.dump(KEEP, open(DIR+'/.keep_town', 'w'))
 main() if __name__ == '__main__' else None
