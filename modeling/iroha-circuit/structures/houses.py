@@ -1,0 +1,138 @@
+"""House kit of the mountain towns: walls with openings, sliding doors, shutters, tiled and sheet roofs, balconies, what hangs on the walls. Front at y = 0, x to the right, y into the house, z up from the floor of the plinth."""
+from iro import *
+WOOD = dict(tint=(.36, .24, .16)); WOOD2 = dict(tint=(.6, .43, .29)); WHITE = dict(tint=(.9, .88, .82)); CREAM = dict(tint=(.84, .74, .56)); GREY = dict(tint=(.62, .61, .58)); ALU = dict(tint=(.62, .6, .57)); TILE = dict(tint=(.42, .43, .46)); BRN = dict(tint=(.34, .2, .13)); GRN = dict(tint=(.2, .34, .28)); DKM = dict(tint=(.5, .5, .5))
+ROT = {'f': lambda w, d: np.eye(4), 'r': lambda w, d: A([0, -1, 0, w], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]), 'b': lambda w, d: A([-1, 0, 0, w], [0, -1, 0, d], [0, 0, 1, 0], [0, 0, 0, 1]), 'l': lambda w, d: A([0, 1, 0, 0], [-1, 0, 0, d], [0, 0, 1, 0], [0, 0, 0, 1])}
+_wall = wall
+def wall(m, x0, x1, z0, z1, holes, *a, **k):
+    """the landmark kit's wall, but refuses openings whose edges lie so close that the kit would drop a line of the grid"""
+    for i, j in ((0, 1), (2, 3)):
+        e = sorted({round(float(h[v]), 4) for h in holes for v in (i, j)} | ({x0, x1} if i == 0 else {z0, z1})); bad = [(p, q) for p, q in zip(e, e[1:]) if 1e-6 < q-p < .12]
+        if bad: print('edges too close', 'x' if i == 0 else 'z', bad, 'wall', x0, x1, z0, z1)
+    _wall(m, x0, x1, z0, z1, holes, *a, **k)
+def move(x, y, z=0., yaw=0.): c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw)); return A([c, -s, 0, x], [s, c, 0, y], [0, 0, 1, z], [0, 0, 0, 1])
+def slab4(m, P, t, mat, under='wood', uk=WOOD, edge=None, ek=WOOD, vs=None, **k):
+    """roof plane: four corners seen from above ccw (eaves left, eaves right, ridge right, ridge left), thickness t"""
+    P = A(*P); d = A(0, 0, -t); w = np.linalg.norm(P[1]-P[0]); h = np.linalg.norm(P[3]-P[0]); e = (P[1]-P[0])/w; U = [(np.dot(p-P[0], e), np.linalg.norm((p-P[0])-e*np.dot(p-P[0], e))) for p in P]; nx, ny = max(1, round(w/3)), max(1, round(h/3))
+    f = lambda a, b: (P[0]*(1-a)+P[1]*a)*(1-b)+(P[3]*(1-a)+P[2]*a)*b; g = lambda a, b: tuple((A(*U[0])*(1-a)+A(*U[1])*a)*(1-b)+(A(*U[3])*(1-a)+A(*U[2])*a)*b)
+    for i in range(nx):
+        for j in range(ny): a0, a1, b0, b1 = i/nx, (i+1)/nx, j/ny, (j+1)/ny; c = [(a0, b0), (a1, b0), (a1, b1), (a0, b1)]; m.quad('solid', [f(*v) for v in c], mat, uv=[g(*v) for v in c], **k); m.quad('solid', [f(*v)+d for v in c[::-1]], under, uv=[g(*v)[::-1] for v in c[::-1]], **uk)
+    for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)): m.quad('solid', [P[a]+d, P[b]+d, P[b], P[a]], edge or under, **ek)
+def gable(m, w, d, z, rise, eave=.8, side=.55, t=.14, mat='roof', axis='x', wall_=None, wk={}, front_only=False, **k):
+    """saddle roof; axis x: ridge along the front. Gable walls included. Ridge cap, gutters, pipes"""
+    k = k or TILE; q = Mesh(); W_, D = (w, d) if axis == 'x' else (d, w); sl = rise/(D/2); y0, y1 = -eave, D+eave; zr = z+rise; ze = z-eave*sl; o = t*.9
+    slab4(q, [(-side, y0, ze+o), (W_+side, y0, ze+o), (W_+side, D/2, zr+o), (-side, D/2, zr+o)], t, mat, **k); slab4(q, [(W_+side, y1, ze+o), (-side, y1, ze+o), (-side, D/2, zr+o), (W_+side, D/2, zr+o)], t, mat, **k)
+    if mat == 'roof': ex = np.linspace(-side-.04, W_+side+.04, 3); tube(q, [(x, D/2, zr+o+.05) for x in ex], .15, 'roof', n=6, **k); [q.box((x-.12, D/2-.2, zr+o-.1), (x+.12, D/2+.2, zr+o+.34), 'roof', skip='z', **k) for x in (-side+.02, W_+side-.02)]
+    else: q.box((-side, D/2-.18, zr+o-.03), (W_+side, D/2+.18, zr+o+.05), mat, skip='z', **k)
+    if wall_:
+        for x, n in ((0, -1), (W_, 1)): p = [(x, 0, z), (x, D, z), (x, D/2, zr)]; p = p[::-1] if n < 0 else p; q.add('solid', p, [(0, 1, 2)], [(v[1], v[2]) for v in p], wall_, nrm=(n, 0, 0), **wk)
+        for x, n in ((-side+.03, -1), (W_+side-.03, 1)):                              # barge boards
+            for a, b in ((y0, D/2), (D/2, y1)): za, zb = [(ze if v != D/2 else zr)+o-t for v in (a, b)]; p = [(x, a, za-.16), (x, b, zb-.16), (x, b, zb+.03), (x, a, za+.03)]; q.quad('solid', p if n > 0 else p[::-1], 'wood', **WOOD); q.quad('solid', [(v[0]-n*.03, *v[1:]) for v in (p[::-1] if n > 0 else p)], 'wood', **WOOD)
+    for y, s in ((y0, -1), (y1, 1)): c = [(y+s*.02, ze+.02), (y+s*.02, ze-.06), (y+s*.12, ze-.08), (y+s*.15, ze+.03)]; X = (-side, W_+side); [q.quad('solid', ([(X[0], *a), (X[1], *a), (X[1], *b), (X[0], *b)] if s < 0 else [(X[1], *a), (X[0], *a), (X[0], *b), (X[1], *b)]), 'metal_dark', **BRN) for a, b in zip(c, c[1:])]; q.quad('solid', [(X[0], c[3][0], c[3][1]), (X[1], c[3][0], c[3][1]), (X[1], c[0][0], c[0][1]), (X[0], c[0][0], c[0][1])][::-s], 'metal_dark', **DKM)
+    n = int(W_/1.2)
+    for i in range(n+1): x = -side+.15+(W_+2*side-.3)*i/n; [beam(q, (x, a, za), (x, b, zb), .05, .09, 'wood', skip='xXZ', **WOOD) for a, za, b, zb in ((y0+.02, ze+o-t-.045, .0, z+o-t-.045), (D+.0, z+o-t-.045, y1-.02, ze+o-t-.045))]        # rafters
+    M = np.eye(4) if axis == 'x' else A([0, -1, 0, w], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]); m.join(q, M)
+def pent(m, x0, x1, z, dep, drop, mat='roof', t=.08, y=0., br=True, **k):
+    """small roof on the wall above the shop front"""
+    k = k or TILE; slab4(m, [(x0, y-dep, z-drop), (x1, y-dep, z-drop), (x1, y, z), (x0, y, z)], t, mat, **k); n = max(2, int((x1-x0)/1.8)+1)
+    if br: [beam(m, (x, y, z-t-.08), (x, y-dep+.06, z-drop-t-.06), .05, .08, 'wood', skip='xXZ', **WOOD) for x in np.linspace(x0+.12, x1-.12, n)]
+    if mat == 'roof': tube(m, [(x0, y-.06, z+.06), (x1, y-.06, z+.06)], .09, 'roof', n=5, **k)
+def shutter(m, x0, x1, z0, z1, y, k=GREY, sheet_=None, uv=None):
+    """rolled steel shutter with its box and rails"""
+    m.quad('solid', [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], 'corrugated', uv=[(z0, x0), (z0, x1), (z1, x1), (z1, x0)], **k); [bar(m, x-.04, x+.04, y-.05, y, z0, z1, 'metal_panel', 'YzZ', **ALU) for x in (x0+.04, x1-.04)]; bar(m, x0, x1, y-.06, y, z0, z0+.07, 'metal_panel', 'Yz', **ALU)
+    if uv: w = min(.6, x1-x0-.3); xc = (x0+x1)/2; m.quad('sign', [(xc-w/2, y-.02, z0+1.), (xc+w/2, y-.02, z0+1.), (xc+w/2, y-.02, z0+1.+w*1.4), (xc-w/2, y-.02, z0+1.+w*1.4)], sheet_, uv=[(uv[0], uv[1]), (uv[2], uv[1]), (uv[2], uv[3]), (uv[0], uv[3])])
+def sliding(m, x0, x1, z0, z1, y, n=2, room='tatami', glow=1.2, k=WOOD, lat=5, low=.55):
+    """lattice sliding doors with warm light behind"""
+    pane(m, x0, x1, z0+low, z1, y, None, 0, (1, .82, .55), glow, name=room); w = (x1-x0)/n
+    for i in range(n):
+        a, b = x0+i*w, x0+(i+1)*w; f = y-.05-.03*(i % 2); bar(m, a, b, f, y, z0, z0+low, 'wood', 'Yz', **k); bar(m, a, a+.06, f, y, z0+low, z1, 'wood', 'YzZ', **k); bar(m, b-.06, b, f, y, z0+low, z1, 'wood', 'YzZ', **k); bar(m, a, b, f, y, z1-.07, z1, 'wood', 'YZ', **k)
+        for j in range(1, lat): x = a+w*j/lat; bar(m, x-.011, x+.011, f+.012, y, z0+low, z1-.07, 'wood', 'YzZ', **k)
+        bar(m, a+.06, b-.06, f+.016, y, (z0+low+z1)/2-.012, (z0+low+z1)/2+.012, 'wood', 'YxX', **k)
+def sash(m, x0, x1, z0, z1, y, room='home', glow=0., light=(1, .8, .55), k=ALU, rail=False, curtain=True):
+    """aluminium window, two leaves"""
+    window(m, x0, x1, z0, z1, y, 'metal_panel', nx=2, nz=1, fr=.05, th=.05, room='room:'+room, light=light, glow=glow, fy=.05, k=k); bar(m, x0-.06, x1+.06, y-.16, y-.05, z0-.05, z0, 'metal_panel', 'Y', **k)
+    if rail:
+        for z in (z0+.12, z0+.55): bar(m, x0-.05, x1+.05, y-.3, y-.27, z, z+.03, 'wood', '', **WOOD)
+        for x in np.linspace(x0, x1, int((x1-x0)/.18)+1): bar(m, x-.01, x+.01, y-.295, y-.275, z0+.0, z0+.55, 'wood', 'zZ', **WOOD)
+        [bar(m, x-.03, x+.03, y-.3, y, z0-.02, z0+.02, 'wood', 'Y', **WOOD) for x in (x0+.05, x1-.05)]
+def aircon(m, x, z, y=0., foot=True):
+    m.box((x, y-.36, z), (x+.8, y-.04, z+.58), 'metal_panel', skip='', tint=(.8, .79, .74)); lathe(m, [(.0, -.01), (.23, 0)], (0, 0, 0), 'metal_dark', n=10, M=A([1, 0, 0, x+.3], [0, 0, 1, y-.362], [0, -1, 0, z+.29], [0, 0, 0, 1])); foot and [m.box((x+a, y-.4, z-.05), (x+a+.05, y, z), 'galvanized', skip='Y') for a in (.1, .65)]
+def meter(m, x, z, y=0.): m.box((x, y-.12, z), (x+.2, y, z+.32), 'plastic', skip='Y', tint=(.6, .6, .56)); tube(m, [(x+.1, y-.04, z+.32), (x+.1, y-.04, z+2.6)], .015, 'plastic', n=5, tint=(.5, .5, .48))
+def gas(m, x, y=0.):
+    """two cylinders in a chain, typical for a place without a gas main"""
+    for i in (0, 1): lathe(m, [(.0, .03), (.17, .03), (.18, .06), (.18, 1.02), (.13, 1.16), (.06, 1.2), (.06, 1.3), (.0, 1.3)][1:], (x+i*.42, y-.24, 0), 'steel_paint', n=8, tint=(.62, .62, .6))
+    m.box((x-.2, y-.05, .7), (x+.62, y-.03, .73), 'galvanized'); m.box((x+.1, y-.14, 1.45), (x+.36, y, 1.7), 'plastic', skip='Y', tint=(.6, .6, .56)); tube(m, [(x, y-.24, 1.3), (x+.1, y-.1, 1.5), (x+.4, y-.08, 1.6), (x+.4, y-.04, 2.4)], .014, 'rubber', n=5)
+def pipe(m, x, z0, z1, y=0., k=BRN): tube(m, [(x, y-.09, z0), (x, y-.09, z1-.35), (x, y-.5, z1)], .04, 'plastic', n=6, ends=False, **k)
+def fascia(m, x0, z0, w, h, name, y, d=.06, sheet_='rest', glow=0., mat='wood', tint=(.36, .24, .16)): uv = sign(name, sheet_)[0]; board(m, x0, x0+w, z0, z0+h, y, d, sheet_, uv, glow, mat=mat, tint=tint, rim=.05)
+def cloth(m, x0, x1, z0, z1, y, name, sheet_, n=6, rod=True):
+    """noren: cloth in folds, split into strips"""
+    uv = sign(name, sheet_)[0]; X = np.linspace(x0, x1, n+1)
+    for i in range(n):
+        for j in range(2): a, b = [X[i]+(X[i+1]-X[i])*(j+v)/2 for v in (0, 1)]; ya, yb = [y+.03*(1 if (j+v) % 2 else -1) for v in (0, 1)]; ua, ub = [uv[0]+(uv[2]-uv[0])*(v-x0)/(x1-x0) for v in (a, b)]; g = .012 if j == 0 else 0; h = .012 if j == 1 else 0; m.quad('sign', [(a+g, ya, z0), (b-h, yb, z0), (b, y, z1), (a, y, z1)], sheet_, uv=[(ua, uv[1]), (ub, uv[1]), (ub, uv[3]), (ua, uv[3])]); m.quad('solid', [(a+g, ya+.005, z0), (a, y+.005, z1), (b, y+.005, z1), (b-h, yb+.005, z0)], 'fabric', tint=(.12, .16, .28))
+    if rod: tube(m, [(x0-.15, y, z1), (x1+.15, y, z1)], .018, 'wood', n=5, **WOOD2)
+def body(m, w, d, H, mat, holes={}, k=WHITE, sides=None, sk=None, y=0., depth=.14, z0=0., back=True):
+    """four walls; holes per face f r b l"""
+    for f in 'frbl':
+        if f == 'b' and not back: continue
+        L = w if f in 'fb' else d; q = Mesh(); wall(q, 0, L, z0, H, [h[:4] for h in holes.get(f, [])], mat if f == 'f' or not sides else sides, du=3., dz=3., depth=depth, **(k if f == 'f' or not sk else sk)); [h[4](q) for h in holes.get(f, []) if len(h) > 4]; m.join(q, ROT[f](w, d))
+def posts(m, xs, z0, z1, w=.13, y=0., k=WOOD): [bar(m, x-w/2, x+w/2, y-.035, y, z0, z1, 'wood', 'YzZ', **k) for x in xs]
+def sill(m, x0, x1, z, h=.13, y=0., k=WOOD): bar(m, x0, x1, y-.04, y, z-h/2, z+h/2, 'wood', 'YxX', **k)
+def plinth(m, w, d, drop, ap=2.6, xl=.6, xr=.6, low=None):
+    """concrete base, a landing with one step, then paving that runs down to the road; low(x) = height of the ground at the road's side"""
+    low = low or (lambda x: -.1); m.box((-.12, -.12, -drop), (w+.12, d+.12, .0), 'concrete', skip='zZ', tint=(.62, .6, .55)); X = div(-xl, w+xr, 2.4); y1 = -min(1., ap*.4); K = dict(tint=(.72, .7, .64)); K2 = dict(tint=(.55, .53, .48)); f = [min(-.02, low(x)+.03) for x in X]; st = [max(-.15, v) for v in f]
+    for a, b, fa, fb, sa, sb in zip(X, X[1:], f, f[1:], st, st[1:]): m.quad('solid', [(a, y1, -.0), (b, y1, -.0), (b, .0, .0), (a, .0, .0)], 'concrete', **K); m.quad('solid', [(a, y1, sa-.05), (b, y1, sb-.05), (b, y1, 0), (a, y1, 0)], 'concrete', **K2); m.quad('solid', [(a, -ap, fa), (b, -ap, fb), (b, y1, sb), (a, y1, sa)], 'paving_sett', **K); m.quad('solid', [(a, -ap, fa-.5), (b, -ap, fb-.5), (b, -ap, fb), (a, -ap, fa)], 'concrete', **K2)
+    for x, e, fa, sa in ((-xl, 1, f[0], st[0]), (w+xr, -1, f[-1], st[-1])):
+        for p in ([(x, 0, -drop), (x, y1, -drop), (x, y1, 0), (x, 0, 0)], [(x, y1, -drop), (x, -ap, -drop), (x, -ap, fa), (x, y1, sa)]): m.quad('solid', p if e > 0 else p[::-1], 'concrete', **K2)
+def lampion(m, x, y, z, L, name='lantern_chaya', glow=2.5):
+    """paper lantern"""
+    pr = [(.05, -.36), (.16, -.34), (.23, -.2), (.25, 0), (.23, .2), (.16, .34), (.05, .36)]; uv = sign(name, 'rest')[0]; n = 10
+    for i in range(6):
+        for j in range(n):
+            a0, a1 = [2*np.pi*v/n-np.pi/2 for v in (j, j+1)]; (r0, z0), (r1, z1) = pr[i], pr[i+1]; f = lambda r, a, zz: (x+r*np.cos(a), y+r*np.sin(a), z+zz); U = [uv[0]+(uv[2]-uv[0])*(((v+n/4) % n)/n if v < n else ((v+n/4) % n)/n) for v in (j, j+1)]; U[1] = U[0]+(uv[2]-uv[0])/n; V = [uv[1]+(uv[3]-uv[1])*(zz+.36)/.72 for zz in (z0, z1)]; m.quad('sign', [f(r0, a0, z0), f(r0, a1, z0), f(r1, a1, z1), f(r1, a0, z1)], 'rest', uv=[(U[0], V[0]), (U[1], V[0]), (U[1], V[1]), (U[0], V[1])], glow=glow)
+    m.box((x-.07, y-.07, z+.34), (x+.07, y+.07, z+.4), 'metal_dark'); L.append(('p', (x, y-.45, z), (1, .62, .3), 25, .15))
+# ---- types ---------------------------------------------------------------------------------------
+def souvenir(m, L, w=9., d=9., name='fascia_omiyage', open_=1, v=0, sh='rest', noren='noren_chaya'):
+    """two storeys, eaves to the street, shop front under a small roof"""
+    K = [WHITE, CREAM][v % 2]; h1, H = 3.0, 5.9; n = 3; b = w/n; doors = []
+    for i in range(n):
+        x0, x1 = i*b+.12, (i+1)*b-.12
+        if i == open_: doors.append((x0, x1, .0, 2.45, lambda q, a=x0, c=x1: sliding(q, a, c, 0, 2.45, .14, n=2, room='stationery' if v % 2 else 'patisserie', glow=1.5, low=.3)))
+        else: doors.append((x0, x1, .0, 2.45, lambda q, a=x0, c=x1, i=i: shutter(q, a, c, 0, 2.45, .14, [GREY, GRN, CREAM][(i+v) % 3], 'shop', sign('plate_closed_race', 'shop')[0] if i == (open_+1) % n else None)))
+    up = [(x, x+1.8, 3.95, 5.1, lambda q, a=x, i=i: sash(q, a, a+1.8, 3.95, 5.1, .14, glow=1.1 if (i+v) % 3 == 0 else .02, rail=True)) for i, x in enumerate(np.arange(w/6-.9, w-1.5, w/3))]
+    s = [(2., 3.2, 4.0, 5.0, lambda q: sash(q, 2., 3.2, 4., 5., .14)), (5.6, 6.4, 1.3, 2.2, lambda q: sash(q, 5.6, 6.4, 1.3, 2.2, .14))]
+    body(m, w, d, H, 'plaster', dict(f=doors+up, l=s, r=s), K); posts(m, [.065, *[b*i for i in range(1, n)], w-.065], 0, H-.05); sill(m, 0, w, 2.62); sill(m, 0, w, 3.6, .1); sill(m, 0, w, H-.12); pent(m, -.35, w+.35, 3.5, 1.35, .55, 'roof' if v % 2 == 0 else 'corrugated', **(TILE if v % 2 == 0 else BRN)); gable(m, w, d, H, 1.75, wall_='plaster', wk=K, **(TILE if v < 2 else dict(tint=(.5, .36, .28)))); fw = min(w-1.2, sign(name, sh)[1]*1.15); fascia(m, w/2-fw/2, 3.02+.06, fw, fw*sign(name, sh)[2]/sign(name, sh)[1], name, -1.42, sheet_=sh); [beam(m, (w/2+e*fw*.4, -1.36, 3.12), (w/2+e*fw*.4, -.02, 3.44), .05, .05, 'wood', **WOOD) for e in (-1, 1)]
+    cloth(m, open_*b+.3, (open_+1)*b-.3, 1.75, 2.4, -.08, noren, 'rest' if noren == 'noren_chaya' else 'shop'); pipe(m, w-.2, 0, H-.35); q = Mesh(); aircon(q, 3.6, .1); gas(q, 1., 0); meter(q, 5., 1.5); m.join(q, ROT['l'](w, d)); L.append(('p', (open_*b+b/2, -.9, 2.3), WARM, 40, .15))
+def soba(m, L, w=8., d=10.5):
+    """gable end to the street, dark boards, white field in the gable"""
+    H = 5.4; h = [(1.1, 4.1, 0, 2.3, lambda q: sliding(q, 1.1, 4.1, 0, 2.3, .16, n=2, room='tatami', glow=1.7, lat=7)), (5., 7.2, .9, 2.2, lambda q: (sash(q, 5., 7.2, .9, 2.2, .16, 'restaurant', 1.4), [bar(q, x-.02, x+.02, -.05, 0, .8, 2.3, 'wood', 'Y', **WOOD) for x in np.arange(4.95, 7.3, .13)])), (2.4, 5.6, 3.7, 4.85, lambda q: sash(q, 2.4, 5.6, 3.7, 4.85, .16, 'tatami', .9, rail=True))]
+    s = [(1.5, 3.1, 1., 2.1, lambda q: sash(q, 1.5, 3.1, 1., 2.1, .14, 'restaurant', 1.2)), (6., 7.4, 1.3, 2.1, lambda q: sash(q, 6., 7.4, 1.3, 2.1, .14)), (4., 5.8, 3.7, 4.8, lambda q: sash(q, 4., 5.8, 3.7, 4.8, .14))]; body(m, w, d, H, 'wood', dict(f=h, l=s, r=s), WOOD); q = Mesh()
+    for z in np.arange(.4, 5.3, .45): bar(q, 0, 1.0, -.012, 0, z, z+.02, 'wood', 'YxX', **WOOD)
+    m.join(q); gable(m, w, d, H, 2.5, axis='y', eave=.8, side=.9, wall_='plaster', wk=WHITE); posts(m, [.08, w/2, w-.08], 2.7, H, .16); [beam(m, (w/2, -.03, H+.1+z), (w/2+e*(w/2-.4), -.03, H+.1+z), .05, .16, 'wood', skip='xX', **WOOD) for e in (-1, 1) for z in (0,)]; beam(m, (w/2, -.03, H), (w/2, -.03, H+2.2), .05, .18, 'wood', up=(1, 0, 0), skip='xX', **WOOD); sill(m, 0, w, 2.78, .2); sill(m, 0, w, H, .22)
+    pent(m, .5, 4.7, 3.15, 1.25, .5, 'roof'); [beam(m, (x, -1.1, 0), (x, -1.1, 2.62), .13, .13, 'wood', up=(1, 0, 0), **WOOD) for x in (.65, 4.55)]; cloth(m, 1.4, 3.8, 1.55, 2.25, -.2, 'noren_sarashina', 'shop'); board(m, 5., 7.4, 2.72, 3.2, -.14, .1, 'shop', sign('fascia_sarashina', 'shop')[0], mat='wood', tint=WOOD['tint'], rim=.04); lampion(m, 4.9, -.75, 2.15, L); pipe(m, w-.12, 0, H-.25); L.append(('p', (2.6, -.8, 2.35), WARM, 45, .15)); q = Mesh(); aircon(q, 3.4, .12); aircon(q, 3.4, .75); gas(q, 6.4); m.join(q, ROT['r'](w, d))
+def inn(m, L, w=14., d=11., name='fascia_mizunara'):
+    """three storeys with balconies, low hipped entrance roof"""
+    h1, h2, H = 3.3, 6.2, 9.1; f = [(1., 4.2, .5, 2.6, lambda q: window(q, 1., 4.2, .5, 2.6, .2, 'wood', nx=4, nz=1, room='room:lobby', light=(1, .85, .6), glow=1.7, k=WOOD)), (5.4, 8.6, 0, 2.6, lambda q: sliding(q, 5.4, 8.6, 0, 2.6, .2, n=4, room='lobby', glow=1.9, lat=3, low=.25)), (10., 13., .5, 2.6, lambda q: window(q, 10., 13., .5, 2.6, .2, 'wood', nx=4, nz=1, room='room:tatami', light=(1, .85, .6), glow=1.3, k=WOOD))]; gl = [.05, 1.4, .03, .05, .05, 1., .05, .05]; j = 0
+    for z in (h1, h2):
+        for x in (.6, 3.9, 7.2, 10.5): g = gl[j]; f.append((x, x+2.9, z+.15, z+2.2, lambda q, x=x, z=z, g=g, j=j: sash(q, x, x+2.9, z+.15, z+2.2, .2, 'tatami' if j % 2 else 'home', g, k=dict(tint=(.36, .3, .26))))); j += 1
+    s = [(x, x+1.3, z+.9, z+2., lambda q, x=x, z=z: sash(q, x, x+1.3, z+.9, z+2., .14, 'home', .9 if (x+z) % 2 < .5 else .02)) for x in (2., 6., 8.8) for z in (0., h1, h2)]; body(m, w, d, H, 'plaster', dict(f=f, l=s, r=s, b=s), CREAM)
+    for z in (h1, h2):                                                             # balconies
+        m.box((-.05, -1.15, z-.12), (w+.05, 0, z+.02), 'concrete', skip='Y', tint=(.62, .6, .55)); y = -1.1; [bar(m, 0, w, y-.03, y+.03, z+a, z+a+.06, 'wood', 'xX', **BRN) for a in (.18, .95)]; [bar(m, x-.012, x+.012, y-.012, y+.012, z+.24, z+.95, 'wood', 'zZY', **BRN) for x in np.arange(.15, w, .24)]; [bar(m, x-.05, x+.05, y-.05, y+.05, z, z+1.06, 'wood', 'z', **BRN) for x in np.linspace(.05, w-.05, 5)]; [m.box((x-.04, -1.1, z+.02), (x+.04, 0, z+2.45), 'plaster', skip='zY', **CREAM) for x in (3.7, 7., 10.3)]
+    r = Mesh(); gable(r, w, d, H, 2.3, eave=1.35, side=.7, wall_='plaster', wk=CREAM, mat='corrugated', tint=(.42, .16, .12)); m.join(r); q = Mesh(); pent(q, 4.6, 9.4, 3.2, 2.6, .55, 'roof'); [q.box((x-.1, -2.45, 0), (x+.1, -2.25, 2.55), 'wood', skip='zZ', **WOOD) for x in (4.85, 9.15)]; bar(q, 4.6, 9.4, -2.46, -2.3, 2.38, 2.6, 'wood', '', **WOOD); m.join(q); fascia(m, 4.9, 2.64-.0, 4.2, .59, name, -2.72, .06); L += [('p', (7., -1.4, 2.3), WARM, 70, .2), ('p', (2.6, .9, 2.), WARM, 10, .2)]
+    q = Mesh(); [aircon(q, x, .1) for x in (3.6, 4.7, 5.8)]; meter(q, 7.8, 1.5); m.join(q, ROT['r'](w, d)); [pipe(m, x, 0, H-.55) for x in (.1, w-.1)]
+def block(m, L, w=8., d=10., v=0):
+    """three-storey concrete house of the seventies: strip windows, shutter, tank and rail on the roof"""
+    H = 9.3; mt, K = [('tile_brown', dict(tint=(.9, .85, .8))), ('plaster', dict(tint=(.72, .75, .72))), ('tile_white', dict(tint=(.85, .83, .76)))][v % 3]; f = [(.3, w*.62, 0, 2.5, lambda q: shutter(q, .3, w*.62, 0, 2.5, .2, [GRN, GREY, CREAM][v % 3], 'shop', sign('plate_closed_race', 'shop')[0])), (w*.68, w-.4, 0, 2.3, lambda q: window(q, w*.68, w-.4, 0, 2.3, .2, 'metal_panel', nx=2, nz=1, room='room:lobby', glow=1., light=(1, .9, .7), k=ALU))]
+    for i, z in enumerate((3.3, 6.3)): b = (w-.8)/2; f += [(x, x+b-.2, z+.8, z+2.1, lambda q, x=x, z=z, i=i, j=j: sash(q, x, x+b-.2, z+.8, z+2.1, .2, ['home', 'office_dark', 'storage', 'tatami'][(i*2+j+v) % 4], [1.2, .02, .04, .02][(i*2+j+v) % 4])) for j, x in enumerate((.5, .5+b))]
+    s = [(x, x+1.2, z+1., z+2., lambda q, x=x, z=z: sash(q, x, x+1.2, z+1., z+2., .14)) for x in (2., 6.) for z in (0., 3.2, 6.2)]; body(m, w, d, H, mt, dict(f=f, l=s, r=s), K, sides='plaster', sk=dict(tint=(.68, .66, .6)))
+    [bar(m, -.05, w+.05, -.12, 0, z, z+.16, 'concrete', '', tint=(.62, .6, .55)) for z in (2.95, 5.98)]; X = div(0, w, 3); Y = div(0, d, 3); [m.quad('solid', [(a, c, H-.3), (b, c, H-.3), (b, e, H-.3), (a, e, H-.3)], 'concrete', tint=(.4, .41, .4)) for a, b in zip(X, X[1:]) for c, e in zip(Y, Y[1:])]
+    for a, b in (((0, 0), (w, 0)), ((w, 0), (w, d)), ((w, d), (0, d)), ((0, d), (0, 0))): dx, dy = np.sign(b[0]-a[0]), np.sign(b[1]-a[1]); p0, p1 = A(*a, H), A(*b, H); n = A(-dy, dx, 0)*.16; m.quad('solid', [p1+n-[0, 0, .3], p0+n-[0, 0, .3], p0+n, p1+n], 'concrete', tint=(.5, .49, .45)); m.quad('solid', [p0, p1, p1+n, p0+n], 'metal_panel', tint=(.55, .55, .52))
+    for x in (.3, w-.3): tube(m, [(x, .3, H-.3), (x, .3, H+.8)], .025, 'galvanized', n=5)
+    for z in (H+.45, H+.8): tube(m, [(.3, .3, z), (w-.3, .3, z)], .022, 'galvanized', n=5, ends=False)
+    lathe(m, [(.0, 1.2), (.62, 1.15), (.7, 1.02), (.7, -.02)][::-1], (w*.7, d*.62, H+.55), 'plastic', n=12, tint=(.8, .78, .68)); [m.box((w*.7+a-.05, d*.62+b-.05, H-.3), (w*.7+a+.05, d*.62+b+.05, H+.55), 'galvanized', skip='zZ') for a in (-.5, .5) for b in (-.5, .5)]; m.box((w*.7-.7, d*.62-.7, H+.5), (w*.7+.7, d*.62+.7, H+.56), 'galvanized')
+    nm = ['blade_kissa', 'blade_camera', 'blade_hair'][v % 3]; uv = sign(nm, 'shop')[0]; q = Mesh(); q.box((.1, -.95, 3.6), (.28, -.15, 7.2), 'metal_dark', skip='xX'); u0, v0, u1, v1 = uv; q.quad('sign', [(.1, -.15, 3.6), (.1, -.95, 3.6), (.1, -.95, 7.2), (.1, -.15, 7.2)], 'shop', uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)]); q.quad('sign', [(.28, -.95, 3.6), (.28, -.15, 3.6), (.28, -.15, 7.2), (.28, -.95, 7.2)], 'shop', uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)]); [q.box((.16, -.15, z), (.22, 0, z+.08), 'galvanized') for z in (3.9, 6.8)]; m.join(q)
+    q = Mesh(); [aircon(q, x, .1) for x in (3.6, 4.6)]; aircon(q, 3.6, 3.4); gas(q, 7.6); pipe(q, 5.2, 0, H); m.join(q, ROT['l'](w, d)); [m.quad('solid', [(.5+.0, -1.25, 2.62), (w*.62, -1.25, 2.62), (w*.62, -.02, 2.95), (.5, -.02, 2.95)], 'fabric', tint=[(.12, .3, .2), (.45, .08, .06), (.75, .7, .6)][v % 3]), m.quad('solid', [(w*.62, -1.25, 2.612), (.5, -1.25, 2.612), (.5, -.02, 2.942), (w*.62, -.02, 2.942)], 'fabric', tint=(.3, .3, .28)), m.quad('solid', [(.5, -1.25, 2.4), (w*.62, -1.25, 2.4), (w*.62, -1.25, 2.62), (.5, -1.25, 2.62)], 'fabric', tint=[(.12, .3, .2), (.45, .08, .06), (.75, .7, .6)][v % 3])]
+def stand(m, L, w=5.6, d=4.2):
+    """ice-cream stand, one storey, counter closed by a flap; big cone beside it"""
+    H = 2.75; f = [(.5, 3.7, 1.05, 2.15, lambda q: (pane(q, .5, 3.7, 1.05, 2.15, .12, None, 0, (1, .85, .6), 1.3, name='coffee'), [bar(q, x-.03, x+.03, .04, .12, 1.05, 2.15, 'metal_panel', 'Y', **ALU) for x in (.53, 1.57, 2.63, 3.67)])), (4.3, 5.2, 0, 2.05, lambda q: q.quad('solid', [(4.3, .1, 0), (5.2, .1, 0), (5.2, .1, 2.05), (4.3, .1, 2.05)], 'steel_paint', tint=(.5, .6, .62)))]
+    body(m, w, d, H, 'wood', dict(f=f), dict(tint=(.72, .82, .84))); bar(m, .35, 3.85, -.32, .1, .98, 1.05, 'wood', '', **WOOD2); slab4(m, [(-.35, -1.3, 2.62), (w+.35, -1.3, 2.62), (w+.35, d+.3, 3.3), (-.35, d+.3, 3.3)], .1, 'corrugated', tint=(.5, .16, .12)); fascia(m, .7, 2.66, 3.6, .54, 'fascia_boat', -1.36, .05); [beam(m, (x, -1.15, 0), (x, -1.15, 2.5), .09, .09, 'wood', up=(1, 0, 0), **WOOD2) for x in (0, w)]
+    for a, z in ((0, 1.),): lathe(m, [(.05, 0), (.3, .03), (.3, .1), (.06, .14)], (w+1., -.7, 0), 'steel_paint', n=8, tint=(.5, .5, .5)); lathe(m, [(.05, .14), (.09, .2), (.27, 1.0), (.3, 1.02), (.3, 1.1), (.24, 1.1)], (w+1., -.7, 0), 'plastic', n=12, tint=(.72, .45, .2)); lathe(m, [(.24, 1.1), (.31, 1.18), (.3, 1.3), (.24, 1.34), (.25, 1.42), (.22, 1.52), (.16, 1.55), (.16, 1.62), (.1, 1.74), (.02, 1.86)], (w+1., -.7, 0), 'plastic', n=12, tint=(.9, .88, .8))
+    L.append(('p', (2.1, -.8, 2.35), WARM, 35, .15)); q = Mesh(); aircon(q, 1.2, .1); gas(q, 2.6); m.join(q, ROT['r'](w, d))

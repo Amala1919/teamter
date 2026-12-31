@@ -1,0 +1,18 @@
+// Three pictures of what stands between the sun and the ground near the eye, side by side in one depth texture.
+import * as THREE from 'three';
+const V3 = THREE.Vector3, M4 = THREE.Matrix4;
+export class Shadows {
+  constructor(r, world) { this.r = r; this.w = world; const d = world.sun, R = new V3(-d.y, d.x, 0).normalize(), U = new V3().crossVectors(d, R); this.ax = { r: R, u: U, d }; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.cam.matrixAutoUpdate = false; this.cam.matrixWorldAutoUpdate = false; this.cam.updateMatrixWorld = () => {}; this.last = []; this.frame = 0; this.make(); }
+  make() { const q = this.w.q, n = q.cas.length, s = q.shadow; if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); } const t = this.rt = new THREE.WebGLRenderTarget(s * n, s, { generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), d = t.depthTexture = new THREE.DepthTexture(s * n, s, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; this.r.initRenderTarget(t); this.w.U.uSM.value = d; this.w.U.uSMi.value.set(1 / (s * n), 1 / s, s, 0); this.last = []; }
+  render(eye, dir, cars, all) {
+    const q = this.w.q, U = this.w.U, r = this.r, s = q.shadow, A = this.ax, n = q.cas.length; let tri = 0, calls = 0; const l = Math.hypot(dir.x, dir.y) || 1, f = new V3(dir.x / l, dir.y / l, 0); this.frame++;
+    q.cas.forEach((h, c) => {
+      const C = eye.clone().addScaledVector(f, h * (c === 0 ? .72 : .78) * Math.min(1, l + .2)); if (c === 0) C.z += Math.min(0, dir.z * 6); const tx = 2 * h / s, cu = Math.round(C.dot(A.r) / tx) * tx, cv = Math.round(C.dot(A.u) / tx) * tx, L = this.last[c]; if (!all && c === n - 1 && L && Math.hypot(L[0] - cu, L[1] - cv) < h * .07) return; if (!all && c === 1 && n > 2 && L && this.frame % 2 && Math.hypot(L[0] - cu, L[1] - cv) < h * .06) return;
+      const far = c === 0 ? 120 : c === n - 1 ? 230 : 150, back = h * 1.6 + 30, w0 = C.dot(A.d), P = new V3().addScaledVector(A.r, cu).addScaledVector(A.u, cv).addScaledVector(A.d, w0 + far), k = this.cam; k.left = -h; k.right = h; k.top = h; k.bottom = -h; k.near = 0; k.far = far + back; k.updateProjectionMatrix(); k.projectionMatrixInverse.copy(k.projectionMatrix).invert(); k.matrixWorld.makeBasis(A.r, A.u, A.d).setPosition(P); k.position.copy(P); k.matrixWorldInverse.copy(k.matrixWorld).invert(); this.last[c] = [cu, cv];
+      const box = { h, cu: cu - eye.dot(A.r), cv: cv - eye.dot(A.u), r: A.r, u: A.u, d: A.d, far: far - 5 }; const [a, b] = this.w.plants.cull(eye, null, q, 's' + (n === 2 ? c + 1 : c), box); tri += a; calls += b;
+      const mid = new V3(), hs = new V3(); for (const ch of this.w.chunks) for (const m of ch.meshes) { const u = m.userData; u.sh = false; if (u.b === 'road' || u.b === 'mark') continue; u.box.getCenter(mid); u.box.getSize(hs).multiplyScalar(.5); const rad = v => Math.abs(v.x) * hs.x + Math.abs(v.y) * hs.y + Math.abs(v.z) * hs.z, x = Math.abs(mid.dot(A.r) - cu), y = Math.abs(mid.dot(A.u) - cv), z = mid.dot(A.d) - w0; if (x < h + rad(A.r) && y < h + rad(A.u) && z < far + rad(A.d) && z > -back - rad(A.d)) { u.sh = true; tri += u.lod[3] / 3; calls++; m.geometry.setDrawRange(0, u.lod[c === 0 ? 3 : 2] || u.lod[3]); } }
+      this.w.show('s' + (n === 2 ? c + 1 : c)); cars(c < 2 || n === 2); const t = this.rt; t.viewport.set(c * s, 0, s, s); t.scissor.set(c * s, 0, s, s); t.scissorTest = true; r.setRenderTarget(t); r.clear(); r.render(this.w.scene, k);
+      U.uSMat.value[c].set(.5 / n, 0, 0, (.5 + c) / n, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(k.projectionMatrix).multiply(k.matrixWorldInverse);
+    }); this.w.stats.shadow = { tri: Math.round(tri), calls };
+  }
+}

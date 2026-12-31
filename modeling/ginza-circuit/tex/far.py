@@ -1,0 +1,32 @@
+"""Window walls of distant buildings: one picture = 4 windows x 4 floors (12.8 x 14.4 m). B of the mask picture = glass."""
+from tx import *
+A = lambda *v: np.array(v, f4)
+def box(t, x0, x1, y0, y1, soft=.012): return smooth(x0-soft, x0+soft, t.x)*(1-smooth(x1-soft, x1+soft, t.x))*smooth(y0-soft, y0+soft, t.y)*(1-smooth(y1-soft, y1+soft, t.y))
+def bay(t): t.x, t.y = t.X % 3.2, t.Y % 3.6; t.i = (np.floor(t.X/3.2)+4*np.floor(t.Y/3.6)).astype(int)
+def rainy(t, fine=.05, long=5.):
+    k = np.exp(-(t.ky[:, None]*long)**2*.8); s = np.exp(-(t.kx[None]*fine)**2*1.2)/np.maximum(t.kx[None], .1)**.5*(t.kx[None] > 0); ph = t.rng.standard_normal((t.R, t.R//2+1))+1j*t.rng.standard_normal((t.R, t.R//2+1)); n = np.fft.irfft2(ph*k*s, (t.R, t.R)); return (n/n.std()).astype(f4)
+def under(t, x0, x1, y): return np.where((t.x > x0) & (t.x < x1) & (t.y < y), np.exp((t.y-y)/.5), 0)
+def panes(t, blind=.5):
+    """glass colour with blinds pulled to different heights"""
+    b = np.where(t.rng.random(16) < blind, t.rng.uniform(.2, 1., 16), 0.)[t.i]; return b
+def finish(t, wall, win, frame, glass_col, h, rough, d=.25):
+    r = rainy(t); wall = mix(wall, A(.13, .125, .115), smooth(.2, 2.3, r)*d); col = mix(wall, A(*frame), np.clip(frame_m(t), 0, 1)) if False else wall; return col
+def far_office(t):
+    bay(t); w = box(t, .35, 2.85, .95, 2.95); g = (box(t, .42, 1.57, 1.02, 2.88)+box(t, 1.63, 2.78, 1.02, 2.88)); wall = A(.40, .385, .36)*(1+.03*t.noise(1.5, .1))[..., None]; j = np.exp(-np.minimum(t.y, 3.6-t.y)/.02)+np.exp(-np.minimum(t.x, 3.2-t.x)/.015); wall = wall*(1-.45*np.clip(j, 0, 1))[..., None]
+    wall = mix(wall, A(.14, .13, .12), smooth(.2, 2.3, rainy(t))*.28+.25*under(t, .35, 2.85, .95)); sill = box(t, .28, 2.92, .87, .95); col = mix(wall, A(.50, .49, .47), sill*.6); col = mix(col, A(.16, .16, .165), w); col = mix(col, blinds(t, g, 2.88, 1.86), g); h = 120*(1-w)+60*sill+40*(w-g); return dict(col=col, h=h, rough=.75*(1-w)+.4*(w-g)+.07*g, ao=np.clip(1-.35*g*np.exp(-(2.9-t.y)/.3), 0, 1), b=g)
+def blinds(t, g, top, span, share=.45, c=(.42, .41, .38)):
+    b = panes(t, share)*span; y0 = top-b; on = smooth(-.01, .01, t.y-y0)*(b > .05); sl = .85+.15*np.sin(2*np.pi*t.y/.05); dark = A(.018, .022, .026)*(1+.5*t.rng.random(16)[t.i])[..., None]; return mix(dark, A(*c)*sl[..., None], on*.55)
+def far_strip(t):
+    bay(t); g = smooth(1.02, 1.05, t.y)*(1-smooth(2.72, 2.75, t.y)); m = np.exp(-(np.minimum(t.x % 1.6, 1.6-t.x % 1.6)/.028)**4); gl = g*(1-m); wall = A(.46, .455, .44)*(1+.025*t.noise(1.5, .1))[..., None]; e = np.minimum(t.x, 3.2-t.x); wall = wall*(1-.5*np.exp(-e/.014))[..., None]*(1-.5*np.exp(-np.abs(t.y-2.95)/.014))[..., None]; wall = mix(wall, A(.15, .145, .13), smooth(.1, 2.3, rainy(t))*.33); col = mix(wall, A(.20, .20, .20), g); col = mix(col, blinds(t, gl, 2.72, 1.7, .55), gl); return dict(col=col, h=90*(1-g)+50*g*m, rough=.6*(1-g)+.4*g*m+.07*gl, ao=np.clip(1-.4*g*np.exp(-(2.73-t.y)/.25), 0, 1), b=gl)
+def far_grid(t):
+    bay(t); w = box(t, .28, 2.92, .45, 3.15); g = box(t, .34, 2.86, .98, 3.09)*(1-np.exp(-(np.abs(t.x-1.6)/.03)**4)); sp = box(t, .34, 2.86, .5, .93); wall = A(.56, .535, .49)*(1+.03*t.noise(1.2, .08))[..., None]; wall = wall*(1-.4*np.exp(-np.minimum(t.y, 3.6-t.y)/.014))[..., None]; wall = mix(wall, A(.20, .19, .165), smooth(.2, 2.2, rainy(t))*.25+.3*under(t, .28, 2.92, .45)); col = mix(wall, A(.09, .088, .085), w); col = mix(col, A(.055, .06, .065), sp); col = mix(col, blinds(t, g, 3.09, 2.11, .4, (.46, .44, .40)), g); return dict(col=col, h=320*(1-w)+30*(w-g), rough=.72*(1-w)+.35*(w-g)+.07*g, ao=np.clip(1-.5*w*np.exp(-(3.15-t.y)/.4)-.25*w*np.exp(-np.minimum(t.x-.28, 2.92-t.x)/.2), 0, 1), b=g)
+def far_glass(t):
+    bay(t); mx = np.exp(-(np.minimum(t.x % 1.6, 1.6-t.x % 1.6)/.03)**4); my = np.exp(-(np.minimum(t.y, 3.6-t.y)/.035)**4)+np.exp(-(np.abs(t.y-.85)/.028)**4); m = np.clip(mx+my, 0, 1); g = (1-m)*smooth(.86, .9, t.y); sp = (1-m)*(1-smooth(.82, .86, t.y)); col = mix(blinds(t, g, 3.56, 2.7, .3), A(.045, .055, .062)*(1+.12*t.rng.normal(0, 1, 16)[t.i])[..., None], sp); col = mix(col, A(.24, .25, .26), m); return dict(col=col, h=60*m+3*t.noise(3., .8)*.3, rough=.05*(1-m)+.38*m, ao=1., b=g)
+def far_tile(t):
+    bay(t); w = box(t, .55, 2.65, 1.0, 2.75); g = box(t, .61, 1.58, 1.06, 2.69)+box(t, 1.63, 2.59, 1.06, 2.69); n = t.rng.normal(1, .06, (48*4, 27*4)).astype(f4)
+    ix = np.floor(t.X/(12.8/108)).astype(int) % 108; iy = np.floor(t.Y/(14.4/192)).astype(int) % 192; wall = A(.26, .165, .115)*n[iy, ix][..., None]*(1+.05*t.noise(1.5, .1))[..., None]; fx, fy = (t.X/(12.8/108)) % 1, (t.Y/(14.4/192)) % 1; j = np.maximum(1-smooth(.03, .1, np.minimum(fx, 1-fx)), 1-smooth(.05, .15, np.minimum(fy, 1-fy))); wall = mix(wall, A(.23, .21, .19), j*.6)
+    wall = mix(wall, A(.10, .085, .075), smooth(.1, 2.3, rainy(t))*.32+.3*under(t, .55, 2.65, .95)); sill = box(t, .48, 2.72, .93, 1.0); col = mix(wall, A(.40, .39, .37), sill); col = mix(col, A(.13, .125, .12), w); col = mix(col, blinds(t, g, 2.69, 1.63, .5, (.48, .45, .39)), g); return dict(col=col, h=110*(1-w)+70*sill+3*(1-j)*(1-w)+35*(w-g), rough=.45*(1-w)+.4*(w-g)+.07*g, ao=np.clip(1-.45*w*np.exp(-(2.75-t.y)/.3), 0, 1), b=g)
+def far_back(t):
+    bay(t); w = box(t, .9, 2.3, 1.1, 2.3); g = box(t, .96, 1.58, 1.16, 2.24)+box(t, 1.62, 2.24, 1.16, 2.24); wall = A(.36, .35, .325)*(1+.05*t.noise(2., .1))[..., None]; wall = mix(wall, A(.12, .115, .105), smooth(-.2, 2.1, rainy(t))*.5+.35*under(t, .9, 2.3, 1.05)); on = (t.rng.random(16) < .7)[t.i]; ac = box(t, .75, 1.6, .22, .85)*on; r = np.hypot(t.x-1.05, t.y-.53); fan = (1-smooth(.235, .25, r))*on; ring = .5+.5*np.cos(2*np.pi*r/.03); pipe = np.exp(-(np.abs(t.x-2.75)/.05)**4); duct = np.exp(-(np.abs(t.x-.3)/.17)**8)*(np.floor(t.X/3.2) % 2 == 1)
+    col = mix(wall, A(.33, .32, .30), pipe*.8); col = mix(col, A(.42, .425, .43)*(1-.35*np.exp(-np.minimum(t.y % 1.2, 1.2-t.y % 1.2)/.02))[..., None], duct); col = mix(col, A(.20, .20, .20), w); frost = t.rng.random(16)[t.i] < .5; gl = np.where(frost[..., None], A(.11, .115, .115), A(.02, .023, .026)); col = mix(col, gl, g); col = mix(col, A(.50, .49, .46), ac); col = mix(col, A(.05, .05, .05)+.12*ring[..., None], fan); sh = box(t, .75, 1.6, .05, .22, .05)*on; h = 100*(1-w)+300*ac+90*pipe+260*duct-40*fan; return dict(col=col, h=h*.5, rough=.85*(1-w)*(1-ac)+.4*(w-g)+.12*g+.5*ac, ao=np.clip(1-.35*w-.5*sh+.35*g, 0, 1), b=g)
+FAR = dict(far_office=far_office, far_strip=far_strip, far_grid=far_grid, far_glass=far_glass, far_tile=far_tile, far_back=far_back)

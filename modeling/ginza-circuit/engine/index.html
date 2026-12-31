@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>銀座ストリートサーキット</title>
+<meta name="claude:search" content="銀座、京橋、丸の内、日比谷の実際の道路を閉鎖して作った、1周2.3キロの架空の市街地サーキット。雨上がりの夕暮れの街を、歩く、走る、飛ぶ、写真を撮るの4つの方法で見て回る3Dシーン。濡れた路面に店の明かりが映る。ドライビングゲーム、街歩き、フォトモード、Tokyo street circuit, walking and racing simulator, three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="銀座ストリートサーキットの3Dの眺め"></canvas>
+
+<section id="start">
+  <div class="sheet">
+    <h1>銀座<wbr>ストリート<wbr>サーキット</h1>
+    <p id="lead">決勝前夜、17時05分。雨が上がったばかりの街に、一周2,308メートルのコースができている。</p>
+    <div id="load"><div class="bar"><i id="fill"></i></div><p id="note">読み込みの準備をしています</p></div>
+    <div id="go" hidden>
+      <button data-go="walk" class="main">歩いて見る</button>
+      <button data-go="drive">クルマで走る</button>
+      <button data-go="photo">写真を撮る</button>
+    </div>
+    <p class="credit">国土交通省 PLATEAU と国土地理院のデータを加工して作成。店名、広告、スポンサーはすべて架空です。</p>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <div id="info">
+    <canvas id="map" width="232" height="232" aria-label="コースの地図"></canvas>
+    <div id="place"><b id="pname"></b><span id="psub"></span></div>
+  </div>
+  <div id="times" hidden>
+    <div class="now"><span id="tnow">0:00.000</span></div>
+    <dl><dt>前の周</dt><dd id="tlast">まだなし</dd><dt>最速</dt><dd id="tbest">まだなし</dd></dl>
+    <ul id="tsec"><li></li><li></li><li></li></ul>
+  </div>
+  <div id="gauge" hidden><span id="gear">1</span><div><b id="kmh">0</b><small>km/h</small></div><i><em id="rev"></em></i></div>
+  <p id="msg" role="status" hidden></p>
+
+  <nav id="tools" aria-label="表示の操作">
+    <button id="bhelp" aria-expanded="false" title="操作の説明">操作</button>
+    <button id="bset" aria-expanded="false" title="画質や時刻の設定">設定</button>
+    <button id="bsound" aria-pressed="false" title="音">音</button>
+    <button id="bfull" title="全画面">全画面</button>
+  </nav>
+  <nav id="modes" aria-label="見て回る方法">
+    <button data-mode="walk">歩く</button><button data-mode="drive">走る</button><button data-mode="fly">飛ぶ</button><button data-mode="photo">写真</button>
+  </nav>
+
+  <div id="tstick" class="t" hidden><i></i></div>
+  <div id="tlift" class="t" hidden><button id="tup" aria-label="上がる">上</button><button id="tdown" aria-label="下がる">下</button></div>
+  <div id="tsteer" class="t" hidden><i></i><span>ハンドル</span></div>
+  <div id="tpedal" class="t" hidden><button id="tbrake">ブレーキ</button><button id="tgas">アクセル</button></div>
+  <div id="cartools" hidden><button id="bcam">視点</button><button id="blamp">ライト</button><button id="breset">コースに戻す</button><button id="bauto">自動</button></div>
+  <button id="bclimb" hidden>防護壁を越える</button>
+</div>
+
+<aside id="photo" class="panel" hidden>
+  <div id="spots" class="scroll" aria-label="撮る場所"></div>
+  <div class="row"><label for="pf">焦点距離</label><input id="pf" type="range" min="18" max="135" step="1" value="35"><output id="pfo">35 mm</output></div>
+  <div class="row"><label for="pd">ピント</label><input id="pd" type="range" min="0" max="100" step="1" value="0"><output id="pdo">全体</output></div>
+  <div class="row"><label for="pt">時刻</label><input id="pt" type="range" min="0" max="100" step="1" value="0"><output id="pto">17:05</output></div>
+  <div class="row"><label for="pw">水たまり</label><input id="pw" type="range" min="0" max="100" step="1" value="50"><output id="pwo">ふつう</output></div>
+  <div class="end"><button id="padj" aria-expanded="false">焦点距離や時刻を調整</button><button id="phide">画面の文字を消す</button></div>
+</aside>
+
+<aside id="settings" class="panel side" hidden>
+  <header><h2>設定</h2><button data-close>閉じる</button></header>
+  <fieldset id="qual"><legend>画質</legend><label><input type="radio" name="q" value="auto" checked>自動</label><label><input type="radio" name="q" value="low">低</label><label><input type="radio" name="q" value="medium">中</label><label><input type="radio" name="q" value="high">高</label></fieldset>
+  <fieldset id="cars"><legend>クルマ</legend></fieldset>
+  <div class="row"><label for="st">時刻</label><input id="st" type="range" min="0" max="100" step="1" value="0"><output id="sto">17:05</output></div>
+  <div class="row"><label for="sw">水たまり</label><input id="sw" type="range" min="0" max="100" step="1" value="50"><output id="swo">ふつう</output></div>
+  <div class="row"><label for="sv">音量</label><input id="sv" type="range" min="0" max="100" step="1" value="70"><output id="svo">70</output></div>
+  <label class="check"><input id="sbob" type="checkbox" checked>歩くときと走るときの揺れ</label>
+  <label class="check"><input id="sass" type="checkbox" checked>運転の補助(カウンターステア、空転を抑える)</label>
+  <p id="perf"></p>
+</aside>
+
+<aside id="help" class="panel side" hidden>
+  <header><h2>操作</h2><button data-close>閉じる</button></header>
+  <div id="helptext"></div>
+  <p class="credit">国土交通省 PLATEAU と国土地理院のデータを加工して作成。店名、広告、スポンサーはすべて架空です。</p>
+</aside>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

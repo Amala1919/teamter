@@ -1,0 +1,129 @@
+// Menu "Ginza Circuit": makes the materials for the render pipeline in use, sets up the import, builds the scene.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+public class GinzaCircuitBuilder : AssetPostprocessor
+{
+    [Serializable] class Mat { public string name, kind, a, n, m, e; public float r, g, b, glow, porous, metal; public bool ground, cut, twoSided; }
+    [Serializable] class Mats { public Mat[] items; }
+    [Serializable] class Prop { public string name; public float[] at; }          // x y z yaw scale, one after the other
+    [Serializable] class Props { public Prop[] items; }
+    [Serializable] class Lamp { public string kind; public float x, y, z, dx, dy, dz, r, g, b, power, angle; }
+    [Serializable] class Lamps { public Lamp[] items; }
+    [Serializable] class Range { public float gain_sky, gain_lamp; }
+
+    static string root;
+    static string Root { get { if (string.IsNullOrEmpty(root) || !AssetDatabase.IsValidFolder(root)) { string g = AssetDatabase.FindAssets("GinzaCircuitBuilder t:MonoScript").First(); root = Path.GetDirectoryName(Path.GetDirectoryName(AssetDatabase.GUIDToAssetPath(g))).Replace('\\', '/'); } return root; } }
+    static T Read<T>(string f) => JsonUtility.FromJson<T>(File.ReadAllText(Root + "/Data/" + f));
+    static bool Ours(string p) => p.Contains("/GinzaCircuit/");
+
+    void OnPreprocessModel()
+    {
+        if (!Ours(assetPath)) return; var i = (ModelImporter)assetImporter; i.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; i.importNormals = ModelImporterNormals.Import; i.importTangents = ModelImporterTangents.CalculateMikk; i.isReadable = assetPath.EndsWith("Collision.fbx"); i.indexFormat = ModelImporterIndexFormat.UInt32; i.importCameras = i.importLights = i.importAnimation = false; i.meshCompression = ModelImporterMeshCompression.Off;
+    }
+    void OnPreprocessTexture()
+    {
+        if (!Ours(assetPath)) return; var i = (TextureImporter)assetImporter; string f = Path.GetFileNameWithoutExtension(assetPath);
+        if (f.EndsWith("_Normal")) i.textureType = TextureImporterType.NormalMap;
+        if (f.EndsWith("_Mask") || f.StartsWith("lm_")) i.sRGBTexture = false;
+        if (f.StartsWith("lm_")) { i.wrapMode = TextureWrapMode.Clamp; i.mipmapEnabled = false; i.textureCompression = TextureImporterCompression.CompressedHQ; }
+        i.maxTextureSize = 4096; i.anisoLevel = 8; i.streamingMipmaps = !f.StartsWith("lm_");
+    }
+
+    static Texture2D Tex(string n) { if (string.IsNullOrEmpty(n)) return null; foreach (string e in new[] { ".jpg", ".png" }) { var t = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Textures/" + n + e); if (t) return t; } Debug.LogWarning("Ginza Circuit: picture missing: " + n); return null; }
+    enum Pipe { BuiltIn, Urp, Hdrp }
+    static Pipe Now { get { var p = GraphicsSettings.currentRenderPipeline; if (!p) return Pipe.BuiltIn; return p.GetType().Name.Contains("HD") ? Pipe.Hdrp : Pipe.Urp; } }
+
+    static Dictionary<string, Material> Materials(bool own)
+    {
+        string dir = Root + "/Materials"; if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder(Root, "Materials"); Pipe p = Now; var all = new Dictionary<string, Material>();
+        Shader sh = p == Pipe.BuiltIn ? Shader.Find("Standard") : p == Pipe.Hdrp ? Shader.Find("HDRP/Lit") : own ? Shader.Find("GinzaCircuit/Street (URP)") : Shader.Find("Universal Render Pipeline/Lit"); if (!sh) throw new Exception("Ginza Circuit: shader not found");
+        foreach (Mat m in Read<Mats>("materials.json").items)
+        {
+            string f = dir + "/" + m.name + ".mat"; var x = AssetDatabase.LoadAssetAtPath<Material>(f); if (!x) { x = new Material(sh); AssetDatabase.CreateAsset(x, f); } else x.shader = sh;
+            Texture2D a = Tex(m.a), n = Tex(m.n), k = Tex(m.m), e = Tex(m.e); var tint = new Color(m.r, m.g, m.b, 1); bool lit = m.glow > 0 || e; Color shine = e ? Color.white * 2 : tint * m.glow;
+            Color c = tint.maxColorComponent > 1 ? tint / tint.maxColorComponent : tint; c = c.gamma; c.a = 1;       // the lists hold linear values
+            if (p == Pipe.Hdrp)
+            {
+                x.SetTexture("_BaseColorMap", a); x.SetColor("_BaseColor", c); if (n) x.SetTexture("_NormalMap", n); if (k) x.SetTexture("_MaskMap", k); else x.SetFloat("_Smoothness", .6f);
+                if (lit) { x.SetTexture("_EmissiveColorMap", e ? e : a); x.SetColor("_EmissiveColor", shine * 100); }   // 1 = 100 cd/m2
+                if (m.cut) { x.SetFloat("_AlphaCutoffEnable", 1); x.SetFloat("_AlphaCutoff", .4f); } if (m.twoSided) x.SetFloat("_DoubleSidedEnable", 1);
+            }
+            else if (p == Pipe.Urp && own)
+            {
+                x.SetTexture("_BaseMap", a); x.SetColor("_BaseColor", tint.gamma); if (n) x.SetTexture("_BumpMap", n); if (k) x.SetTexture("_MaskMap", k); if (e) x.SetTexture("_GlowMap", e); x.SetFloat("_Glow", m.glow); x.SetFloat("_Porous", m.porous); x.SetFloat("_GroundLike", m.ground ? 1 : 0); x.SetFloat("_Cull", m.twoSided ? 0 : 2);
+                x.SetFloat("_AlphaClip", m.cut ? 1 : 0); CoreUtils.SetKeyword(x, "_ALPHATEST_ON", m.cut); if (m.cut) x.renderQueue = (int)RenderQueue.AlphaTest;
+            }
+            else
+            {
+                bool u = p == Pipe.Urp; x.SetTexture(u ? "_BaseMap" : "_MainTex", a); x.SetColor(u ? "_BaseColor" : "_Color", c); if (n) { x.SetTexture("_BumpMap", n); x.EnableKeyword("_NORMALMAP"); }
+                if (k) { x.SetTexture("_MetallicGlossMap", k); x.SetTexture("_OcclusionMap", k); x.EnableKeyword(u ? "_METALLICSPECGLOSSMAP" : "_METALLICGLOSSMAP"); x.EnableKeyword("_OCCLUSIONMAP"); x.SetFloat(u ? "_Smoothness" : "_GlossMapScale", 1); } else { x.SetFloat("_Metallic", m.metal); x.SetFloat(u ? "_Smoothness" : "_Glossiness", .6f); }
+                if (lit) { x.EnableKeyword("_EMISSION"); x.SetTexture("_EmissionMap", e ? e : a); x.SetColor("_EmissionColor", shine); x.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive; }
+                if (m.cut) { x.EnableKeyword("_ALPHATEST_ON"); x.SetFloat("_Cutoff", .4f); if (u) x.SetFloat("_AlphaClip", 1); else x.SetFloat("_Mode", 1); x.renderQueue = (int)RenderQueue.AlphaTest; } if (m.twoSided && u) x.SetFloat("_Cull", 0);
+            }
+            x.enableInstancing = true; EditorUtility.SetDirty(x); all[m.name] = x;
+        }
+        AssetDatabase.SaveAssets(); return all;
+    }
+    static void Remap(Dictionary<string, Material> all)
+    {
+        foreach (string f in Directory.GetFiles(Root + "/Models", "*.fbx"))
+        {
+            string q = f.Replace('\\', '/'); var i = AssetImporter.GetAtPath(q) as ModelImporter; if (!i) continue; bool any = false;
+            foreach (var m in AssetDatabase.LoadAllAssetsAtPath(q).OfType<Material>()) if (all.TryGetValue(m.name, out var x)) { i.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), m.name), x); any = true; }
+            if (any) i.SaveAndReimport();
+        }
+    }
+    static GameObject Model(string n, Transform t, bool still = true)
+    {
+        var a = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Models/" + n + ".fbx"); if (!a) { Debug.LogWarning("Ginza Circuit: model missing: " + n); return null; }
+        var o = (GameObject)PrefabUtility.InstantiatePrefab(a, t); if (still) foreach (var c in o.GetComponentsInChildren<Transform>()) GameObjectUtility.SetStaticEditorFlags(c.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.ReflectionProbeStatic | StaticEditorFlags.ContributeGI); return o;
+    }
+
+    [MenuItem("Ginza Circuit/1. Build scene (URP: with the computed light)")] static void Own() => Build(true);
+    [MenuItem("Ginza Circuit/2. Build scene (standard materials)")] static void Plain() => Build(false);
+    static void Build(bool own)
+    {
+        own &= Now == Pipe.Urp;
+        try
+        {
+            EditorUtility.DisplayProgressBar("Ginza Circuit", "Materials", .1f); var all = Materials(own); Remap(all);
+            var old = GameObject.Find("Ginza Circuit"); if (old) Undo.DestroyObjectImmediate(old); var top = new GameObject("Ginza Circuit"); Undo.RegisterCreatedObjectUndo(top, "Ginza Circuit"); Transform t = top.transform;
+            EditorUtility.DisplayProgressBar("Ginza Circuit", "Street and buildings", .4f); foreach (string n in new[] { "Ground", "Fronts", "Landmarks", "Background" }) Model(n, t);
+            var col = Model("Collision", t, false); if (col) foreach (var f in col.GetComponentsInChildren<MeshFilter>()) { f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; var r = f.GetComponent<MeshRenderer>(); if (r) r.enabled = false; }
+            EditorUtility.DisplayProgressBar("Ginza Circuit", "Things in the street", .6f); var lib = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Models/Props.fbx");
+            if (lib)
+            {
+                var kinds = new Dictionary<string, Transform>(); foreach (Transform c in lib.transform) kinds[c.name] = c; var group = new GameObject("Props").transform; group.SetParent(t, false);
+                foreach (var p in Read<Props>("props.json").items)
+                {
+                    if (!kinds.TryGetValue(p.name, out var src)) continue; var g = new GameObject(p.name).transform; g.SetParent(group, false);
+                    for (int i = 0; i + 4 < p.at.Length; i += 5)
+                    {
+                        var o = UnityEngine.Object.Instantiate(src.gameObject, g); o.name = p.name; o.transform.localPosition = new Vector3(p.at[i], p.at[i + 1], p.at[i + 2]); o.transform.localRotation = Quaternion.Euler(0, p.at[i + 3], 0); o.transform.localScale = Vector3.one * p.at[i + 4];
+                        var near = o.transform.Find(p.name + "_LOD0"); var far = o.transform.Find(p.name + "_LOD1"); if (near && far) { var l = o.AddComponent<LODGroup>(); l.SetLODs(new[] { new LOD(.12f, near.GetComponents<Renderer>()), new LOD(.008f, far.GetComponents<Renderer>()) }); l.RecalculateBounds(); }
+                    }
+                }
+            }
+            EditorUtility.DisplayProgressBar("Ginza Circuit", "Light", .85f); var course = top.AddComponent<GinzaCourse>(); course.data = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Data/course.json");
+            if (own) { var g = top.AddComponent<GinzaLight>(); var r = Read<Range>("light.json"); g.sky = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Light/lm_sky.jpg"); g.lamp = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Light/lm_lamp.jpg"); g.skyRange = r.gain_sky; g.lampRange = r.gain_lamp; g.Apply(); }
+            var lamps = new GameObject(own ? "Lamps (off: their light is already in the pictures)" : "Lamps").transform; lamps.SetParent(t, false);
+            foreach (var l in Read<Lamps>("lights.json").items)
+            {
+                var o = new GameObject(l.kind); o.transform.SetParent(lamps, false); o.transform.localPosition = new Vector3(l.x, l.y, l.z); var q = o.AddComponent<Light>(); q.type = l.angle > 0 ? LightType.Spot : LightType.Point; if (l.angle > 0) { q.spotAngle = Mathf.Min(l.angle, 170); o.transform.localRotation = Quaternion.LookRotation(new Vector3(l.dx, l.dy, l.dz)); }
+                q.color = new Color(l.r, l.g, l.b).gamma; q.intensity = Now == Pipe.Hdrp ? l.power * 4 : Mathf.Clamp(l.power / 40, .3f, 30); q.range = Mathf.Clamp(Mathf.Sqrt(l.power) * 1.6f, 5, 40); q.lightmapBakeType = LightmapBakeType.Baked; q.shadows = LightShadows.Soft;
+            }
+            lamps.gameObject.SetActive(!own);
+            var sky = Tex("Sky"); if (sky) { var x = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/GC_SkyBox.mat"); var s = Shader.Find("Skybox/Panoramic"); if (!x) { x = new Material(s); AssetDatabase.CreateAsset(x, Root + "/Materials/GC_SkyBox.mat"); } x.SetTexture("_MainTex", sky); x.SetFloat("_Exposure", 1.2f); RenderSettings.skybox = x; }
+            RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = own ? new Color(.30f, .34f, .42f) : new Color(.20f, .27f, .40f); RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .0016f; RenderSettings.fogColor = new Color(.34f, .40f, .52f);
+            var probes = new GameObject("Reflection probes").transform; probes.SetParent(t, false); for (int s = 0; s < course.Length; s += 60) { var o = new GameObject("Probe " + s); o.transform.SetParent(probes, false); o.transform.position = course.Point(s) + Vector3.up * 2.5f; o.transform.rotation = Quaternion.identity; var r = o.AddComponent<ReflectionProbe>(); r.size = new Vector3(80, 60, 80); r.boxProjection = true; r.resolution = 256; r.mode = ReflectionProbeMode.Baked; r.farClipPlane = 400; }
+            Selection.activeGameObject = top; Debug.Log("Ginza Circuit: done. Now bake the reflection probes: Window > Rendering > Lighting > Generate Lighting.");
+        }
+        finally { EditorUtility.ClearProgressBar(); }
+    }
+}

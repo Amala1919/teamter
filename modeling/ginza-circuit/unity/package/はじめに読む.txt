@@ -1,0 +1,43 @@
+銀座ストリートサーキット(Unity用)
+1周 2,308m・左回り・6つのコーナー / 11月下旬の夕暮れ、雨上がり、レース前夜
+
+■ 正直なところ
+・この一式は、Unity を動かせない環境で作りました。FBX は別の読み取りソフトで軸・大きさ・向きを確かめ、
+  C# は Unity の公開参照ファイルに対してコンパイルが通ることを確かめてあります。
+  Unity の画面そのもの(見え方、重さ、シェーダーのコンパイル)は未確認です。
+・動く完成形を先に見たいときは、ブラウザ版(ページ)が見本になります。
+
+■ 入れ方(Unity 2021.3 以降 / おすすめは Unity 6 + URP)
+1. GinzaCircuit フォルダごと、プロジェクトの Assets に入れる。読み込みに数分かかります。
+2. 新しいシーンを開き、メニューの Ginza Circuit から選ぶ。
+     1. Build scene (URP: with the computed light)   計算済みの光と、雨上がりの路面つき。URP だけで使えます
+     2. Build scene (standard materials)             Built-in / URP / HDRP の標準マテリアル。光は Unity 側で焼きます
+3. Window > Rendering > Lighting の Generate Lighting で、映り込み(Reflection Probe)を焼く。
+4. カメラの Post Processing を入れ、Bloom、Tonemapping(ACES か AgX)、Vignette を弱めに足すと、ブラウザ版に近づきます。
+   Color Space は Linear にしてください(Project Settings > Player)。
+
+■ 入っているもの
+Models/Ground.fbx       路面、歩道、縁石、白線、赤白の縁石(コースに沿って192mごとに分割)
+Models/Fronts.fbx       通りに面した建物(同じ区切り)
+Models/Landmarks.fbx    時計塔のある角、ガラスのホール、鉄道の高架、高速道路など
+Models/Background.fbx   裏側と遠くの建物
+Models/Props.fbx        街灯、並木、信号、標識、バリア、タイヤの壁、ピットの道具など(1種類1個。並べ方は Data/props.json)
+Models/Collision.fbx    当たり判定用の軽い形(地面、左右の壁、建物)
+Textures/               *_BaseColor 色 / *_Normal でこぼこ / *_Mask (R=金属 G=陰影 B=高さ A=なめらかさ) / *_Glow 窓の明かり / Sheet_* 看板・部屋・葉
+Light/                  計算済みの光。lm_sky 空の光、lm_lamp 街の明かり(どちらも2つめのUVで貼る)
+Data/course.json        1mごとの中心線、幅、壁の位置、理想の走行ラインと速度
+Shaders/GinzaStreet.shader     計算済みの光+ぬれた路面(URP用)
+Scripts/GinzaCourse.cs         s(スタートからの距離)と d(中心線からの左右)でコースを扱う
+Scripts/GinzaLapTimer.cs       車に付けると、周回タイム、3つの区間、逆走が分かる
+Scripts/GinzaLight.cs          夕暮れ/夜、ぬれ具合のつまみ
+Editor/GinzaCircuitBuilder.cs  マテリアルを作り、全部を並べる
+
+■ 決まりごと
+・1 = 1m、上が +Y。+Z が北、+X が東。原点は北緯35.6735度、東経139.7655度。
+・スタートは s=0(中央通り)。GinzaCourse.Point(s, d) で、どこにでも車や旗を置けます。
+・コライダーは Collision の形だけに付きます。小物に当たり判定が要るときは、Props の下の物に Box Collider を足してください。
+
+■ 出典と注意
+・国土交通省 PLATEAU(3D都市モデル 東京都中央区・千代田区)と、国土地理院のデータを加工して作成。
+  配布や公開をするときは、この出典と「加工した」ことを、ゲームの中か説明書きに入れてください。
+・店名、広告、スポンサーはすべて架空です。建物は実際の街をもとに、細部を作り替えています。

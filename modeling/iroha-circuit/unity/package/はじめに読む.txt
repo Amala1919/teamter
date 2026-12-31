@@ -1,0 +1,39 @@
+いろは峠サーキット(Unity用)
+1周 15,841m・標高差 約440m・48のカーブ・トンネル4つ・橋6つ / 10月下旬の朝6時50分、紅葉、レース当日
+
+■ 正直なところ
+・この一式は、Unity を動かせない環境で作りました。FBX は別の読み取りソフトで軸・大きさ・向きを確かめ、
+  C# は Unity の公開参照ファイルに対してコンパイルが通ることを確かめてあります。
+  Unity の画面そのもの(見え方、重さ、シェーダーのコンパイル)は未確認です。
+・木と下草が約18万本あります。重いときは、地形(Mountain)の Tree Distance と Billboard Start を下げてください。
+・動く完成形を先に見たいときは、ブラウザ版(ページ)が見本になります。
+
+■ 入れ方(Unity 2021.3 以降 / おすすめは Unity 6 + URP)
+1. IrohaCircuit フォルダごと、プロジェクトの Assets に入れる。読み込みに数分かかります。
+2. 新しいシーンを開き、メニューの Iroha Circuit > Build scene を選ぶ。
+3. URP の設定(Universal Render Pipeline Asset)で、影の距離を 150〜200、カスケードを 4 にする。
+4. カメラの Post Processing を入れ、Bloom、Tonemapping(ACES か AgX)、Vignette を弱めに足す。
+   Color Space は Linear にしてください(Project Settings > Player)。
+
+■ 入っているもの
+Models/Ground.fbx       路面、路肩、擁壁、ガードレール、道ばたの斜面(コースに沿って192mごとに分割)
+Models/Landmarks.fbx    トンネル、橋、明智平の休憩所と駅、湖の町、大鳥居
+Models/Props.fbx        木と下草(詳しさ3段階)、標識、バリア、レースの道具(1種類1個)
+Data/terrain_*.bytes    山の高さ(2049x2049)、道の部分の穴、地面の塗り分け。Build scene が Unity の地形にします
+Data/plants.bytes       木と下草の場所、向き、大きさ。地形の木として並べます
+Data/course.json        1mごとの中心線、幅、壁の位置、理想の走行ラインと速度、トンネルの区間
+Textures/               *_BaseColor 色 / *_Normal でこぼこ / *_Mask (R=金属 G=陰影 B=高さ A=なめらかさ) / Sheet_* 看板・葉
+Shaders/IrohaLeaf.shader       葉のシェーダー(両面、朝日の透け、風。URP用)
+Scripts/IrohaCourse.cs         s(基準点からの距離)と d(中心線からの左右)でコースを扱う
+Scripts/IrohaLapTimer.cs       車に付けると、周回タイム、3つの区間、逆走が分かる
+Editor/IrohaCircuitBuilder.cs  マテリアルと山を作り、全部を並べる
+
+■ 決まりごと
+・1 = 1m、上が +Y。+Z が北、+X が東。原点は北緯36.737度、東経139.514度。高さは標高そのまま。
+・s=0 は最後のヘアピンの頂点。スタート線は s=15813(川ぞいの直線)です。
+
+■ 出典と注意
+・国土地理院のデータ(道路中心線、標高)を加工して作成。
+  配布や公開をするときは、この出典と「加工した」ことを、ゲームの中か説明書きに入れてください。
+・店名、広告、スポンサーはすべて架空です。地名と、カーブにいろは文字が付いていることは実際のとおりで、
+  建物、鳥居、橋、トンネルの細部は作り替えています。
