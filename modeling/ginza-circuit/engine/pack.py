@@ -245,6 +245,12 @@ def props():
     MAN['props'] = lib; MAN['obst'] = dict(put('obst.bin', np.array(COL, 'f4').reshape(-1, 6).tobytes()), n=len(COL)); log('props: %d kinds, %.1f MB, %d triangles placed, unknown: %s' % (len(lib), tot/1e6, n3, bad))
 # ------------------------------------------------------------------ pictures
 def save(im, name, q, sub=0): import io; b = io.BytesIO(); im.save(b, **(dict(format='JPEG', quality=q, subsampling=sub, optimize=True, progressive=False) if name.endswith('.jpg') else dict(format='WEBP', quality=q, method=5))); return put(name, b.getvalue(), False)
+def roomdepth(z):
+    """red = depth without the specks of the jpg, green = least and blue = greatest depth within 9 texels, room by room; leaves, rods and legs lie on what is behind them, because thin things tear"""
+    from PIL import ImageFilter; a = np.array(z.filter(ImageFilter.MedianFilter(3))); g = a.copy(); x = a.copy(); H, W = a.shape
+    for r in ROOMS:
+        u = r['uv']; x0, x1, y0, y1 = int(u[0]*W), int(np.ceil(u[2]*W)), int((1-u[3])*H), int(np.ceil((1-u[1])*H)); c = Image.fromarray(a[y0:y1, x0:x1]).filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.MinFilter(11)).filter(ImageFilter.MedianFilter(5)); a[y0:y1, x0:x1] = np.asarray(c); g[y0:y1, x0:x1] = np.asarray(c.filter(ImageFilter.MinFilter(19))); x[y0:y1, x0:x1] = np.asarray(c.filter(ImageFilter.MaxFilter(19)))
+    return Image.fromarray(np.dstack([a, g, x]))
 def textures(qa=78, qn=72, qm=60):
     tot = 0; miss = []
     for i, m in enumerate(LAY):
@@ -262,7 +268,7 @@ def textures(qa=78, qn=72, qm=60):
     MAN['roomsheets'] = []
     for i, f in enumerate(ROOMF): im = Image.open(f).convert('RGB'); e = save(im, f'tex/rooms{i}.webp', 82); e['size'] = im.size; MAN['roomsheets'].append(e); tot += e['bytes']
     f = TEX+'/rooms_z.jpg'; MAN['roomz'] = None
-    if os.path.exists(f) and ROOMF[0].endswith('rooms.jpg'): im = Image.open(f).convert('L').convert('RGB'); MAN['roomz'] = dict(save(im, 'tex/roomz.webp', 88), size=im.size); tot += MAN['roomz']['bytes']
+    if os.path.exists(f) and ROOMF[0].endswith('rooms.jpg'): im = roomdepth(Image.open(f).convert('L')); import io; b = io.BytesIO(); im.save(b, format='WEBP', lossless=True, method=6); MAN['roomz'] = dict(put('tex/roomz.webp', b.getvalue(), False), size=im.size); tot += MAN['roomz']['bytes']
     MAN['rooms'] = ROOMS; MAN['roomnote'] = ROOMNOTE; log('sheets and rooms: %.1f MB' % (tot/1e6)); J = js(TEX+'/sky.json'); f = next((x for x in glob.glob(TEX+'/sky.*') if x.endswith(('.jpg', '.png', '.webp'))), None)
     if f: MAN['sky'] = dict(save(Image.open(f).convert('RGB'), 'tex/sky.jpg', 90), **{k: v for k, v in J.items() if k not in ('file', 'bytes')}); log('sky', f, J)
     else: c = np.load(TEX+'/sky.npy') if os.path.exists(TEX+'/sky.npy') else standin.sky(); g = float(np.percentile(c, 99.95)); MAN['sky'] = dict(save(Image.fromarray((np.sqrt(np.clip(c/g, 0, 1))*255).round().astype(np.uint8)), 'tex/sky.jpg', 92), gain=g, curve='sqrt')

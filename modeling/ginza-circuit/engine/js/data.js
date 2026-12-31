@@ -3,14 +3,18 @@ import * as THREE from 'three';
 
 export class Loader {
   constructor(base) { this.base = base; this.got = 0; this.total = 1; this.on = () => {}; }
-  async bytes(entry) {      // entry = {file, bytes}; counts what arrives
+  async bytes(entry) {      // entry = {file, bytes}; small files travel together (bundle.py): in = number of the parcel, at = place in it
+    if (entry.in == null || !this.parcels) return this.whole(entry); const q = this.parcels[entry.in]; if (!q.p) { q.p = this.whole(q).then(open64); q.p.then(() => setTimeout(() => { q.p = null; }, 20000), () => { q.p = null; }); }
+    const b = await q.p; return b.slice(entry.at, entry.at + entry.bytes);
+  }
+  async whole(entry) {      // counts what arrives, tries again three times
     let r, k = 0; const had = this.got; for (;;) { try { r = await fetch(this.base + entry.file); if (!r.ok) throw new Error(entry.file + ' ' + r.status); return await this.body(r, entry); } catch (e) { this.got = had; if (++k > 3) throw e; await new Promise(q => setTimeout(q, 700 * k * k)); } }
   }
   async body(r, entry) {
     if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); this.got += entry.bytes; this.on(); return b; }
-    const rd = r.body.getReader(), parts = []; let n = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; this.got += value.length; this.on(); }
-    this.got += (entry.bytes || n) - n; const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+    const rd = r.body.getReader(), parts = [], w = entry.file.endsWith('.json') && entry.bytes ? .75 : 1; let n = 0;      // a parcel is a third longer than what is in it
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; this.got += value.length * w; this.on(); }
+    this.got += (entry.bytes || n) - n * w; const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
   }
   async gz(entry) {
     const b = await this.bytes(entry); if (b[0] !== 31 || b[1] !== 139) return b;      // some servers unpack it already
@@ -19,6 +23,10 @@ export class Loader {
   async json(entry) { return JSON.parse(new TextDecoder().decode(await this.bytes(entry))); }
   async blob(entry) { return new Blob([await this.bytes(entry)], { type: entry.file.endsWith('.jpg') ? 'image/jpeg' : 'image/webp' }); }
   async bitmap(entry, size) { return decode(await this.blob(entry), size); }
+}
+async function open64(b) {      // "base64" -> bytes
+  const t = new TextDecoder().decode(b.subarray(1, b.length - 1)); if (Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const n = t.length / 4 * 3 - (t.endsWith('==') ? 2 : t.endsWith('=') ? 1 : 0), o = new Uint8Array(n), T = new Uint8Array(128); 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.split('').forEach((c, i) => { T[c.charCodeAt(0)] = i; });
+  for (let i = 0, k = 0; k < n; i += 4) { const v = T[t.charCodeAt(i)] << 18 | T[t.charCodeAt(i + 1)] << 12 | T[t.charCodeAt(i + 2)] << 6 | T[t.charCodeAt(i + 3)]; o[k++] = v >> 16; if (k < n) o[k++] = v >> 8; if (k < n) o[k++] = v; } return o;
 }
 export async function decode(blob, size, flip = true) {
   const o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: flip ? 'flipY' : 'none' }; if (size) { o.resizeWidth = size; o.resizeHeight = size; o.resizeQuality = 'high'; }

@@ -7,6 +7,7 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 #define TAU 6.2831853
 float sat(float x){ return clamp(x, 0., 1.); }
 float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+vec3 ok(vec3 c){ return vec3(c.x > 0. ? min(c.x, 64.) : 0., c.y > 0. ? min(c.y, 64.) : 0., c.z > 0. ? min(c.z, 64.) : 0.); }      // nothing negative, endless or undefined leaves a shader
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 lin(vec3 c){ return c*(c*(c*.305306011+.682171111)+.012522878); }
 vec3 rgbm(vec4 c){ return c.rgb*c.a*16.; }
@@ -165,7 +166,7 @@ void main(){
     glz = hgt; vec3 win = tone*(.2+1.05*t*t)*mix(mix(.36, .2, home), on, smoothstep(3., .8, length(dy)*4.)); emi += win*hgt*uLampK*uLit.z*(r > .85 ? .6 : 1.); rough = mix(rough, .1, hgt); alb *= 1.-.75*hgt; hgt = 0.;
   }
 #ifdef MIRROR
-  vec3 col = alb*(Es+El)*mix(1., ao, .7)*(1.-metal*.7)+emi; if (metal > .5 || rough < .2) col += envSpec(vP, reflect(-V, Ng), max(rough, .15))*mix(vec3(.05), alb, metal); vec4 hz = haze(vP); oC = vec4(mix(col, hz.rgb, hz.a), 1.); return;
+  vec3 col = alb*(Es+El)*mix(1., ao, .7)*(1.-metal*.7)+emi; if (metal > .5 || rough < .2) col += envSpec(vP, reflect(-V, Ng), max(rough, .15))*mix(vec3(.05), alb, metal); vec4 hz = haze(vP); oC = vec4(min(ok(mix(col, hz.rgb, hz.a)), vec3(24.)), 1.); return;
 #else
   // bump
   if (metal > .5 && Ng.z > .9 && abs(dot(uMirPlane, vec4(vP, 1.))) < .12){ metal = .25; alb *= .42; rough = max(rough, .42); }      // iron covers and gratings in the road
@@ -210,7 +211,7 @@ void main(){
   float mw = up*step(.5, uMirK.z)*smoothstep(.75, .25, abs(dot(uMirPlane, vec4(vP, 1.))))*smoothstep(.9, .975, Ng.z); if (mw > .001){ vec3 Rm = reflect(-V, normalize(vec3(N.xy*mix(.6, 1., film), N.z))); rf = mix(rf, mirror(vP, Rm, rough*(1.-.16*gr), nv), mw); }
 #endif
   col += rf*F*cs+sp*occ+head(vP, N, V, dif, max(rough, .1), f0)+emi;
-  vec4 hz = haze(vP); oC = vec4(min(mix(col, hz.rgb, hz.a), vec3(80.)), 1.);
+  vec4 hz = haze(vP); oC = vec4(ok(mix(col, hz.rgb, hz.a)), 1.);
 #endif
 }`.replace('#if defined(ROAD)', 'vec2 sat2(vec2 v){ return clamp(v, 0., 1.); }\n#if defined(ROAD)');
 
@@ -218,6 +219,28 @@ export const GLASS = /* glsl */`
 uniform sampler2D uRoom0, uRoom1, uRoomZ; uniform sampler2D uRoomT; uniform vec4 uMirPlane;
 in vec3 vP; in vec3 vN; in vec2 vUV; in vec4 vT; in vec3 vE; in vec3 vS; in vec2 vZ; flat in ivec2 vL; flat in float vSeed;
 out vec4 oC;
+vec2 drops(vec2 p, float dist){      // rain on the pane, seen from close by: tilt of the water surface
+  if (dist > 3.2) return vec2(0.); vec2 o = vec2(0.); for (int k = 0; k < 2; k++){ vec2 q = p*(k == 0 ? 34. : 70.), i = floor(q), f = fract(q)-.5; float h = hash(i+vSeed*3.+float(k)*7.), g = hash(i*1.7+4.3); if (h > .16) continue; vec2 c = (vec2(g, fract(g*17.))-.5)*.5; float R = .1+.17*fract(h*91.); vec2 d = (f-c)/R; d.y *= .85; float l = dot(d, d); if (l < 1.) o = d*sqrt(l); } return o*smoothstep(3.2, 1.8, dist);
+}
+vec2 wrap(vec2 q){ return vec2(clamp(1.-abs(1.-mod(q.x, 2.)), .003, .997), clamp(q.y, .003, .997)); }      // a wide shop goes on as its mirror picture
+vec2 room(vec2 u, vec3 r, vec2 S, float dep, float cam, vec4 rc, float side, bool relief, float dist){      // where in the picture of the room the ray ends
+  vec3 o = vec3(u*S, 0.), tt = vec3(r.x > 0. ? (S.x*(1.+side)-o.x)/r.x : (-S.x*side-o.x)/min(r.x, -1e-4), r.y > 0. ? (S.y-o.y)/max(r.y, 1e-4) : -o.y/min(r.y, -1e-4), dep/r.z); float t = min(tt.x, min(tt.y, tt.z)); vec3 h = o+r*t; vec2 q0 = u, q1 = (h.xy-S*.5)*cam/(cam+h.z)/S+.5;
+#if QUALITY > 0 && defined(RELIEF) && !defined(MIRROR)
+  if (relief){      // things stand in front of the back wall. r = depth, g = least depth within 9 texels: long steps where nothing is near, then short ones
+    vec2 X = vec2(textureSize(uRoomZ, 0)), px = (rc.zw-rc.xy)*X; float L = max(length((q1-q0)*px), 1.), fs = 1.5*clamp(dist/9., 1., 3.)/L, cs = 7./L, a = 1./cam, b = 1./(cam+h.z) , s = 0., p = 0., zs = dep; bool beh = false;
+#define RZ(x) texelFetch(uRoomZ, ivec2(mix(rc.xy, rc.zw, wrap(mix(q0, q1, x)))*X), 0).rgb
+#define RP(x) (1./mix(a, b, x)-cam)
+    for (int i = 0; i < 84; i++){
+      float e = s+cs; if (e < 1.){ vec3 g = RZ(s+cs*.5)*dep; if (beh ? (RP(s) > g.b+.05 && g.b < dep*.9) : RP(e) < g.g+.02){ s = e; continue; } }
+      p = s; s += fs; fs *= 1.03; if (s >= 1.) break; zs = RZ(s).r*dep; if (RP(s)-zs-.03 <= 0.){ beh = false; continue; } bool wall = zs > dep*.95; if (beh && !wall) continue;
+      for (int n = 0; n < 5; n++){ float m = (p+s)*.5; if (RP(m) > RZ(m).r*dep+.03) s = m; else p = m; } if (wall) break;
+      zs = RZ(s).r*dep; if (RP(s)-zs < .13){ s = min(s+.7/L, 1.); break; } beh = true;      // far behind the edge of a thing: the view goes on to what stands behind it
+    }
+    s = min(s, 1.); q1 = mix(q0, q1, s);
+  }
+#endif
+  return wrap(q1);
+}
 void main(){
   vec3 N = normalize(vN), D = cameraPosition-vP; float dist = length(D); vec3 V = D/dist;
 #ifdef MIRROR
@@ -227,27 +250,28 @@ void main(){
 #ifndef PANE
   vec4 rc = texelFetch(uRoomT, ivec2(vL.x, 0), 0), rp = texelFetch(uRoomT, ivec2(vL.x, 1), 0), rq = texelFetch(uRoomT, ivec2(vL.x, 2), 0);
   // the room: walk the view ray into a box behind the pane and look up the picture that was taken from the front
-  vec3 r = vec3(dot(-V, T), dot(-V, U), max(dot(V, N), .05)); float dep = rp.z*S.y/max(rp.y, .5); vec3 o = vec3(vUV*S, 0.);
-  vec3 tt = vec3(r.x > 0. ? (S.x*(1.+rq.x)-o.x)/r.x : (-S.x*rq.x-o.x)/min(r.x, -1e-4), r.y > 0. ? (S.y-o.y)/max(r.y, 1e-4) : -o.y/min(r.y, -1e-4), dep/r.z); float t = min(tt.x, min(tt.y, tt.z)); vec3 h = o+r*t;
-  float cam = rp.w*S.y/max(rp.y, .5);
-#if QUALITY > 0 && defined(RELIEF) && !defined(MIRROR)
-  if (dist < 45. && rq.w < .5){      // things in the room stand in front of its back wall: walk the ray through the depth picture
-    float a = 0., b = t, st = t/26., bias = .15; bool hit = false; for (int i = 1; i <= 26; i++){ float x = st*(float(i)-bias); vec3 p = o+r*x; vec2 q = clamp((p.xy-S*.5)*cam/(cam+p.z)/S+.5, .003, .997); float z = textureLod(uRoomZ, mix(rc.xy, rc.zw, q), 0.).r*dep+.04; if (p.z > z && (p.z < z+.42+st*r.z || z > dep*.93)){ b = x; hit = true; break; } a = x; }
-    if (hit) for (int i = 0; i < 4; i++){ float x = (a+b)*.5; vec3 p = o+r*x; vec2 q = clamp((p.xy-S*.5)*cam/(cam+p.z)/S+.5, .003, .997); if (p.z > textureLod(uRoomZ, mix(rc.xy, rc.zw, q), 0.).r*dep+.04) b = x; else a = x; } h = o+r*b;
-  }
+  float nv0 = dot(V, N); vec3 r = vec3(vec2(dot(-V, T), dot(-V, U))*mix(1., .8, smoothstep(.64, .3, nv0)), max(nv0, .05)); float dep = rp.z*S.y/max(rp.y, .5), cam = rp.w*S.y/max(rp.y, .5); vec2 Sr = vec2(max(S.x, rp.x*S.y/max(rp.y, .5)), S.y), sc = S/Sr, ru = (vUV-.5)*sc+.5; ru.x += (fract(vSeed*7.31)-.5)*(1.-sc.x)*.7; vec2 gx = dFdx(vUV)*sc*(rc.zw-rc.xy), gy = dFdy(vUV)*sc*(rc.zw-rc.xy), dr = vec2(0.);      // a narrow pane shows a part of the room, not all of it squeezed
+#ifndef MIRROR
+  dr = drops(vUV*S, dist);
 #endif
-  vec2 q = (h.xy-S*.5)*cam/(cam+h.z)/S+.5; q = clamp(q, .003, .997); vec2 uv = mix(rc.xy, rc.zw, q); vec2 gx = dFdx(vUV)*(rc.zw-rc.xy), gy = dFdy(vUV)*(rc.zw-rc.xy);
-  vec3 c = rq.w < .5 ? textureGrad(uRoom0, uv, gx, gy).rgb : textureGrad(uRoom1, uv, gx, gy).rgb; c = lin(c)*rq.y*vT.rgb*uLampK; { float l = lum(c), k = max(l-.3, 0.), e = (min(l, .3)+k/(1.+k*mix(.3, ROOMK, smoothstep(4., 22., dist))))/max(l, 1e-4); c *= e*mix(1., pow(clamp(l*e, .05, 1.6)/.75, .3), smoothstep(26., 8., dist)); }
+  vec3 c = vec3(0.); vec2 vu = ru-dr*.05/Sr;
+#if QUALITY > 0 && defined(RELIEF) && !defined(MIRROR)
+  vec2 jx = dFdx(vUV)*sc, jy = dFdy(vUV)*sc; int K = dist < 14. && rq.w < .5 ? (QUALITY > 1 ? 4 : 2) : 1;      // several rays for a smooth edge close by
+  for (int k = 0; k < K; k++){ vec2 u = vu; if (K == 2) u += (jx*.25+jy*.25)*(k == 0 ? 1. : -1.); else if (K == 4) u += jx*(k == 0 ? -.125 : k == 1 ? .375 : k == 2 ? -.375 : .125)+jy*(k == 0 ? -.375 : k == 1 ? -.125 : k == 2 ? .125 : .375); vec2 uv = mix(rc.xy, rc.zw, room(clamp(u, 0., 1.), r, Sr, dep, cam, rc, rq.x, dist < 45. && rq.w < .5, dist)); c += rq.w < .5 ? textureGrad(uRoom0, uv, gx, gy).rgb : textureGrad(uRoom1, uv, gx, gy).rgb; } c /= float(K);
+#else
+  { vec2 uv = mix(rc.xy, rc.zw, room(vu, r, Sr, dep, cam, rc, rq.x, false, dist)); c = rq.w < .5 ? textureGrad(uRoom0, uv, gx, gy).rgb : textureGrad(uRoom1, uv, gx, gy).rgb; }
+#endif
+  { float cl = smoothstep(.55, 1., c.g)*.75; c = lin(c); c = mix(c, vec3(1.04, .985, .9)*lum(c), cl); } c *= rq.y*vT.rgb*uLampK; { float l = lum(c), k = max(l-.3, 0.), e = (min(l, .3)+k/(1.+k*mix(.3, ROOMK, smoothstep(4., 22., dist))))/max(l, 1e-4); c *= e*mix(1., pow(clamp(l*e, .05, 1.6)/.75, .3), smoothstep(26., 8., dist)); }
 #else
   vec3 c = vec3(0.);
 #endif
   float id = hash(floor(vP.xy*.37)+vSeed*17.+floor(vP.z*.31));
 #ifdef MIRROR
-  oC = vec4(mix(c+envSpec(vP, reflect(-V, N), .1)*.12, haze(vP).rgb, haze(vP).a), 1.); return;
+  oC = vec4(min(ok(mix(c+envSpec(vP, reflect(-V, N), .1)*.12, haze(vP).rgb, haze(vP).a)), vec3(24.)), 1.); return;
 #else
-  vec2 w = (texture(uNoise, vUV*S*.035+id).xy-.5)*.018+(vec2(id, fract(id*7.3))-.5)*.008; vec3 n = normalize(N+T*w.x+U*w.y); vec3 R = reflect(-V, n); float nv = sat(dot(n, V)); float F = .045+.955*pow(1.-nv, 5.); F = min(F*1.75, 1.); vec3 rf = envSpec(vP, R, .02);
+  vec2 w = (texture(uNoise, vUV*S*.035+id).xy-.5)*.018+(vec2(id, fract(id*7.3))-.5)*.008; vec2 wd = w+drops(vUV*S, dist)*.3; vec3 n = normalize(N+T*wd.x+U*wd.y); vec3 R = reflect(-V, n); float nv = sat(dot(n, V)); float F = .045+.955*pow(1.-nv, 5.); F = min(F*1.75, 1.); vec3 rf = envSpec(vP, R, .02);
   float dirt = texture(uNoise, vUV*S*.21+id).z*.6+texture(uNoise, vUV*S*vec2(1.3, .06)).x*.4; dirt = smoothstep(.45, .95, dirt)*.05+.012; vec3 veil = textureLod(uEnv, vec3(atan(N.y, N.x)/TAU, .45, float(uEnvCam)), 6.).rgb; vec2 ed = min(vUV, 1.-vUV)*S; float rim = smoothstep(.0, .035, min(ed.x, ed.y));
-  vec3 dom; vec3 col = c*(1.-F)*.88*mix(.35, 1., rim)+rf*F+veil*dirt+lamps(vP, n, V, .05, vec3(.05), dom)*.5+head(vP, N, V, vec3(.01), .08, vec3(.05)); vec4 hz = haze(vP); oC = vec4(min(mix(col, hz.rgb, hz.a), vec3(80.)), 1.);
+  vec3 dom; vec3 col = c*(1.-F)*.88*mix(.35, 1., rim)+rf*F+veil*dirt+lamps(vP, n, V, .05, vec3(.05), dom)*.5+head(vP, N, V, vec3(.01), .08, vec3(.05)); vec4 hz = haze(vP); oC = vec4(ok(mix(col, hz.rgb, hz.a)), 1.);
 #ifdef PANE
   oC.a = clamp(F+dirt+.1*(1.-rim)+.06, 0., 1.);      // what is behind shows through the rest
 #endif
@@ -268,7 +292,7 @@ void main(){
 #ifndef MIRROR
   vec3 dom; float nv = sat(dot(N, V)); col += envSpec(vP, reflect(-V, N), .16)*(.04+.7*pow(1.-nv, 5.))+lamps(vP, N, V, .2, vec3(.04), dom)*.7+head(vP, N, V, alb, .25, vec3(.05));
 #endif
-  vec4 hz = haze(vP); oC = vec4(min(mix(col, hz.rgb, hz.a), vec3(80.)), 1.);
+  vec4 hz = haze(vP); oC = vec4(ok(mix(col, hz.rgb, hz.a)), 1.);
 }`;
 
 export const LEAF = /* glsl */`
@@ -298,7 +322,7 @@ void main(){
 #ifndef MIRROR
   vec3 dom; float nv = sat(dot(N, V)); vec3 sp = lamps(vP, N, V, .38, vec3(.04), dom); col += sp*.6*open*open+alb*alb*1.6*lum(E)*pow(max(dot(-V, dom), 0.), 3.)*open+envSpec(vP, reflect(-V, N), .45)*(.03+.25*pow(1.-nv, 5.))*(.15+.85*sat(lum(E)*2.))*open+head(vP, N, V, alb*1.4, .4, vec3(.04));
 #endif
-  vec4 hz = haze(vP); oC = vec4(min(mix(col, hz.rgb, hz.a), vec3(80.)), a);
+  vec4 hz = haze(vP); oC = vec4(ok(mix(col, hz.rgb, hz.a)), a);
 }`;
 
 export const SHADOWV = /* glsl */`
@@ -316,7 +340,7 @@ export const SHADOWF = `void main(){}`;
 export const SKYV = /* glsl */`in vec2 position; uniform mat4 uInvVP; out vec3 vD; void main(){ vec4 a = uInvVP*vec4(position, 1., 1.), b = uInvVP*vec4(position, -1., 1.); vD = a.xyz/a.w-b.xyz/b.w; gl_Position = vec4(position, 1., 1.); }`;
 export const SKYF = /* glsl */`
 uniform sampler2D uSky; uniform vec3 uSkyG; in vec3 vD; out vec4 oC;
-void main(){ vec3 d = normalize(vD); vec2 u = vec2(atan(d.y, d.x)/TAU, .5+asin(clamp(d.z, -1., 1.))/PI); vec2 gx = dFdx(u); gx.x -= round(gx.x); vec2 gy = dFdy(u); gy.x -= round(gy.x); vec3 c = textureGrad(uSky, u, gx, gy).rgb; c = (uSkyG.y > .5 ? lin(c) : c*c)*uSkyG.x*uSkyK; vec3 hz = haze(cameraPosition+d*1400.).rgb; float f = exp(-max(d.z, 0.)*11.)*.75; oC = vec4(mix(c, hz, f)+hz*.05, 1.); }`;
+void main(){ vec3 d = normalize(vD); vec2 u = vec2(atan(d.y, d.x)/TAU, .5+asin(clamp(d.z, -1., 1.))/PI); vec2 gx = dFdx(u); gx.x -= round(gx.x); vec2 gy = dFdy(u); gy.x -= round(gy.x); vec3 c = textureGrad(uSky, u, gx, gy).rgb; c = (uSkyG.y > .5 ? lin(c) : c*c)*uSkyG.x*uSkyK; vec3 hz = haze(cameraPosition+d*1400.).rgb; float f = exp(-max(d.z, 0.)*11.)*.75; oC = vec4(ok(mix(c, hz, f)+hz*.05), 1.); }`;
 
 // soft glare round lamps
 export const HALOV = /* glsl */`
@@ -328,7 +352,7 @@ void main(){ vec3 d = cameraPosition-iP.xyz; float L = length(d); d /= L; float 
   if (dot(uMirPlane, vec4(iP.xyz, 1.)) < 0.) gl_Position = vec4(2., 2., 2., 1.); vC *= 1.6;
 #endif
 }`;
-export const HALOF = /* glsl */`in vec2 vQ; in vec3 vC; out vec4 oC; void main(){ float r = length(vQ); if (r > 1.) discard; float g = exp(-r*r*26.)*3.2+exp(-r*5.2)*.55; g *= 1.-smoothstep(.55, 1., r); oC = vec4(vC*g, 0.); }`;
+export const HALOF = /* glsl */`in vec2 vQ; in vec3 vC; out vec4 oC; void main(){ float r = length(vQ); if (r > 1.) discard; float g = exp(-r*r*26.)*3.2+exp(-r*5.2)*.55; g *= 1.-smoothstep(.55, 1., r); oC = vec4(ok(vC*g), 0.); }`;
 
 // damp air lit by the flood lamps: a faint cone below each of them
 export const SHAFTV = /* glsl */`
@@ -336,7 +360,7 @@ uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition, uLampK; 
 void main(){ float y = position.y*.5+.5, len = 13.; vec3 d = normalize(iD.xyz), e = cameraPosition-iP.xyz, s = normalize(cross(d, e)); float t = min(sqrt(max(1.-iD.w*iD.w, 0.))/max(iD.w, .2), .9), L = length(e); vec3 p = iP.xyz+d*y*len+s*position.x*(iP.w+.12+y*len*t); vQ = vec2(position.x, y); vW = p; float side = length(cross(d, e/L)); vC = iC.rgb*uLampK*min(iC.w/(4.*PI)/50., 3.)*.011*side*uHalo*smoothstep(1.5, 9., L)*smoothstep(170., 70., L); gl_Position = projectionMatrix*(viewMatrix*vec4(p, 1.)); }`;
 export const SHAFTF = /* glsl */`
 uniform sampler2D uNoise; uniform float uTime; in vec2 vQ; in vec3 vC; in vec3 vW; out vec4 oC;
-void main(){ float x = 1.-vQ.x*vQ.x, y = vQ.y; float n = texture(uNoise, vW.xz*.021+vW.yy*.013+vec2(uTime*.004, 0.)).x*.7+texture(uNoise, vW.xz*.07+vW.yz*.03-vec2(uTime*.007, 0.)).y*.3; oC = vec4(vC*x*x*exp(-y*2.6)*(1.-smoothstep(.7, 1., y))*smoothstep(0., .05, y)*(.45+1.1*n), 0.); }`;
+void main(){ float x = 1.-vQ.x*vQ.x, y = vQ.y; float n = texture(uNoise, vW.xz*.021+vW.yy*.013+vec2(uTime*.004, 0.)).x*.7+texture(uNoise, vW.xz*.07+vW.yz*.03-vec2(uTime*.007, 0.)).y*.3; oC = vec4(ok(vC*x*x*exp(-y*2.6)*(1.-smoothstep(.7, 1., y))*smoothstep(0., .05, y)*(.45+1.1*n)), 0.); }`;
 
 // spray, drips and splashes: small lit cards
 export const PARTV = /* glsl */`
@@ -348,7 +372,7 @@ void main(){ vQ = position; vC = iC; vK = iV.w; vec3 p = iP.xyz; vec4 q;
   vW = p; gl_Position = projectionMatrix*q; }`;
 export const PARTF = /* glsl */`
 uniform sampler2D uNoise; in vec2 vQ; in vec4 vC; in vec3 vW; flat in float vK; out vec4 oC;
-void main(){ float r = length(vQ), a; if (vK < .5){ float n = texture(uNoise, vQ*.16+vC.w*3.1+vW.xy*.02).x*.6+texture(uNoise, vQ*.43+vC.w).y*.4; a = smoothstep(1., .1, r)*smoothstep(.25, .8, n)*vC.w; } else if (vK < 1.5) a = (1.-vQ.y*vQ.y)*(1.-abs(vQ.x))*vC.w; else { a = smoothstep(.16, 0., abs(r-.8))*vC.w; } if (a < .004) discard; oC = vec4(vC.rgb*a, a); }`;
+void main(){ float r = length(vQ), a; if (vK < .5){ float n = texture(uNoise, vQ*.16+vC.w*3.1+vW.xy*.02).x*.6+texture(uNoise, vQ*.43+vC.w).y*.4; a = smoothstep(1., .1, r)*smoothstep(.25, .8, n)*vC.w; } else if (vK < 1.5) a = (1.-vQ.y*vQ.y)*(1.-abs(vQ.x))*vC.w; else { a = smoothstep(.16, 0., abs(r-.8))*vC.w; } if (a < .004) discard; oC = vec4(ok(vC.rgb*a), a > 0. ? min(a, 1.) : 0.); }`;
 
 export const CARV = /* glsl */`
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform mat3 uRot; uniform vec4 uUV; uniform vec3 uCube[12]; uniform vec3 uSkyK, uLampK;
@@ -382,5 +406,5 @@ void main(){
 #else
   vec3 col = dif*E+emi+envSpec(vP, reflect(-V, N), .2)*.06; if (mt == 2.) a = 1.;
 #endif
-  vec4 hz = haze(vP); oC = vec4(min(mix(col, hz.rgb, hz.a), vec3(80.)), a);
+  vec4 hz = haze(vP); oC = vec4(ok(mix(col, hz.rgb, hz.a)), a);
 }`;

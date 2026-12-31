@@ -3,7 +3,7 @@ Streams, one after the other, every 16-bit channel as low bytes then high bytes,
   pos x y z (u16), layer (u16), normal x y z + seed (u8, normal = signed byte/127), uv u v (u16), tint r g b + glow (u8), extra 8 x u8, index (code = next new vertex - index, u24 in three byte planes)
 World position = base + u16*step. uv = uvbase + u16*uvstep. tint = (u8/255)^2*2. glow = (u8/255)^2*64. RGBM light = rgb*m*16."""
 import numpy as np
-SIZES = (2.0, .7, .25, 0.)            # parts are sorted by size, so that far blocks can stop early
+SIZES = (2.0, .7, .25, 0.)            # parts are sorted by size (long thin ones count as smaller), so that far blocks can stop early
 def rgbm(c, rng=16.):
     """linear rgb -> 4 bytes"""
     c = np.clip(np.asarray(c, float), 0, rng)/rng; m = np.ceil(np.clip(c.max(-1, keepdims=True), 1/255, 1)*255)/255; return np.concatenate([np.round(np.clip(c/m, 0, 1)*255), m*255], -1).astype(np.uint8)
@@ -34,7 +34,7 @@ def encode(pos, nrm, uv, tint, glow, layer, extra, seed, tri, sort=True, fine=1/
     t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
     if not len(t): return None, None
     if sort:
-        Q = U[:, :6].copy().view(np.uint16).reshape(-1, 3); a, b, L = partsize(Q, t); size = np.linalg.norm((b-a)*step, axis=1)[L]; cls = np.searchsorted(-np.array(SIZES), -size, 'left'); cls = np.minimum(cls, len(SIZES)-1); o = np.lexsort((L, cls)); t = t[o]; cum = [int((cls <= k).sum())*3 for k in range(len(SIZES))]
+        Q = U[:, :6].copy().view(np.uint16).reshape(-1, 3); a, b, L = partsize(Q, t); x = np.sort((b-a)*step, axis=1); size = np.minimum(np.linalg.norm(x, axis=1), 1.4*np.sqrt(x[:, 2]*x[:, 1]))[L]; cls = np.searchsorted(-np.array(SIZES), -size, 'left'); cls = np.minimum(cls, len(SIZES)-1); o = np.lexsort((L, cls)); t = t[o]; cum = [int((cls <= k).sum())*3 for k in range(len(SIZES))]
     else: cum = [len(t)*3]*len(SIZES)
     f = t.ravel(); _, first, back = np.unique(f, return_index=True, return_inverse=True); order = np.argsort(first); rank = np.empty(len(order), int); rank[order] = np.arange(len(order)); idx = rank[back.reshape(-1)]; keep = f[np.sort(first)]; U = U[keep]
     nxt = np.concatenate([[0], np.maximum.accumulate(idx)[:-1]+1]); code = (nxt-idx).astype(np.uint32)

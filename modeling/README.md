@@ -175,7 +175,13 @@ modeling/ginza-circuit/build.sh all
 
 - `core.py` にコースの座標(s=スタートからの距離、d=中心線からの左右)と、部品を渡す形(`Mesh`)がある。
 - 環境変数 `GINZA_WORK` で作業フォルダを切り替えると、同じ道具が別のコースに使える。いろはは `paths.py` がそれをする。
+- ブラウザ版を手元で開くには、`work/ginza-circuit/web/`(いろはは `work/iroha-circuit/web/`)で
+  `python3 -m http.server 8000` を動かし、`http://localhost:8000/` を開く。three.js だけは CDN から読むので、ネットワークが要る。
+- `engine/bundle.py` は、公開用に数百の小さなファイルを約30個のまとまりに詰め直す(読み込む順番は `engine/test.cjs` に `ORDER=` を付けて測る)。
+- Unity 用の一式には、車3台、歩く人、3つのカメラ、音、画面効果を入れるメニューがある。車の動き(`unity/package/Scripts/GinzaDrive.cs`)は
+  ブラウザ版(`engine/js/car.js`)と同じ式で、銀座の自動走行は3台ともブラウザ版と 0.01 秒以内の差だった。
 - `unity/check.py` は FBX を ufbx で読み直して軸・大きさ・面の向きを見る。`unity/check_cs.sh` は C# のコンパイルだけを確かめる。
+  `unity/check_shader.py` は、URP の関数の代用品を相手に、シェーダーの文法と型を確かめる。
   Unity 本体での表示は未確認。
 
 ## 座標
