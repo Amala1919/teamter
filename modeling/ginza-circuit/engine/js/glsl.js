@@ -371,7 +371,7 @@ void main(){
   else if (mt == 3.){ emi = vec3(1., .95, .86)*uCarL.x*(8.+50.*pow(sat(dot(N, V)), 6.)); alb = vec3(.5); coat = .6; rough = .15; }
   else if (mt == 4.){ emi = vec3(1., .028, .016)*(uCarL.y*3.2+uCarL.z*24.); alb = vec3(.16, .004, .006); coat = 1.; }
   else if (mt == 2.){ a = max(vM.w, .3); coat = 1.; rough = .1; alb *= .4; }
-  float gy = max(vP.z-uGround, 0.), sh = mix(.3, 1., smoothstep(0., .5, gy+max(N.z, 0.)*.6)); vec3 lp = uCarBase+vO*uCarScale; if ((mt == 0. || mt == 5.) && abs(lp.y) < .78 && lp.x > -1.15 && lp.x < 1.05 && lp.z > .16 && lp.z < 1.16) sh *= .2+.2*smoothstep(.5, 1.1, lp.z)*sat(N.z);      // inside the cabin
+  float gy = max(vP.z-uGround, 0.), sh = mix(.3, 1., smoothstep(0., .5, gy+max(N.z, 0.)*.6)); vec3 lp = uCarBase+vO*uCarScale; if ((mt == 0. || mt == 5.) && abs(lp.y) < .78 && lp.x > -1.15 && lp.x < 1.05 && lp.z > .16 && lp.z < 1.16) sh *= .28+.25*smoothstep(.5, 1.1, lp.z)*sat(N.z);      // inside the cabin
   vec3 E = vE*sh; vec3 f0 = mix(vec3(.04), alb, metal), dif = alb*(1.-metal);
 #ifndef MIRROR
   float grime = texture(uNoise, vO.xz*.00005+vO.yy*.00003).x; if (mt < 2.) dif *= 1.-.28*smoothstep(.45, 0., gy)*(.5+grime); float dm = 0.; vec3 Nc = N;

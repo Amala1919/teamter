@@ -13,7 +13,7 @@ def strip(kind,S,cols,mat,tint=(1,1,1),glow=0.,uvd=None,flip=False):
         T=np.concatenate(T); T=T[:,::-1] if flip else T; f=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); N=np.zeros_like(V); [np.add.at(N,T[:,j],f) for j in range(3)]; N/=np.maximum(np.linalg.norm(N,axis=1),1e-9)[:,None]; mesh(kind,g*PC).add('solid',V,T,U,mat,nrm=N,tint=tint,glow=glow)
 def runs(m,gap=0):
     a=np.nonzero(np.diff(np.r_[0,m.astype(int),0]))[0].reshape(-1,2); return [(int(p),int(q)) for p,q in a]
-S=np.arange(0,C.N+1,2.); hL,hR=C.at('hwL',S),C.at('hwR',S); f=np.linspace(-1,1,9); crown=lambda x:.05*(1-np.abs(x)**1.6)
+S=np.r_[np.arange(0,C.N,2.),float(C.N)]; hL,hR=C.at('hwL',S),C.at('hwR',S); f=np.linspace(-1,1,9); crown=lambda x:.05*(1-np.abs(x)**1.6)
 strip('road',S,[(np.where(x<0,hR,hL)*x,crown(x)) for x in f],'asphalt',tint=(1.08,1.08,1.1))
 # worn wheel tracks are left to the renderer; paint: edge lines, broken centre line, red grip bands before and in the hairpins
 for sd,h in ((1,hL),(-1,hR)): a,b=sd*(h-.42),sd*(h-.27); lo,hi=(a,b) if sd>0 else (b,a); u=lambda d,h=h:crown(d/h)+.008; strip('road',S,[(lo,u(lo)),(hi,u(hi))],'line_white',tint=(.92,.92,.9))
@@ -45,7 +45,7 @@ for key,sd,h in (('L',1,hL),('R',-1,hR)):
     for a,b in runs(need):
         if b-a<8: continue
         q=np.arange(S[a],S[b-1]+.1,2.); hq=C.at('hwL' if sd>0 else 'hwR',q)+.95; prof=[(0.,.42),(.045,.46),(.045,.50),(-.0,.55),(-.0,.57),(.045,.62),(.045,.66),(0.,.70)]      # the W of the beam, bulging toward the road
-        fade=np.clip(np.minimum(np.arange(len(q)),np.arange(len(q))[::-1])/2.,.35,1); L=[(sd*(hq-o),u*fade) for o,u in prof]; strip('rail',q,L[::-1] if sd>0 else L,'guardrail',tint=(.95,.95,.93)); Lb=[(sd*(hq-o+.012),u*fade) for o,u in prof]; strip('rail',q,Lb if sd>0 else Lb[::-1],'guardrail',tint=(.6,.6,.58))
+        fade=np.clip(np.minimum(np.arange(len(q)),np.arange(len(q))[::-1])/2.,.35,1); L=[(sd*(hq-o),u*fade) for o,u in prof]; strip('rail',q,L if sd>0 else L[::-1],'guardrail',tint=(.95,.95,.93)); Lb=[(sd*(hq-o+.012),u*fade) for o,u in prof]; strip('rail',q,Lb[::-1] if sd>0 else Lb,'guardrail',tint=(.6,.6,.58))
         for s in q[1:-1:2]:
             hh=C.at('hwL' if sd>0 else 'hwR',s)+1.05; c=P(s,sd*hh,0); r=.057; A=np.linspace(0,2*np.pi,9); ring=np.c_[np.cos(A),np.sin(A),0*A]; V=np.r_[c+ring*r-[0,0,.3],c+ring*r+[0,0,.78]]; i=np.arange(8); T=np.r_[np.c_[i,i+1,i+10],np.c_[i,i+10,i+9]]; m=mesh('rail',s); m.add('solid',V,T,np.c_[np.tile(A*r,2),np.repeat([0,1.08],9)],'guardrail',nrm=np.r_[ring,ring],tint=(.9,.9,.88)); V=np.r_[c+ring[:8]*r+[0,0,.78]]; m.add('solid',V,[(0,j,j+1) for j in range(1,7)],V[:,:2],'guardrail',nrm=(0,0,1.),tint=(.8,.8,.78))
 np.savez(OUT+'/sides.npz',railL=bank['L'],railR=bank['R'],hair=np.array(hair)); T={}

@@ -23,11 +23,11 @@ export class Layers {      // A = colour + height (window mask on distant houses
   draw(t, i, f) { const gl = this.gl; for (let l = 0; l < this.lv; l++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, l, i); const s = this.size >> l; gl.viewport(0, 0, s, s); f(l); gl.drawArrays(gl.TRIANGLES, 0, 3); } }
   set(i, a, n, m, far) {
     const gl = this.gl, p = this.pr, tx = []; this.r.resetState(); gl.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    for (const [im, f] of [[a, gl.SRGB8_ALPHA8], [n, gl.RGBA8], [m, gl.RGBA8]]) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, f, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); tx.push(t); }
+    for (const [im, f] of [[a, gl.SRGB8_ALPHA8], [n, gl.RGBA8], [m, gl.RGBA8]]) { if (!im) { tx.push(null); continue; } const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, f, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); tx.push(t); }
     gl.useProgram(p.p); gl.uniform1i(p.u('s0'), 0); gl.uniform1i(p.u('s1'), 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tx[2]); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); this.state();
-    const lm = Math.log2(m.width / this.size); gl.bindTexture(gl.TEXTURE_2D, tx[0]); gl.uniform1i(p.u('mode'), far ? 2 : 0); this.draw(this.a, i, l => { gl.uniform1f(p.u('l0'), Math.max(0, Math.log2(a.width / this.size) + l)); gl.uniform1f(p.u('l1'), Math.max(0, lm + l)); });
+    const lm = Math.log2(m.width / this.size); if (a) { gl.bindTexture(gl.TEXTURE_2D, tx[0]); gl.uniform1i(p.u('mode'), far ? 2 : 0); this.draw(this.a, i, l => { gl.uniform1f(p.u('l0'), Math.max(0, Math.log2(a.width / this.size) + l)); gl.uniform1f(p.u('l1'), Math.max(0, lm + l)); }); }
     gl.bindTexture(gl.TEXTURE_2D, tx[1]); gl.uniform1i(p.u('mode'), 1); this.draw(this.b, i, l => { gl.uniform1f(p.u('l0'), Math.max(0, Math.log2(n.width / this.size) + l)); gl.uniform1f(p.u('l1'), Math.max(0, lm + l)); });
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.depthMask(true); tx.forEach(t => gl.deleteTexture(t)); this.r.resetState(); [a, n, m].forEach(x => x.close && x.close());
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.depthMask(true); tx.forEach(t => t && gl.deleteTexture(t)); this.r.resetState(); [a, n, m].forEach(x => x && x.close && x.close());
   }
 }
 

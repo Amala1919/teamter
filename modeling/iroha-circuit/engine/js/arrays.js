@@ -13,7 +13,7 @@ function wrap(r, tex) { const t = new THREE.DataArrayTexture(), p = r.properties
 
 export class Layers {      // A = colour + height (window mask on distant houses), N = normal xy + roughness + occlusion
   constructor(r, n, size) {
-    const gl = this.gl = r.getContext(); this.r = r; this.n = n; this.size = size; const lv = Math.log2(size) + 1; this.lv = lv; const an = gl.getExtension('EXT_texture_filter_anisotropic');
+    const gl = this.gl = r.getContext(); this.r = r; this.n = n; this.size = size; const lv = Math.floor(Math.log2(size)) + 1; this.lv = lv; const an = gl.getExtension('EXT_texture_filter_anisotropic');
     const mk = f => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, lv, f, size, size, n); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT); if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, size > 512 ? 8 : 4); return t; };
     this.a = mk(gl.SRGB8_ALPHA8); this.b = mk(gl.RGBA8); this.A = wrap(r, this.a); this.N = wrap(r, this.b); this.fb = gl.createFramebuffer(); this.pr = program(gl, `uniform sampler2D s0, s1; uniform float l0, l1; uniform int mode; uniform vec4 flat_; in vec2 u; out vec4 o;
       void main(){ vec4 a = textureLod(s0, u, l0), m = textureLod(s1, u, l1); if (mode == 0) o = vec4(a.rgb, m.g); else if (mode == 2) o = vec4(a.rgb, m.b); else if (mode == 3) o = flat_; else { vec2 n = a.xy; o = vec4(n, a.z, m.r); } }`); r.resetState();

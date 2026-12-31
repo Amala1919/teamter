@@ -15,7 +15,7 @@ public class GinzaCircuitBuilder : AssetPostprocessor
     [Serializable] class Props { public Prop[] items; }
     [Serializable] class Lamp { public string kind; public float x, y, z, dx, dy, dz, r, g, b, power, angle; }
     [Serializable] class Lamps { public Lamp[] items; }
-    [Serializable] class Range { public float gain_sky, gain_lamp; }
+    [Serializable] class Range { public float gain_sky, gain_lamp, field_x, field_z, field_w, field_h; }
 
     static string root;
     static string Root { get { if (string.IsNullOrEmpty(root) || !AssetDatabase.IsValidFolder(root)) { string g = AssetDatabase.FindAssets("GinzaCircuitBuilder t:MonoScript").First(); root = Path.GetDirectoryName(Path.GetDirectoryName(AssetDatabase.GUIDToAssetPath(g))).Replace('\\', '/'); } return root; } }
@@ -30,9 +30,9 @@ public class GinzaCircuitBuilder : AssetPostprocessor
     {
         if (!Ours(assetPath)) return; var i = (TextureImporter)assetImporter; string f = Path.GetFileNameWithoutExtension(assetPath);
         if (f.EndsWith("_Normal")) i.textureType = TextureImporterType.NormalMap;
-        if (f.EndsWith("_Mask") || f.StartsWith("lm_")) i.sRGBTexture = false;
-        if (f.StartsWith("lm_")) { i.wrapMode = TextureWrapMode.Clamp; i.mipmapEnabled = false; i.textureCompression = TextureImporterCompression.CompressedHQ; }
-        i.maxTextureSize = 4096; i.anisoLevel = 8; i.streamingMipmaps = !f.StartsWith("lm_");
+        bool light = f.StartsWith("lm_") || f.StartsWith("field_"); if (f.EndsWith("_Mask") || light) i.sRGBTexture = false;
+        if (light) { i.wrapMode = TextureWrapMode.Clamp; i.mipmapEnabled = false; i.textureCompression = TextureImporterCompression.CompressedHQ; }
+        i.maxTextureSize = 4096; i.anisoLevel = 8; i.streamingMipmaps = !light; if (f.StartsWith("field_")) i.npotScale = TextureImporterNPOTScale.None;
     }
 
     static Texture2D Tex(string n) { if (string.IsNullOrEmpty(n)) return null; foreach (string e in new[] { ".jpg", ".png" }) { var t = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Textures/" + n + e); if (t) return t; } Debug.LogWarning("Ginza Circuit: picture missing: " + n); return null; }
@@ -111,7 +111,7 @@ public class GinzaCircuitBuilder : AssetPostprocessor
                 }
             }
             EditorUtility.DisplayProgressBar("Ginza Circuit", "Light", .85f); var course = top.AddComponent<GinzaCourse>(); course.data = AssetDatabase.LoadAssetAtPath<TextAsset>(Root + "/Data/course.json");
-            if (own) { var g = top.AddComponent<GinzaLight>(); var r = Read<Range>("light.json"); g.sky = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Light/lm_sky.jpg"); g.lamp = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Light/lm_lamp.jpg"); g.skyRange = r.gain_sky; g.lampRange = r.gain_lamp; g.Apply(); }
+            if (own) { var g = top.AddComponent<GinzaLight>(); var r = Read<Range>("light.json"); g.sky = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Light/lm_sky.jpg"); g.lamp = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Light/lm_lamp.jpg"); g.fieldSky = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Light/field_sky.png"); g.fieldLamp = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Light/field_lamp.png"); g.fieldArea = new Vector4(r.field_x, r.field_z, r.field_w, r.field_h); g.skyRange = r.gain_sky; g.lampRange = r.gain_lamp; g.Apply(); }
             var lamps = new GameObject(own ? "Lamps (off: their light is already in the pictures)" : "Lamps").transform; lamps.SetParent(t, false);
             foreach (var l in Read<Lamps>("lights.json").items)
             {

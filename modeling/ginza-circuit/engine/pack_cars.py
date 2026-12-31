@@ -7,7 +7,7 @@ from core import WORK
 from PIL import Image
 import codec
 W = os.path.join(WORK, '..'); OUTD = WORK+'/web/data/cars'; os.makedirs(OUTD, exist_ok=True); Image.MAX_IMAGE_PIXELS = None
-CARS = [dict(id='crz', path='crz-gt300/CRZ_GT300', file='CRZ_GT300', pre='CRZ', label='CR-Z GT300 No.55', cls='GT300、ハイブリッド', base=2.555, mass=1200, power=310, rev=9000, rf=.355, rr=.355), dict(id='rd350r', path='vemac-rd350r/VEMAC_RD350R', file='VEMAC_RD350R', pre='RD350R', label='VEMAC RD350R No.62', cls='GT300、ミッドシップ', base=2.728, mass=1150, power=300, rev=8500, rf=.34, rr=.355), dict(id='ts010', path='ts010/TOYOTA_TS010', file='TOYOTA_TS010', pre='TS010', label='Toyota TS010 No.36', cls='グループC、1993年', base=2.75, mass=780, power=640, rev=11500, rf=.305, rr=.345)]
+CARS = [dict(id='crz', path='crz-gt300/CRZ_GT300', file='CRZ_GT300', pre='CRZ', label='CR-Z GT300 No.55', cls='GT300、ハイブリッド', base=2.555, mass=1200, power=310, rev=9000, rf=.355, rr=.355), dict(id='rd350r', path='vemac-rd350r/VEMAC_RD350R', file='VEMAC_RD350R', pre='RD350R', label='RD350R No.62', cls='GT300、ミッドシップ', base=2.728, mass=1150, power=300, rev=8500, rf=.34, rr=.355), dict(id='ts010', path='ts010/TOYOTA_TS010', file='TOYOTA_TS010', pre='TS010', label='TS010 No.36', cls='グループC、1993年', base=2.75, mass=780, power=640, rev=11500, rf=.305, rr=.345)]
 MATS = ['Trim', 'Paint', 'Glass', 'HeadLight', 'TailLight', 'Carbon', 'Grille']
 lin = lambda c: np.where(c <= .04045, c/12.92, ((c+.055)/1.055)**2.4)
 def arrays(o):

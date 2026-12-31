@@ -6,7 +6,8 @@ import numpy as np
 SIZES = (2.0, .7, .25, 0.)            # parts are sorted by size, so that far blocks can stop early
 def rgbm(c, rng=16.):
     """linear rgb -> 4 bytes"""
-    c = np.clip(np.asarray(c, float), 0, rng)/rng; m = np.ceil(np.clip(c.max(-1, keepdims=True), 1/255, 1)*255)/255; return np.concatenate([np.round(np.clip(c/m, 0, 1)*255), m*255], -1).astype(np.uint8)
+    c = np.maximum(np.asarray(c, float), 0); q = np.maximum(c.max(-1, keepdims=True), 1e-9); c = c*((1-np.exp(-q/rng))*rng/q)/rng;      # bright lamps keep their hue
+    m = np.ceil(np.clip(c.max(-1, keepdims=True), 1/255, 1)*255)/255; return np.concatenate([np.round(np.clip(c/m, 0, 1)*255), m*255], -1).astype(np.uint8)
 def tint8(t): return np.round(np.sqrt(np.clip(t, 0, 2)/2)*255).astype(np.uint8)
 def glow8(g): return np.round(np.sqrt(np.clip(g, 0, 64)/64)*255).astype(np.uint8)
 def snap(lo, hi, fine=1/512, finez=1/1024):

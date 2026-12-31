@@ -18,7 +18,7 @@ class Bridge:
         f = np.linspace(-1, 1, 9); c = lambda x: .05*(1-np.abs(x)**1.6)
         for x in (s.a, s.b):
             i = 0 if x == s.a else -1; L, R_ = s.h[1][i], s.h[-1][i]; P = lambda o: [(np.where(y < 0, R_, L)*y, c(y)+o) for y in f]
-            for u, v, mat, o, k in ((x-.2, x-.03, 'galvanized', .007, dict(tint=(.55, .55, .55))), (x+.03, x+.2, 'galvanized', .007, dict(tint=(.55, .55, .55))), (x-.03, x+.03, 'rubber', .004, dict(tint=(.4, .4, .4)))): ribbon(s.q, [u, v], P(o), mat, **k)
+            for u, v, mat, o, k in ((x-.2, x-.03, 'steel_rust', .007, dict(tint=(.6, .6, .6))), (x+.03, x+.2, 'steel_rust', .007, dict(tint=(.6, .6, .6))), (x-.03, x+.03, 'rubber', .004, dict(tint=(.4, .4, .4)))): ribbon(s.q, [u, v], P(o), mat, **k)
             for e in (1, -1): d = e*(s.H[e]+1.5); ribbon(s.q, [x-.1, x+.1], [(d-.9, .165), (d+.9, .167)], 'metal_dark')
     def rail(s, kind='pipe'):
         q = s.q

@@ -4,7 +4,9 @@ import * as THREE from 'three';
 export class Loader {
   constructor(base) { this.base = base; this.got = 0; this.total = 1; this.on = () => {}; }
   async bytes(entry) {      // entry = {file, bytes}; counts what arrives
-    const r = await fetch(this.base + entry.file); if (!r.ok) throw new Error(entry.file + ' ' + r.status);
+    let r, k = 0; const had = this.got; for (;;) { try { r = await fetch(this.base + entry.file); if (!r.ok) throw new Error(entry.file + ' ' + r.status); return await this.body(r, entry); } catch (e) { this.got = had; if (++k > 3) throw e; await new Promise(q => setTimeout(q, 700 * k * k)); } }
+  }
+  async body(r, entry) {
     if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); this.got += entry.bytes; this.on(); return b; }
     const rd = r.body.getReader(), parts = []; let n = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; this.got += value.length; this.on(); }

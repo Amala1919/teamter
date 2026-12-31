@@ -1,7 +1,7 @@
-"""reads the Unity files back and lays them over the course: check.py [name ...]"""
+"""reads the Unity files back and lays them over the course: check.py [name ...]   (another course: GINZA_WORK=... PKG=IrohaCircuit)"""
 import sys,os,glob; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core import *; import ufbx
-C=Course(); D=OUT+'/../unity/GinzaCircuit/Models/'; L=sys.argv[1:] or [os.path.basename(f)[:-4] for f in sorted(glob.glob(D+'*.fbx'))]
+C=Course(); D=OUT+'/../unity/'+os.environ.get('PKG','GinzaCircuit')+'/Models/'; L=sys.argv[1:] or [os.path.basename(f)[:-4] for f in sorted(glob.glob(D+'*.fbx'))]
 def world(n): m=n.geometry_to_world; return np.array([[getattr(c,k) for c in (m.c0,m.c1,m.c2,m.c3)] for k in 'xyz'])
 for n in L:
     s=ufbx.load_file(D+n+'.fbx'); N=[x for x in s.nodes if x.mesh]; lo=np.full(3,1e9); hi=-lo; T=0; flip=0; far=0

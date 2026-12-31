@@ -36,6 +36,10 @@ def write_leaning():
             for B in m.b.values(): B['pos'] = [np.asarray(p)+np.c_[0*p[:, 0], 0*p[:, 0], p[:, 0]*a+p[:, 1]*c].astype('f4') for p in B['pos']]; n = [np.asarray(v)-np.outer(v[:, 2], (a, c, 0)) for v in B['nrm']]; B['nrm'] = [(v/np.maximum(np.linalg.norm(v, axis=1), 1e-9)[:, None]).astype('f4') for v in n]
             m.save(f'{LIB}/.{k}{l}.npz'); os.replace(f'{LIB}/.{k}{l}.npz', f'{LIB}/{k}{l}.npz')
         q = json.load(open(f'{LIB}/{b}.json')); X = [abs(v) for v in (q['lo'][0], q['hi'][0])]; Y = [abs(v) for v in (q['lo'][1], q['hi'][1])]; e = abs(a)*max(X)+abs(c)*max(Y); q['lo'][2] -= e; q['hi'][2] += e; json.dump(q, open(f'{LIB}/{k}.json', 'w'))
+_H = []
+def built():
+    if not _H: _H.append(houses())
+    return _H[0]
 def houses():
     """points every .3 m on all that the structures worker built, up to 2.6 m above the ground"""
     from scipy.spatial import cKDTree
@@ -51,7 +55,7 @@ def houses():
     P = np.concatenate(O); _, i = np.unique(np.round(P/.3).astype(int), axis=0, return_index=True); P = P[i]; near = cKDTree(C.c).query(P[:, :2]); g = ground(P[:, :2]); up = P[:, 2]-np.where(near[0] < 8, np.maximum(C.z[near[1]]-.4, np.minimum(g, C.z[near[1]])), g); P = P[(up > -.3) & (up < 2.6)]; LOG['structure points'] = len(P); return cKDTree(P)
 def keep_off(gap=.6):
     """the houses win: whatever stands in a structure or nearer than gap is taken away"""
-    H = houses()
+    H = built()
     if H is None: return
     q = np.load(OUT+'/forest.npz')['pos'].astype(float); b = H.query(q+[0, 0, 1.2], distance_upper_bound=1.4)[0] < 1.4      # trees that stand in or against something built: a small square each
     CLEAR.extend([[round(float(x+a*.4), 2), round(float(y+c*.4), 2)] for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for x, y, _ in q[b]); LOG['trees in structures'] = int(b.sum())
@@ -157,7 +161,7 @@ def along():
             if not open_(s): continue
             hi = 8800 < s < 10400 or 6500 < s < 7390
             if hi: s % 80 < 40 and put('snowarrow', xyz(s, sd*(hw(s, sd)+1.18)), inward(s, sd), .3)
-            elif sd == (1 if int(s//400) % 2 else -1) or rail(s, sd): put('snowpole', xyz(s, sd*(hw(s, sd)+(1.2 if wall(s, sd) <= .3 else 1.0))), rs.uniform(0, 6), .15)
+            elif sd == (1 if int(s//400) % 2 else -1) or rail(s, sd): put('snowpole', xyz(s, sd*(hw(s, sd)+(1.2 if wall(s, sd) <= .3 else 1.0))), rs.uniform(0, 6), .5)
     # gratings in the gutter, on the lower side of the cross fall and before bends
     for sd in (1, -1):
         for s in np.arange(11 if sd > 0 else 27, N, 34.):
@@ -180,7 +184,7 @@ def corner(s, sd, items, clear=None):
     if clear: rect(s+clear[0], s+clear[1], sd*(hw(s, sd)+clear[2]), sd*(hw(s, sd)+clear[3]))
 def places():
     # the shrine in the inner ground of the second bend
-    b = B[3]; s = b['apex']; corner(s, 1, [('hokora', 0, 7.2, 0, 1.2), ('torii', 0, 3.3, 0, 1.1), ('jizo_six', -5.2, 5.2, .35, 1.7), ('jizo_a', 3.6, 3.6, -.3, .5), ('bench_wood', 7.5, 4.4, -.4, 1.), ('notice_monkey', -12, 1.7, -.9, .5)], (-8, 9, 1.9, 9.6))
+    b = B[3]; s = b['apex']; corner(s, 1, [('hokora', 0, 7.2, 0, 1.2), ('torii', 0, 3.3, 0, 1.1), ('jizo_six', -5.2, 5.2, .35, 1.7), ('jizo_a', 3.6, 3.6, -.3, .5), ('bench_wood', 7.5, 4.4, -.4, 1.), ('notice_monkey', -27, 1.6, -1.2, .5)], (-8, 9, 1.9, 9.6))
     for s, sd in ((3636, -1), (11640, -1), (13090, 1), (14830, -1), (5277, -1)): s = near(s, 1, 60, lambda q: open_(q) and wall(q, sd) <= .3 and not taken(xyz(q, sd*(hw(q, sd)+2.2)), .6)); s is not None and corner(s, sd, [('jizo_a', 0, 2.2, .2, .5)], (-1.3, 1.3, 1.7, 3.2))
     # look-out half way
     corner(5277, -1, [('logfence', -4.5, 4.4, 0, 0), ('logfence', -1.5, 4.4, 0, 0), ('logfence', 1.5, 4.4, 0, 0), ('logfence', 4.5, 4.4, 0, 0), ('binocular', 1., 3.4, 0, .4), ('bench_wood', -3.6, 3.0, np.pi, 1.), ('r_view_board', 6.5, 2.4, .5, .8)], (-7, 8, 1.9, 5.6))
@@ -193,6 +197,12 @@ def places():
             w = dict(bench_iron=1.9, bench_wood=2.1, km_map=3.3, bin_pair=1.3, phone_booth=1.2).get(k, 1.15); x += w/2
             if open_(s+x): p = xyz(s+x, sd*(hw(s+x, sd)+(1.62 if not k.startswith('nobori') else 1.35))); put(k, p, inward(s+x, sd)+(rs.normal(0, .12) if k.startswith('nobori') else 0), w*.42)
             x += w/2
+def station():
+    """what the builder of the station wants there; his clearings are taken over into ours"""
+    d = WORK+'/structures/'
+    if os.path.exists(d+'spots.json'):
+        for k, x, y, z, a in json.load(open(d+'spots.json')): put(k, np.array([x, y, z]), a)
+    if os.path.exists(d+'clear.json'): CLEAR.extend(json.load(open(d+'clear.json')))
 # ---- 4 race
 S0 = N-28      # the start line: on the river straight, before the last hairpin (s = 0 is its apex)
 def startarea():
@@ -218,7 +228,7 @@ def startarea():
     for i, (k, s) in enumerate((('van_grey', N-80), ('van_service', N-73.5), ('van_grey', N-67), ('van_service', N-60.5))): D = hw(s, 1)+3.5; p = xyz(s, D); h_ = [zat(s-a, D+e)-(roadz(s-a)-roadz(s)) for a in (.6, 4) for e in (-.9, .9)]; p[2] = max(h_)-.02; LOG['lorry gap'].append(round(max(h_)-min(h_), 2)); put(lean(k, s-2, yaw(s-2), .01), p, yaw(s-2), 1.2, 1., i % 3, True)
     rect(N-88, N-56, hw(N-60, 1)+1.8, hw(N-60, 1)+6.5)
     # outside of the hairpin: screen, crane, flags; sales stalls on the way to the bridge
-    p = xyz(6, hw(6, 1)+6.); put('screen_a', p, look(p, C.pos(float(N-62), 0., 0.)), 3.6, force=True); p = xyz(N-17, hw(N-17, 1)+4.); put('tv_crane', p, yaw(N-17)-.35, 1.2, force=True); rect(N-20, N+13, hw(0, 1)+1.7, hw(0, 1)+11.)
+    p = xyz(6, hw(6, 1)+6.); put('screen_a', p, look(p, C.pos(float(N-62), 0., 0.)), 3.6, force=True); p = xyz(15, hw(15, 1)+4.6); put('tv_crane', p, yaw(15)+np.pi+.25, 1.2, force=True); rect(N-20, N+13, hw(0, 1)+1.7, hw(0, 1)+11.)
     for i, s in enumerate(np.arange(N-24, N+12, 5.2)): put(('flag_iroha', 'feather_hinode', 'flag_iroha', 'feather_kizami', 'flag_iroha', 'feather_suzuran')[i % 6], xyz(s, hw(s, 1)+1.75), inward(s, 1), .4, force=True)
     for i, s in enumerate((N-112, N-104, N-96, 16.5, 90)): sd = -1 if i < 3 else 1; put('flag_iroha', xyz(s, sd*(hw(s, sd)+1.7)), inward(s, sd), .4, force=True)
     for s, sd in ((N-128, -1), (N-129.4, -1), (N-87.4, -1), (N-86, -1), (15, 1), (16.3, 1), (91.5, 1), (92.8, 1), (N-57, 1), (N-55.6, 1)): put('cone', xyz(s, sd*(hw(s, sd)+1.1)), rs.uniform(0, 6), .15)
@@ -233,7 +243,7 @@ def marshals():
                 for sd in (1, -1):
                     if any(wall(q, sd) > .3 for q in (s-2, s, s+2)): continue
                     D = sd*(hw(s, sd)+2.25); p = xyz(s, D); g = [zat(s+a, sd*(hw(s, sd)+o))-roadz(s) for a in (-1, 1) for o in (1.6, 3.1)]; pp = C.pos(float(s) % N, sd*(hw(s, sd)+3.2), 0.)[:2]; dd = np.hypot(*(C.c-pp).T); far = np.abs((np.arange(N)-s+N/2) % N-N/2) > 25
-                    if max(g) > .15 or min(g) < -4. or taken(p, 1.5) or (dd[far] < 7).any(): continue
+                    if max(g) > .15 or min(g) < -4. or taken(p, 1.5) or (dd[far] < 7).any() or built() is not None and built().query(p+[0, 0, .8])[0] < 2.6: continue
                     c = ds*.02+(-min(g))*.3-(1.2 if float(C.curv[int(s) % N])*sd < -.02 else 0)
                     if best is None or c < best[0]: best = (c, s, sd, min(g), max(g))
         if best is None: LOG['no marshal'] = LOG.get('no marshal', [])+[s0]; continue
@@ -280,6 +290,6 @@ def stands():
         LOG['tv %d' % i] = done
     for i, s in enumerate((9270, 9890)): p = xyz(s, -(hw(s, -1)+4.6)); all(open_(s+a) for a in (-4, 4)) and abs(zat(s, -(hw(s, -1)+6))-roadz(s)) < .8 and put('screen_b', p, back(s, -1, .5), 3.6)
 if __name__ == '__main__':
-    startarea(); places(); stands(); bends(); marshals(); along(); keep_off(); write_leaning(); json.dump(dict(start=int(S0), grid=[int(S0-8-8*k) for k in range(16)]), open(PROPS+'/course_things.json', 'w'))
+    startarea(); places(); stands(); bends(); marshals(); along(); keep_off(); station(); write_leaning(); json.dump(dict(start=int(S0), grid=[int(S0-8-8*k) for k in range(16)]), open(PROPS+'/course_things.json', 'w'))
     tot = sum(len(v) for v in PL.values()); lib = {n: json.load(open(f'{LIB}/{n}.json')) for n in PL}; json.dump(PL, open(PROPS+'/placed.json', 'w')); json.dump(TINTS, open(PROPS+'/tints.json', 'w')); json.dump(CLEAR, open(PROPS+'/clear.json', 'w'))
     print(tot, 'places', len(PL), 'kinds', sum(len(v)*lib[k]['tris'] for k, v in PL.items()), 'triangles near', len(CLEAR), 'clearings'); print(LOG); FEW = print({k: len(v) for k, v in sorted(PL.items()) if not k.startswith(('kana_', 'grid_', 'km_'))})

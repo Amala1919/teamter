@@ -49,7 +49,7 @@ def whole(g, q, v, H, angles, tint, bend=1.):
     F = q['far']; c = np.array([0, 0, H*.60])
     for k, a in enumerate(angles):
         nm = F[(v+(k if len(angles) > 2 else 0)) % len(F)]; u = item('tree_far', nm)['uv']; hw, tp = half(nm); h = (H+.25)/tp; w = q['W']*H/hw*(1.04 if not q.get('con') else .98); w = np.clip(w, .60*h, 1.15*h); mir = (v >= len(F)) != (k % 2 == 1)
-        x = np.array([np.cos(a), np.sin(a), 0]); f = np.cross(x, (0, 0, 1)); rows = ((0, 1.), (.42, 1.), (.76, .62), (1., .07)) if q.get('con') else ((0, 1.), (1., 1.)); P = np.array([(-1)**(i+1)*x*w/2*r+(0, 0, h*y-.25) for y, r in rows for i in (0, 1)]); N = unitv(np.maximum((P-c)/h*2.2*(1, 1, .7), (-9, -9, -.2))+f*.35*bend+(0, 0, .4)); a0, a1 = (u[2], u[0]) if mir else (u[0], u[2])      # conifers: cut to a point at the top
+        x = np.array([np.cos(a), np.sin(a), 0]); f = np.cross(x, (0, 0, 1)); rows = ((0, 1.), (.42, 1.), (.76, .62), (1., .07)) if q.get('con') else ((0, 1.), (1., 1.)); P = np.array([(-1)**(i+1)*x*w/2*r+(0, 0, h*y-.25) for y, r in rows for i in (0, 1)]); N = unitv(np.maximum((P-c)/h*2.2*(1, 1, .7), (-9, -9, -.2))+(0, 0, .42)); a0, a1 = (u[2], u[0]) if mir else (u[0], u[2])      # conifers: cut to a point at the top
         g.add('leaf', P, [t for i in range(0, 2*len(rows)-2, 2) for t in ((i, i+1, i+3), (i, i+3, i+2))], [((a0+a1)/2+(a1-a0)/2*r*(2*i-1), u[1]+(u[3]-u[1])*y) for y, r in rows for i in (0, 1)], 'tree_far', nrm=N, tint=(tint*q.get('lum', 1.),)*3)
 def far(g, q, v, H, n2):
     """@2: two crossed pictures of a whole tree and a level leaf card for the view from above"""
@@ -85,7 +85,7 @@ def broad(name, v):
     for lv, P, R in B: tr = tint if name != 'birch' else np.repeat([tint if (lv == 0 and i % 2 == 0) or lv == 1 else (.55, .52, .48) if lv == 0 and i == 1 else (1.2, 1.15, 1.08) if lv == 0 else (.35, .3, .27) for i in range(len(P))], ns[lv]+1, 0); G0.tube(P, R, mat, ns[lv], caps=False, tint=tr)
     C.mesh(G0, ctr, ext); G0.caps((0, 0, 0), (0, 0, 3.), r0)
     G1 = G(); G1.tube(T[[0, 1, 3, 5, 8]], B[0][2][[0, 1, 3, 5, 8]], mat, 4, caps=False, tint=tint)
-    whole(G1, q, v, H, (.2, .2+np.pi/4, .2+np.pi/2, .2+np.pi*.75), 1.3); O = [c[0]+c[1]*c[3]*.5 for c in C.L]; rim = [i for i in range(len(O)) if np.linalg.norm((O[i]-ctr)/ext) > .72]; I = pick([O[i] for i in rim], 42); C.mesh(G1, ctr, ext, only=[rim[i] for i in I], grow=1.22)
+    whole(G1, q, v, H, (.2, .2+np.pi/4, .2+np.pi/2, .2+np.pi*.75), 1.3); O = [c[0]+c[1]*c[3]*.5 for c in C.L]; rim = [i for i in range(len(O)) if .55 < np.linalg.norm((O[i]-ctr)/ext) < .93]; I = pick([O[i] for i in rim], 42); C.mesh(G1, ctr, ext, only=[rim[i] for i in I], grow=1.15)
     G2 = G(); far(G2, q, v, H, True); return G0, G1, G2
 def conifer(name, v):
     q = SPEC[name]; rs = np.random.default_rng(sum(map(ord, name))*7+v*31); H = q['H'][v]; h0 = q['h0']*H*rs.uniform(.85, 1.15); W = q['W']*H; mat, tint = q['bark']; r0 = q['r']*H; T = path(rs, (0, 0, -.6), (rs.normal(0, .015), rs.normal(0, .015), 1), H+.6-.3, 7, .008, .05); R = r0*np.maximum(1-np.linspace(0, 1, 8), .03)**.9; R[0] *= 1.6; C = Cards(); g2 = 0.; n = q['whorls']; cd = name == 'cedar'; prof = lambda t: (1-t)**(.80 if not cd else .72)*(.62+.38*min(t/.10, 1))

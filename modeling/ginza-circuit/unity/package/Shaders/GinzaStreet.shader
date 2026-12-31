@@ -1,5 +1,5 @@
 // Dusk after rain, with the light that was computed beforehand (sky and lamps kept apart). For URP.
-// Vertex colour alpha 1: the light is in the vertex colour (square root, range 12). Alpha 0: it is in the two light pictures, second uv set.
+// Vertex colour alpha 1: the light is in the vertex colour (square root, range 12). Alpha 0: it is in the two light pictures, second uv set. Alpha .5: placed things, light from the map seen from above.
 Shader "GinzaCircuit/Street (URP)"
 {
     Properties
@@ -44,7 +44,8 @@ Shader "GinzaCircuit/Street (URP)"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            TEXTURE2D(_GinzaSky); SAMPLER(sampler_GinzaSky); TEXTURE2D(_GinzaLamp); SAMPLER(sampler_GinzaLamp);
+            TEXTURE2D(_GinzaSky); SAMPLER(sampler_GinzaSky); TEXTURE2D(_GinzaLamp); SAMPLER(sampler_GinzaLamp); TEXTURE2D(_GinzaFieldSky); SAMPLER(sampler_GinzaFieldSky); TEXTURE2D(_GinzaFieldLamp); SAMPLER(sampler_GinzaFieldLamp);
+            float4 _GinzaField;     // corner of the light map for placed things (x, z), 1 / width, 1 / depth
             float4 _GinzaLight;     // x strength of the sky light, y of the lamp light, z range of the sky picture, w of the lamp picture
             float _GinzaWet;        // 0 dry .. 1 just rained
             struct A { float4 p : POSITION; float3 n : NORMAL; float4 t : TANGENT; float2 uv : TEXCOORD0; float2 lm : TEXCOORD1; float4 c : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -70,7 +71,11 @@ Shader "GinzaCircuit/Street (URP)"
                 col *= lerp(1, .42, _Porous * wet); half smooth = lerp(m.a, max(m.a, .78), wet * _GroundLike); smooth = lerp(smooth, .96, pud); nt = normalize(lerp(nt, half3(0, 0, 1), saturate(pud + wet * .25 * _GroundLike)));
                 float3 n = normalize(i.n) * (front ? 1 : -1); float3 b = i.t.w * cross(n, i.t.xyz); n = normalize(mul(nt, float3x3(i.t.xyz, b, n)));
                 half3 sky = SAMPLE_TEXTURE2D(_GinzaSky, sampler_GinzaSky, i.lm).rgb, lamp = SAMPLE_TEXTURE2D(_GinzaLamp, sampler_GinzaLamp, i.lm).rgb;
-                half3 baked = i.c.a > .5 ? i.c.rgb * i.c.rgb * 12 * lerp(_GinzaLight.x, _GinzaLight.y, .6) : sky * sky * _GinzaLight.z * _GinzaLight.x + lamp * lamp * _GinzaLight.w * _GinzaLight.y;
+                if (i.c.a > .25 && i.c.a < .75)     // placed things: light from the map, more sky from above
+                {
+                    float2 q = (i.ws.xz - _GinzaField.xy) * _GinzaField.zw; sky = SAMPLE_TEXTURE2D(_GinzaFieldSky, sampler_GinzaFieldSky, q).rgb * sqrt(1 + 1.8 * saturate(n.y)); lamp = SAMPLE_TEXTURE2D(_GinzaFieldLamp, sampler_GinzaFieldLamp, q).rgb;
+                }
+                half3 baked = i.c.a >= .75 ? i.c.rgb * i.c.rgb * 12 * lerp(_GinzaLight.x, _GinzaLight.y, .6) : sky * sky * _GinzaLight.z * _GinzaLight.x + lamp * lamp * _GinzaLight.w * _GinzaLight.y;
                 InputData d = (InputData)0; d.positionWS = i.ws; d.normalWS = n; d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.ws); d.shadowCoord = TransformWorldToShadowCoord(i.ws); d.fogCoord = i.fog; d.bakedGI = baked; d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs); d.shadowMask = 1;
                 SurfaceData s = (SurfaceData)0; s.albedo = col; s.metallic = m.r; s.smoothness = smooth; s.occlusion = m.g; s.emission = a.rgb * _BaseColor.rgb * _Glow + SAMPLE_TEXTURE2D(_GlowMap, sampler_GlowMap, i.uv).rgb * _GinzaLight.y * 2; s.alpha = 1; s.normalTS = nt;
                 half4 c = UniversalFragmentPBR(d, s); c.rgb = MixFog(c.rgb, i.fog); return c;

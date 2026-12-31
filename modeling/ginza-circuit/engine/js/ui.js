@@ -19,6 +19,7 @@ export class UI {
   }
   controls(input) {}
   progress(a, b, s) { const k = Math.min(1, a / b); $('fill').style.width = (k * 100).toFixed(1) + '%'; $('note').textContent = `${s}(${(a / 1e6).toFixed(1)} / ${(b / 1e6).toFixed(1)} MB)`; }
+  lost() { document.body.classList.add('lost'); const s = $('start'); s.hidden = false; s.classList.remove('off'); $('hud').hidden = true; for (const k of ['photo', 'settings', 'help', 'go']) $(k).hidden = true; $('load').hidden = false; $('load').querySelector('.bar').hidden = true; $('note').textContent = '描画の装置が止まりました。もう一度読み込むと、軽い画質で始まります。'; $('again').hidden = false; }
   ready() { show($('load'), false); show($('go'), true); }
   leave(m) { this.act('mode', m); $('start').classList.add('off'); setTimeout(() => show($('start'), false), 850); show($('hud'), true); $('view').focus({ preventScroll: true }); }
   cars(l) { $('cars').insertAdjacentHTML('beforeend', ''); for (const c of l) { const a = document.createElement('label'), i = document.createElement('input'); i.type = 'radio'; i.name = 'car'; i.value = c.id; a.append(i, `${c.label}(${c.cls})`); $('cars').append(a); i.addEventListener('change', () => this.act('car', c.id)); } }

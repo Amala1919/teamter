@@ -17,7 +17,7 @@ def inside(p, q):
     x, y = q[:, :1], q[:, 1:2]; a, b = p, np.roll(p, -1, 0); d = b[:, 1]-a[:, 1]; d = np.where(np.abs(d) < 1e-12, 1e-12, d); return (((a[:, 1] > y) != (b[:, 1] > y)) & (x < (b[:, 0]-a[:, 0])*(y-a[:, 1])/d+a[:, 0])).sum(1) % 2 == 1
 def cleared(xy, pad=0.):
     """True where trees and plants are taken away for props (props/clear.json: list of corner lists)"""
-    if not _CL and os.path.exists(PROPS+'/clear.json'): _CL.extend(json.load(open(PROPS+'/clear.json')))
+    if not _CL: _CL.extend(c for d in ('props', 'structures') if os.path.exists(f := f'{WORK}/{d}/clear.json') for c in json.load(open(f)))
     xy = np.asarray(xy, float); m = np.zeros(len(xy), bool)
     for p in _CL:
         p = np.array(p); c = p.mean(0); m |= inside(c+(p-c)*(1+pad), xy)

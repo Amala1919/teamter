@@ -40,8 +40,10 @@ def obj(mesh,name,lm=None,parent=None):
         U0.append(uv); MI.append(loc[a['tri'][:,0]])
         L1=np.zeros((n,2)); K=np.zeros((n,4))
         if lm is not None:
-            if b+'.uv2' in lm: L1=lm[b+'.uv2']
-            elif b+'.vl' in lm: K=np.c_[np.sqrt(np.clip((lm[b+'.vl'][:,:3]+lm[b+'.vl'][:,3:])/12.,0,1)),np.ones(n)]
+            if lm=='field': K[:,3]=.5      # placed things: the shader takes their light from the two small pictures seen from above
+            else:
+                if b+'.uv2' in lm: L1=lm[b+'.uv2']
+                if b+'.vl' in lm: v=lm[b+'.vl']; own=lm[b+'.has']; K=np.where(own[:,None],np.c_[np.sqrt(np.clip((v[:,:3]+v[:,3:6])/12.,0,1)),np.ones(n)],0.)
         U1.append(L1); CO.append(K)
     if not V: return None
     V,T,U0,U1,CO,NR,MI=[np.concatenate(x) for x in (V,T,U0,U1,CO,NR,MI)]
@@ -60,6 +62,7 @@ def merge(files,keyf):
         m=Mesh.load(f); L=light_of(keyf(f)); 
         for b,a in m.arrays().items():
             for s,w in (('.uv2',2),('.vl',6)): lm.setdefault(b+s,[]).append(L[b+s] if L is not None and b+s in L.files and len(L[b+s])==len(a['pos']) else miss(f,b+s,L) or np.zeros((len(a['pos']),w),'f4'))
+            lm.setdefault(b+'.has',[]).append(np.full(len(a['pos']),L is not None and b+'.vl' in L.files and b+'.uv2' not in L.files))
         M.join(m)
     lm={k:np.concatenate(v) for k,v in lm.items()}; return M,lm
 def write(name):
@@ -86,11 +89,11 @@ def run(what):
             M,lm=merge(L,key); obj(M,k,lm)
         write({'ground':'Ground','fronts':'Fronts','landmark':'Landmarks','back':'Background'}[what])
     elif what=='props':
-        files=sorted(glob.glob(W+'/props/lib/*.npz')); ms={os.path.basename(f)[:-4]:Mesh.load(f) for f in files}; used=placed_names()
+        files=sorted(glob.glob(W+'/props/lib/*.npz')); ms={os.path.basename(f)[:-4]:Mesh.load(f) for f in files}; used=placed_names(); fl='field' if os.path.exists(W+'/light/props.npz') else None
         for k,m in ms.items():
             if '@' in k or (used and k not in used): continue
-            if k+'@1' in ms: e=root(k); [obj(ms[q],k+'_LOD%d'%i,parent=e) for i,q in enumerate((k,k+'@1',k+'@2')) if q in ms]
-            else: obj(m,k)
+            if k+'@1' in ms: e=root(k); [obj(ms[q],k+'_LOD%d'%i,fl,e) for i,q in enumerate((k,k+'@1',k+'@2')) if q in ms]
+            else: obj(m,k,fl)
         write('Props')
     elif what=='solid': collision(); write('Collision')
     json.dump(sorted({m.name for m in bpy.data.materials}),open(W+'/unity/parts/%s.used.json'%what,'w'))
@@ -104,6 +107,13 @@ def collision():
     V=[];F=[]
     for f in fronts(): o=len(V); a,b=f['p0'],f['p1']; V+=[(*a,f['z0']-1),(*b,f['z0']-1),(*b,f['z0']+12),(*a,f['z0']+12)]; F.append((o,o+1,o+2,o+3))
     mk('Col_Fronts',V,F)
+def field(out,step=2.):
+    """light at the placed things, spread over the map: two small pictures seen from above (square root of light / range), sides only"""
+    from PIL import Image; from scipy.spatial import cKDTree
+    L=np.load(W+'/light/props.npz'); Q=json.load(open(W+'/props/placed.json')); K=[k for k in L.files if k in Q and len(Q[k])==len(L[k])]; P=np.concatenate([np.array(Q[k],float)[:,:2] for k in K]); v=np.concatenate([L[k][:,:4].mean(1) for k in K]); lo=np.floor(P.min(0)-24); n=np.ceil((P.max(0)+24-lo)/step).astype(int)
+    X,Y=np.meshgrid(lo[0]+(np.arange(n[0])+.5)*step,lo[1]+(np.arange(n[1])+.5)*step); d,i=cKDTree(P).query(np.c_[X.ravel(),Y.ravel()],k=8); w=1/(d+1.)**2; a=(v[i]*(w/w.sum(1)[:,None])[:,:,None]).sum(1).reshape(n[1],n[0],6)[::-1]
+    for k,j,g in (('sky',0,2.),('lamp',3,12.)): Image.fromarray((np.sqrt(np.clip(a[:,:,j:j+3]/g,0,1))*255+.5).astype(np.uint8)).save(out+'/field_%s.png'%k)
+    print('light for placed things from',len(P),'places',a.shape); return dict(field_x=float(lo[0]),field_z=float(lo[1]),field_w=float(n[0]*step),field_h=float(n[1]*step))
 def tables():
     """lists for the builder script, and the pictures in the form Unity wants"""
     from PIL import Image; import shutil; from concurrent.futures import ThreadPoolExecutor
@@ -153,7 +163,7 @@ def tables():
     wr('props.json',dict(items=P)); wr('lights.json',dict(items=LI)); q=np.load(OUT+'/raceline.npz'); r=lambda v:[f3(x) for x in v]
     wr('course.json',dict(x=r(C.c[:,0]),y=r(C.z),z=r(C.c[:,1]),leftX=r(C.n[:,0]),leftZ=r(C.n[:,1]),half=r(C.hwL),barrierLeft=r(C.barL),barrierRight=r(C.barR),lineD=r(q['d']),lineSpeed=r(q['v'])))
     lj=W+'/light/light.json'
-    if os.path.exists(lj): g=json.load(open(lj)); wr('light.json',dict(gain_sky=g['gain_sky'],gain_lamp=g['gain_lamp'])); [shutil.copy(W+'/light/lm_%s.jpg'%k,U+'/Light/') for k in ('sky','lamp')]
+    if os.path.exists(lj): g=json.load(open(lj)); wr('light.json',dict(gain_sky=g['gain_sky'],gain_lamp=g['gain_lamp'],**field(U+'/Light'))); [shutil.copy(W+'/light/lm_%s.jpg'%k,U+'/Light/') for k in ('sky','lamp')]
     [shutil.copytree(PKG+'/'+d,U+'/'+d,dirs_exist_ok=True) for d in os.listdir(PKG) if os.path.isdir(PKG+'/'+d)]; [shutil.copy(PKG+'/'+x,U) for x in os.listdir(PKG) if x.endswith('.txt')]
     print('materials',len(items),'surfaces',len(need),'props',sum(len(p['at'])//5 for p in P),'lamps',len(LI),'folder MB',round(sum(os.path.getsize(os.path.join(a,f)) for a,_,F in os.walk(U) for f in F)/1e6))
 GROUND={'asphalt','asphalt_new','paving_granite','paving_tile','paving_sett','kerb_granite','tactile','grate','concrete','line_white','line_yellow','kerb_paint'}

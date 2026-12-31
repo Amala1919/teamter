@@ -1,6 +1,6 @@
 """Kit for the structures of the mountain course. Most pieces are built straight in course coordinates (s along, d to the left, u above the centre line) and laid on the road with lay().
 Local frames for fronts: x to the right, y away from the viewer, z up (as in the Ginza landmark kit, which is used here)."""
-import os, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H_, '..')); import paths
+import os, sys, glob; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H_, '..')); import paths
 os.environ.setdefault('LMDIR', os.path.join(paths.H, '..', 'work', 'iroha-circuit', 'structures')); sys.path.insert(0, os.path.join(paths.H, '..', 'ginza-circuit', 'landmark'))
 from lib import *
 C = course; R = np.random.default_rng(48)
@@ -43,4 +43,13 @@ def ribs(m, rows, mat, **k):
     P = np.array(rows, float); a, n = P.shape[:2]; V = P.reshape(-1, 3); I = np.array([(b*n+i, b*n+i+1, (b+1)*n+i+1, (b+1)*n+i) for b in range(a-1) for i in range(n-1)]); T = np.r_[I[:, [0, 1, 2]], I[:, [0, 2, 3]]]; f = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]])
     if f[:, 2].sum() < 0: T = T[:, ::-1]; f = -f
     N = np.zeros_like(V); [np.add.at(N, T[:, j], f) for j in range(3)]; N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]; m.add('solid', V, T, V[:, :2], mat, nrm=N, **k)
+def wall_h(s, side):
+    from core import _G; w = _G['wallL' if side > 0 else 'wallR']; return float(np.interp(s, np.arange(C.N+1), np.r_[w, w[:1]]))
+def wall_kind(s, side):
+    """stone of the retaining wall that ground/road.py built nearest to s"""
+    best = (9e9, 'concrete_board'); P = np.asarray(C.pos(float(s), side*(hw(s, side)+1.6), 1.)).ravel()
+    for k in {int(s+x)//120 for x in (-60, 0, 60)}:
+        for f in glob.glob(WORK+'/ground/wall_%03d.npz' % k):
+            m = Mesh.load(f); B = m.arrays()['solid']; d = np.linalg.norm(B['pos']-P, axis=1); i = d.argmin(); best = min(best, (float(d[i]), m.names[int(B['mat'][i, 0])]))
+    return best[1]
 SOD = (1, .56, .2)

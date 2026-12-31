@@ -144,6 +144,13 @@ def tent_deck(g, lod):
 TAKE = {**{k: v for k, v in pit.LIBF.items() if k.startswith(('garage_', 'pitstand_', 'marshal_', 'light_', 'tool_chest')) or k in ('tyre_rack', 'tyre_stack', 'jack', 'trolley', 'generator', 'cable_ramp', 'tv_tower', 'tv_crane', 'water_barrier', 'podium')},
         **{k: v for k, v in big.LIBF.items() if k.startswith(('truck_', 'van_')) or k in ('screen_a', 'screen_b', 'flightcases', 'light_tower', 'barrow_rack')}, **{k: v for k, v in extra.LIBF.items() if k.startswith(('feather_', 'cables_')) or k in ('sandbags', 'bag_pile', 'pallet_panels', 'stall', 'sweep_kit')}, 'eblock': circuit.LIBF['eblock']}
 TAKE.pop('podium', None)
+def our_screen(nm):
+    def f(g, lod):
+        g.face = lambda p, u, v, sh, k, **q: type(g).face(g, p, u, v, *(('iroha_led', nm) if sh == 'ads' else (sh, k)), **q)
+        try: big.led_screen('led_city')(g, lod)
+        finally: del g.face
+    return f
+TAKE['screen_a'] = our_screen('led_iroha'); TAKE['screen_b'] = our_screen('led_map')
 for k, v in TAKE.items(): LIBF.setdefault(k, v)
 LIBF.pop('garage_board', None)
 if __name__ == '__main__': build(LIBF, sys.argv[1:])

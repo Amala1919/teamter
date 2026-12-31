@@ -252,7 +252,7 @@ def textures(qa=78, qn=72, qm=60):
         if os.path.exists(f+'_a.jpg') and os.path.exists(f+'_n.jpg'): a, n = Image.open(f+'_a.jpg').convert('RGB'), Image.open(f+'_n.jpg').convert('RGB'); h = Image.open(f+'_m.jpg').convert('RGB') if os.path.exists(f+'_m.jpg') else standin.layer(m['name'])[2]
         else: a, n, h = standin.layer(m['name']); miss.append(m['name'])
         c = np.asarray(a.resize((64, 64), Image.BOX), float)/255; m['mean'] = [round(float(x), 4) for x in (c**2.2).mean((0, 1))]
-        m['a'] = save(a, f'tex/{m["name"]}_a.webp', qa); m['n'] = save(n, f'tex/{m["name"]}_n.jpg', qn); m['m'] = save(h.resize((512, 512), Image.LANCZOS) if h.size[0] > 512 else h, f'tex/{m["name"]}_m.jpg', qm, 2); tot += m['a']['bytes']+m['n']['bytes']+m['m']['bytes']
+        m['a'] = save(a, f'tex/{m["name"]}_a.webp', qa); m['n'] = save(n, f'tex/{m["name"]}_n.jpg', qn); m['n5'] = save(n.resize((512, 512), Image.LANCZOS), f'tex/{m["name"]}_n5.jpg', 76); tot += m['n5']['bytes']; m['m'] = save(h.resize((512, 512), Image.LANCZOS) if h.size[0] > 512 else h, f'tex/{m["name"]}_m.jpg', qm, 2); tot += m['a']['bytes']+m['n']['bytes']+m['m']['bytes']
     MAN['layers'] = LAY; log('materials: %.1f MB, stand-ins: %s' % (tot/1e6, miss)); MAN['sheets'] = []; tot = 0
     for k, s in (SH or {'shop': None}).items():
         if s is None: im = Image.fromarray(np.full((256, 256, 3), 230, np.uint8)); s = dict(kind='sign', items={})

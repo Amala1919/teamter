@@ -1,21 +1,21 @@
 // Viewpoints for the photo mode: s = metres along the course, d = metres to the left, z = height above the ground there (road: above the road), yaw = turn from the driving direction (left positive) or az = compass direction, pitch in degrees, f = focal length, sh = shift of the lens, c = where the car stands
 export const SPOTS = [
-  { n: 'スタートライン', s: 15800, d: 1.9, z: 1.1, yaw: 0, pitch: 2, f: 28, sh: .1, road: 1, c: [15807, -1.7] },
-  { n: '川沿いの直線', s: 15560, d: -2.6, z: 1.3, yaw: 4, pitch: 1, f: 35, road: 1, c: [15574, .6] },
-  { n: '橋を渡る', s: 15150, d: -2.4, z: 1.4, yaw: 2, pitch: 1, f: 32, road: 1, c: [15166, 0] },
-  { n: '上りの登り口', s: 900, d: 2.2, z: 1.3, yaw: 0, pitch: 3, f: 35, road: 1, c: [914, -1] },
-  { n: 'ヘアピンを見下ろす', s: 3000, d: 10, z: 26, yaw: 150, pitch: -24, f: 28, c: [2960, 0] },
-  { n: '紅葉ごしの朝日', s: 3600, d: 1, z: 1.5, az: 112, pitch: 12, f: 28, road: 1, c: [3610, -1] },
-  { n: '木もれ日の道', s: 4300, d: 1.4, z: 1.4, yaw: 0, pitch: 2, f: 40, road: 1, c: [4318, -.8] },
-  { n: '谷をのぞむ', s: 5600, d: -9, z: 4, yaw: -90, pitch: -8, f: 24, c: [5610, 0] },
-  { n: '明智平', s: 7290, d: 8, z: 2, yaw: 20, pitch: 0, f: 26, c: [7300, 0] },
-  { n: 'トンネルの口', s: 7470, d: -1.8, z: 1.4, yaw: 2, pitch: 2, f: 32, road: 1, c: [7484, 0] },
-  { n: 'トンネルの中', s: 7900, d: 1.8, z: 1.2, yaw: 0, pitch: 1, f: 28, road: 1, c: [7910, -.8] },
-  { n: '湖の町の鳥居', s: 8900, d: 2, z: 1.6, yaw: 0, pitch: 4, f: 28, road: 1, c: [8916, 0] },
-  { n: '下りの連続ヘアピン', s: 11500, d: 12, z: 30, yaw: 170, pitch: -22, f: 26, c: [11450, 0] },
-  { n: '路面すれすれ', s: 12400, d: -1.6, z: .28, yaw: 6, pitch: 3, f: 28, road: 1, c: [12411, .3] },
-  { n: '石垣とガードレール', s: 13300, d: 2.4, z: 1.3, yaw: -8, pitch: 1, f: 35, road: 1, c: [13316, 0] },
-  { n: '山の全体', s: 9300, d: -400, z: 240, az: 250, pitch: -16, f: 24, c: [9300, 0] }
+  { n: 'スタートライン', s: 15786, d: 2.2, z: 1.2, yaw: -3, pitch: 2, f: 30, road: 1, c: [15803, -1.7] },
+  { n: '川沿いの直線', s: 15425, d: -2.6, z: 1.2, yaw: 3, pitch: 2, f: 35, road: 1, c: [15438, .4] },
+  { n: '登り口の「い」', s: 700, d: 2, z: 1.4, yaw: -14, pitch: 3, f: 28, road: 1, c: [716, -1] },
+  { n: '朝日のあたる森', s: 3330, d: -1.8, z: 1.3, yaw: 3, pitch: 5, f: 32, road: 1, c: [3344, .6] },
+  { n: 'もみじごしの朝日', s: 3930, d: 1.4, z: 1.5, az: 112, pitch: 9, f: 24, road: 1, c: [3940, -1] },
+  { n: 'ヘアピンを見下ろす', s: 4513, d: -26, z: 40, yaw: 90, pitch: -48, f: 24, c: [4513, 0] },
+  { n: '谷をのぞむ', s: 6250, d: -8, z: 26, az: 100, pitch: -9, f: 24, c: [6250, 0] },
+  { n: '明智平', s: 7120, d: 1.2, z: 2, yaw: 8, pitch: 2, f: 24, road: 1, c: [7136, -1] },
+  { n: 'トンネルの口', s: 7470, d: -1.8, z: 1.3, yaw: 2, pitch: 4, f: 30, road: 1, c: [7483, .4] },
+  { n: 'トンネルの中', s: 7900, d: 1.8, z: 1.1, yaw: -2, pitch: 2, f: 28, road: 1, c: [7909, -.8] },
+  { n: '湖の町', s: 9290, d: 1.4, z: 1.6, yaw: 2, pitch: 3, f: 28, road: 1, c: [9306, -1] },
+  { n: '湖と大きな山', s: 9180, d: 0, z: 34, az: 300, pitch: -7, f: 24, c: [9200, 0] },
+  { n: '下りの連続ヘアピン', s: 13280, d: 0, z: 95, az: 65, pitch: -52, f: 24, c: [13290, 0] },
+  { n: '石垣の「あ」', s: 13418, d: 1.6, z: 1.3, yaw: 6, pitch: 3, f: 26, road: 1, c: [13430, -.8] },
+  { n: '路面すれすれ', s: 13905, d: -1.4, z: .28, yaw: 4, pitch: 4, f: 28, road: 1, c: [13916, .6] },
+  { n: '山の全体', s: 13900, d: 0, z: 330, az: 285, pitch: -25, f: 20, c: [13000, 0] }
 ];
 // names along the course; the lettered bends come from the course itself
 const PLACES = [[0, '川沿いの直線', '第二いろは坂へ'], [700, '上り', '一方通行の山道'], [6700, '明智平の手前', '短いトンネル'], [7100, '明智平', '展望台とロープウェイ駅'], [7390, '明智平トンネル', '湖へ'], [8440, '湖の町', '大きな鳥居'], [9300, '下り', '湖から谷へ'], [14850, '谷の橋', '川を渡る'], [15300, '川沿いの直線', 'スタートラインへ']];

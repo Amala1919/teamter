@@ -10,9 +10,9 @@ k=(H_-1)//2*2+1,(W_-1)//2*2+1; c=gaussian_filter(Z,.7)[::2,::2]; b=np.zeros_like
 t=np.clip((D-110)/50,0,1); Zq=Z*(1-t)+b*t; J['error_far']=round(float(np.abs(Zq-Z).max()),2); grid('terrain',Zq,x0,y0,st); q=np.clip(np.round(D/2),0,255).astype('u1'); J['near']=dict(put('near.bin',q[::4,::4].tobytes()),w=q[::4,::4].shape[1],h=q[::4,::4].shape[0],step=st*4,unit=2.)
 d=np.load(OUT+'/../data/dem.npz'); fx,fy,A=d['fx'],d['fy'],d['far']; m=(np.abs(fx)<15000); n=(np.abs(fy)<15000); grid('far',A[np.ix_(n,m)].astype(float),fx[m][0],fy[n][0],fx[1]-fx[0])
 def free(p):
-    """plants outside the places that must stay clear (props/clear.json: list of corner lists)"""
-    m=np.ones(len(p),bool); f=OUT+'/../props/clear.json'
-    for c in (json.load(open(f)) if os.path.exists(f) else []):
+    """plants outside the places that must stay clear (props/clear.json, structures/clear.json: list of corner lists)"""
+    m=np.ones(len(p),bool)
+    for c in [c for d in ('props','structures') if os.path.exists(f:=OUT+'/../%s/clear.json'%d) for c in json.load(open(f))]:
         if len(c)<3: continue
         c=np.asarray(c,float)[:,:2]; i=np.nonzero(m&(p[:,0]>=c[:,0].min())&(p[:,0]<=c[:,0].max())&(p[:,1]>=c[:,1].min())&(p[:,1]<=c[:,1].max()))[0]
         if len(i):

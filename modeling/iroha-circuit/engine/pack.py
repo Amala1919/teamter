@@ -15,7 +15,7 @@ def mark(name, b): a, e = os.path.splitext(name); return f'{a}-{hashlib.md5(b).h
 def put(name, raw, z=True): b = gzip.compress(raw, 9, mtime=0) if z else raw; name = mark(name, b); f = D+'/'+name; os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(b); return dict(file=name, bytes=len(b), raw=len(raw))
 def tidy(): t = set(re.findall(r'"file": "([^"]+)"', json.dumps(MAN)))|{'manifest.json', 'cars/cars.json', 'land/land.json'}; [os.remove(f) for f in glob.glob(D+'/**/*.*', recursive=True) if os.path.relpath(f, D) not in t]
 # ---- names: surface layers that the page needs, picture sheets
-TERRAIN = ['leaf_litter', 'rock', 'grass_dry', 'gravel', 'moss_rock', 'forest_far', 'canopy', 'asphalt', 'asphalt_old', 'bark', 'stone_light', 'plastic', 'concrete']
+TERRAIN = ['glass_dark', 'leaf_litter', 'rock', 'grass_dry', 'gravel', 'moss_rock', 'forest_far', 'canopy', 'asphalt', 'asphalt_old', 'bark', 'stone_light', 'plastic', 'concrete']
 def meshfiles():
     F = [('ground', f) for k in ('road', 'edge', 'wall', 'rail', 'bank') for f in sorted(glob.glob(WORK+'/ground/%s_*.npz' % k))]; F += [('structure', f) for f in sorted(glob.glob(ST+'/*.npz'))]; return F
 def used():
@@ -46,7 +46,7 @@ def lamps():
     A = []
     for f in glob.glob(ST+'/*.json'):
         J = js(f); L = J if isinstance(J, list) else J.get('lights', [])
-        A += [(*l['pos'], l.get('radius', .2), *l.get('color', (1, 1, 1)), l.get('power', 100.), *(l['dir'] if l.get('dir') else (0, 0, 0)), np.cos(np.radians(min(l.get('angle') or 360, 359.)/2)), {'lamp': 1, 'flood': 2, 'signal': 3}.get(l.get('kind'), 0)) for l in L if isinstance(l, dict) and 'pos' in l]
+        A += [(*l['pos'], l.get('radius', .2), *(.72*np.array(l.get('color', (1, 1, 1)), float)+.28), l.get('power', 100.)*1.25, *(l['dir'] if l.get('dir') else (0, 0, 0)), np.cos(np.radians(min(l.get('angle') or 360, 359.)/2)), {'lamp': 1, 'flood': 2, 'signal': 3}.get(l.get('kind'), 0)) for l in L if isinstance(l, dict) and 'pos' in l]
     return np.array(A, 'f4').reshape(-1, 13)
 LAMPS = lamps()
 def inside(p, s, d):
@@ -91,6 +91,7 @@ def placed():
     log('things placed:', tot, 'triangles')
 def crownstrip(A, s, d, name):      # the road carries (s, d) instead of its own uv
     return np.c_[s, d]
+PRESSED = []; FILE = ['']
 def meshes():
     bad = {}; B = {}; tr = 0
     def give(key, *v):
@@ -99,7 +100,13 @@ def meshes():
         q[8].append(v[8]+o); q[9] += len(v[0])
     def add(kind, b, m, A, sd):
         p, n, tri = A['pos'].astype(float), A['nrm'].astype(float), A['tri']
-        if not len(tri) or b == 'glass': return
+        if not len(tri): return
+        if b == 'glass': b = 'solid'; A = dict(A, tint=np.full_like(A['tint'], 1.), uv=p[:, :2]*.5); m = type('M', (), dict(names=['glass_dark']*len(m.names)))
+        if FILE[0].startswith('falls') and 'plaster' in m.names: m.names = ['water' if x == 'plaster' else x for x in m.names]
+        if kind == 'bank':      # strips of a neighbouring arm of the road that reach into this one: press them under the road
+            s_, d_ = C.sd(p); s_ = s_ % C.N; k = (np.abs(d_) < np.where(d_ > 0, C.at('hwL', s_), C.at('hwR', s_))+1.7) & (p[:, 2] > C.at('z', s_)-.35) & (p[:, 2] < C.at('z', s_)+12) & (C.tunnel[np.round(s_).astype(int) % C.N] < .5); p[k, 2] = C.at('z', s_)[k]-.4
+            if k.any(): PRESSED.extend(np.unique(s_[k]//10*10).astype(int).tolist())
+        if kind == 'structure' and b == 'solid' and 'rubber' in m.names: k = A['mat'][:, 0] == m.names.index('rubber'); p[k] += n[k]*.025      # joints of the tunnel lining lie in the same plane as the concrete
         la = layers(b, m, A['mat'][:, 0], bad); ex, s, d = extra(p, n); uv = A['uv']; ex[:, 6] = 235 if b == 'leaf' else ex[:, 6]; bk = b; c = p[tri].mean(1); cs, cd = C.sd(c); cs = cs % C.N
         if kind in ('road', 'edge', 'wall', 'bank', 'rail'): bk = 'rail' if kind == 'rail' else 'ground'
         names = np.array([m.names[i] for i in A['mat'][:, 0]]) if kind == 'road' else None
@@ -114,6 +121,7 @@ def meshes():
                 if sub is True: key = 'mark'
                 sv = np.full(len(u), sd % 256, np.uint8) if key != 'road' else np.clip(np.round((np.where(d[u] > 0, C.at('hwL', s[u]), C.at('hwR', s[u]))-3)/2.5*127), 0, 127).astype(np.uint8); give((int(k), key), p[u], n[u], w, A['tint'][u], A['glow'][u, 0], la[u], ex[u], sv, inv.reshape(-1, 3))      # the road carries its half width as seed
     for i, (key, f) in enumerate(meshfiles()):
+        FILE[0] = os.path.basename(f)
         m = Mesh.load(f); kind = os.path.basename(f).split('_')[0] if key == 'ground' else key
         for b, A in m.arrays().items(): add(kind, b, m, A, i*97+31)
     for i, (b, m, A) in enumerate(placed()): add('thing', b, m, A, i*37)
@@ -129,7 +137,7 @@ def meshes():
             info.update(b=bk, off=len(raw)); raw += e; bl.append(info); tk[bk] = tk.get(bk, 0)+info['ni']//3
         if bl: parts.append(dict(id=cid, blocks=bl, s=cid*CH if cid < 1000 else None))
       if parts: e = put('mesh/%d.bin' % grp[0], raw); e['parts'] = parts; out.append(e); tot += e['bytes']
-    log('blocks: %d files, %.1f MB, triangles %s, unknown names: %s' % (len(out), tot/1e6, tk, bad)); MAN['chunks'] = out; MAN['lamps'] = [[round(float(x), 3) for x in l] for l in LAMPS]; obstacles()
+    log('bank strips pressed under the road at s =', sorted(set(PRESSED))); log('blocks: %d files, %.1f MB, triangles %s, unknown names: %s' % (len(out), tot/1e6, tk, bad)); MAN['chunks'] = out; MAN['lamps'] = [[round(float(x), 3) for x in l] for l in LAMPS]; obstacles()
 def feet(A):
     from scipy import ndimage; pts = []
     for x in A.values():
