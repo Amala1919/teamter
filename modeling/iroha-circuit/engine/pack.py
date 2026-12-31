@@ -152,7 +152,7 @@ def meshes():
             if k.any(): add('mist', b, type('M', (), dict(names=['plastic']*len(m.names))), dict(A, tri=tri[k]), sd); tri = tri[~k]; A = dict(A, tri=tri)
             if not len(tri): return
         if kind == 'thing' and b == 'solid' and 'kerb_paint' in m.names and 'rubber' in m.names: k = A['mat'][:, 0] == m.names.index('kerb_paint'); p[k] += n[k]*.02      # the painted front of the tyre wall lies in the plane of its belt
-        if b == 'glass': b = 'solid'; A = dict(A, tint=np.full_like(A['tint'], 1.), uv=p[:, :2]*.5); m = type('M', (), dict(names=['glass_dark']*len(m.names)))
+        if b == 'glass': b = 'solid'; A = dict(A, tint=np.full_like(A['tint'], 1.), uv=pane_uv(p, A['nrm'])); m = type('M', (), dict(names=['glass_dark']*len(m.names)))
         if FILE[0].startswith('falls') and 'plaster' in m.names: m.names = ['water' if x == 'plaster' else x for x in m.names]
         if kind == 'bank':      # strips of a neighbouring arm of the road that reach into this one: press them under the road
             s_, d_ = C.sd(p); s_ = s_ % C.N; k = (np.abs(d_) < np.where(d_ > 0, C.at('hwL', s_), C.at('hwR', s_))+1.7) & (p[:, 2] > C.at('z', s_)-.35) & (p[:, 2] < C.at('z', s_)+12) & (C.tunnel[np.round(s_).astype(int) % C.N] < .5); p[k, 2] = C.at('z', s_)[k]-.4
@@ -191,6 +191,9 @@ def meshes():
         if bl: parts.append(dict(id=cid, blocks=bl, s=cid*CH if cid < 1000 else None))
       if parts: e = put('mesh/%d.bin' % grp[0], raw); e['parts'] = parts; out.append(e); tot += e['bytes']
     log('bank strips pressed under the road at s =', sorted(set(PRESSED))); log('blocks: %d files, %.1f MB, triangles %s, unknown names: %s' % (len(out), tot/1e6, tk, bad)); MAN['chunks'] = out; MAN['lamps'] = [[round(float(x), 3) for x in l] for l in LAMPS]; obstacles()
+def pane_uv(p, n):
+    """metres along the pane and up it (x and y alone would squash the pattern of an upright pane into lines)"""
+    t = np.c_[-n[:, 1], n[:, 0]]; l = np.linalg.norm(t, axis=1); up = l > .3; return np.where(up[:, None], np.c_[(p[:, :2]*t).sum(1)/np.maximum(l, 1e-6), p[:, 2]], p[:, :2])*.5
 def near_uv(t, uv, la, k, bk):
     """One block stores its uv in 65535 steps. Metres along the lap (up to 15800) next to small parts that count from 0 would make steps of 24 cm, so every triangle is moved by whole 120 m - all patterns repeat evenly in that - to the place of its block."""
     if bk not in ('ground', 'rail', 'mark', 'solid') and bk: bk = ''

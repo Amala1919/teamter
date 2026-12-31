@@ -231,6 +231,9 @@ void main(){
 #else
   if (Ng.z < .5 && metal < .5){ float st = texture(uNoise, vec2(pw.x*.55+vSeed, pw.y*.018)).x*.6+texture(uNoise, vec2(pw.x*1.9, pw.y*.05+vSeed)).y*.4; float run = smoothstep(.5, .75, st); alb *= 1.-.38*run; alb = mix(alb, alb*vec3(.55, .66, .4), smoothstep(.55, .8, m0.w+m1.y*.2-.1)*.6*(1.-f.z*.6)); }      // walls: streaks, moss
 #endif
+#if !defined(ROAD) && !defined(GROUND)
+  if (vL == LGLASS) nt.xy = (texture(uNoise, pw*vec2(.11, .07)+vSeed).xy-.5)*.014;      // window glass: a slow wave only, the 8 bit picture shows its steps in a mirror
+#endif
   N = normalize(mat3(T*iv, Bt*iv, Ng)*nt); if (mx <= 0. || dot(N, N) < .5) N = Ng;
 #ifdef GROUND
   }
