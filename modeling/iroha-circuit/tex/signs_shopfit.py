@@ -35,4 +35,17 @@ def _(c): c.rect(0, 0, .43, .92, '#7fb4cc'); [c.disc(.42*x, .90*y, r, '#a8cfdf')
 def _(c):
     c.rect(0, 0, 1.92, .54, '#b89a6c'); [c.rect(0, y, 1.92, y+.003, '#9a7c50') for y in (.17, .35)]
     for i, (n, p) in enumerate((('もりそば', '七百円'), ('かけそば', '七百円'), ('ゆばそば', '千百円'), ('山菜そば', '九百円'), ('天ざる', '千四百円'), ('きのこ汁', '四百円'), ('そばがき', '六百円'), ('岩魚塩焼', '八百円'), ('にぎり飯', '二百円'), ('甘酒', '三百円'))): x = .10+.189*i; c.rect(x-.066, .022+.006*(i % 3), x+.066, .498+.004*(i % 2), '#f3e8cc'); c.disc(x, .036+.006*(i % 3), .005, '#8a2a20'); c.vtext(x, .060, n, BO, .062, INK, 1.03, 't', fit=.27); c.vtext(x, .358, p, BO, .036, RED, 1.03, 't', fit=.125)
+@item(S, 'waffle', .90, .84, 330, 'front')
+def _(c):
+    c.rect(0, 0, .92, .86, '#c98a3e'); q = .075
+    for j in range(-1, 24):
+        for i in range(-1, 13): x, y = (i+.5*(j % 2))*q, j*q*.5; c.poly([(x, y-q*.42), (x+q*.42, y), (x, y+q*.42), (x-q*.42, y)], '#a8682a'); c.poly([(x+q*.05, y-q*.24), (x+q*.36, y+q*.03), (x, y+q*.39), (x-q*.27, y+q*.06)], '#b97834')
+    [c.line([(-.1+k*q-.0, 0), (-.1+k*q+.86, .86)], '#e0a858', .006) for k in range(-12, 14)]; [c.line([(k*q+.86, 0), (k*q, .86)], '#d89c4c', .006) for k in range(-12, 14)]; c.noise(.01, .01, .06)
+@item(S, 'aircon', .80, .58, 420, 'front')
+def _(c):
+    b = '#cfcabb'; c.rect(0, 0, .82, .60, b); c.grad('#d6d1c2', '#c2bcab'); x, y, q = .30, .29, .235; c.disc(x, y, q+.016, '#a8a394'); c.disc(x, y, q, '#16181a')
+    for k in range(3): a = k*2.0944+.4; c.poly([(x+.05*np.cos(a), y+.05*np.sin(a))]+[(x+r*np.cos(a+t), y+r*np.sin(a+t)) for r, t in ((.12, -.18), (.205, -.10), (.215, .35), (.19, .75), (.10, .72))], '#34383a')
+    c.disc(x, y, .052, '#3c4042'); [c.disc(x, y, r, None, '#b9b4a5', .0036) for r in np.arange(.045, q, .0165)]; [c.line([(x+.04*np.cos(a), y+.04*np.sin(a)), (x+q*np.cos(a+.25), y+q*np.sin(a+.25))], '#c4bfb0', .006) for a in np.arange(0, 6.28, np.pi/6)]; c.disc(x, y, .040, '#cfcabb')
+    c.rect(.585, .02, .590, .56, '#9a9586'); [(c.rect(.62, yy, .77, yy+.007, '#8b8678'), c.rect(.62, yy+.007, .77, yy+.010, '#e2ddcf')) for yy in np.arange(.06, .24, .022)]; c.rect(.62, .40, .74, .46, '#e6e2d6'); [c.rect(.63, .41+i*.012, .63+w, .415+i*.012, '#6a6a66') for i, w in enumerate((.09, .07, .10))]; c.rect(.62, .50, .77, .53, '#aaa597')
+    [c.disc(a, e, .005, '#8b8678') for a in (.02, .57, .78) for e in (.02, .56)]; c.rect(0, .565, .82, .60, '#a8a394'); [c.rect(a, .30, a+w, .58, mix(b, '#7a4a28', .16)) for a, w in ((.05, .008), (.60, .012), (.70, .006))]; c.noise(.02, .02, .05)
 if __name__ == '__main__': build(S, 2048, 1024, '#4a3a2c', None, 88)
