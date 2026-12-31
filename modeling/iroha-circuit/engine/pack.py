@@ -36,7 +36,7 @@ def sheets():
     for f, base, kind in ((TEX+'/signs.json', TEX, 'sign'), (TEX+'/leaves.json', TEX, 'leaf'), (PROPS+'/sheets.json', PROPS, 'sign'), (ST+'/sheets.json', ST, 'sign')):
         J = js(f)
         for k, v in (J.get('sheets', J)).items():
-            if isinstance(v, dict) and 'file' in v and (k in SHN or k in ('autumn', 'undergrowth', 'tree_far', 'decals')): S[k] = dict(path=base+'/'+os.path.basename(v['file']), kind='leaf' if k == 'fence' else kind, cover=v.get('cover'), items=v.get('items', {}))
+            if isinstance(v, dict) and 'file' in v and (k in SHN or k in ('autumn', 'undergrowth', 'tree_far', 'decals', 'spray')): S[k] = dict(path=base+'/'+os.path.basename(v['file']), kind='leaf' if k == 'fence' or v.get('leaf') else kind, cover=v.get('cover'), items=v.get('items', {}))
     return S
 SH = sheets(); SI = {k: i for i, k in enumerate(SH)}
 # ---- light of the tunnels: how deep inside, lamps
@@ -91,7 +91,45 @@ def placed():
     log('things placed:', tot, 'triangles')
 def crownstrip(A, s, d, name):      # the road carries (s, d) instead of its own uv
     return np.c_[s, d]
+def apron():
+    """a hidden second ground under the edge of the road, .9 m below the terrain, from the kerb to 10 m beyond it: whatever slit stays open between road strips, banks, ends of walls and the terrain (which is cut out beside the road, js/glsl.js) shows earth and not the sky"""
+    G = np.load(OUT+'/ground.npz'); gz, x0, y0, st = G['z'].astype(float), float(G['x0']), float(G['y0']), float(G['step']); c = np.arange(0, C.N-1, 4); n = len(c); hw = {1: np.array([float(C.at('hwL', s)) for s in c]), -1: np.array([float(C.at('hwR', s)) for s in c])}; HW = {k: np.interp(np.arange(C.N), c, v) for k, v in hw.items()}; rz = np.array([float(C.at('z', s)) for s in range(C.N)])
+    def ter(p):      # the lowest of the four corners, so that it stays under the terrain
+        x = np.clip((p[:, 0]-x0)/st, 0, gz.shape[1]-1.01); y = np.clip((p[:, 1]-y0)/st, 0, gz.shape[0]-1.01); i, j = x.astype(int), y.astype(int); return np.minimum(np.minimum(gz[j, i], gz[j, i+1]), np.minimum(gz[j+1, i], gz[j+1, i+1]))
+    skip = np.array([any(C.tunnel[(x+j) % C.N] > .5 or C.bridge[(x+j) % C.N] > .5 for j in range(-3, 4)) for x in c]); V, T, K = [], [], []
+    for sd in (1, -1):
+        rows = []
+        for m, drop in ((.4, .55), (3.2, .8), (6.4, .9), (10.4, .9)):
+            D = hw[sd]+m; p = np.array([C.pos(float(x), float(y)*sd, 0.) for x, y in zip(c, D)], float)
+            for _ in range(8):      # inside of a hairpin: not past the middle
+                s2, d2 = C.sd(p); far = np.abs(d2) < D-.4
+                if not far.any(): break
+                D = np.where(far, np.maximum(D-1.2, hw[sd]+.3), D); p = np.array([C.pos(float(x), float(y)*sd, 0.) for x, y in zip(c, D)], float)
+            s2, d2 = C.sd(p); r = np.round(s2).astype(int) % C.N; z = ter(p); near = np.abs(d2) < np.where(d2 > 0, HW[1][r], HW[-1][r])+3.4; p[:, 2] = np.where(near, np.minimum(z, rz[r]), z)-drop; rows.append(p)
+        for i in range(n):
+            j = (i+1) % n
+            if skip[i] or skip[j]: continue
+            for a in range(3):
+                w = np.array([rows[a][i], rows[a][j], rows[a+1][j], rows[a+1][i]]); m = np.cross(w[1]-w[0], w[2]-w[0])+np.cross(w[2]-w[0], w[3]-w[0])
+                if m[2] < 0: w = w[::-1]; m = -m
+                o = len(V)*4; V.append(w); K.append(m/(np.linalg.norm(m)+1e-9)); T += [[o, o+1, o+2], [o, o+2, o+3]]
+    p = np.concatenate(V); nr = np.repeat(np.array(K), 4, 0); log('second ground beside the road:', len(T), 'triangles')
+    return type('M', (), dict(names=['leaf_litter'])), dict(pos=p, nrm=nr, uv=p[:, :2].copy(), tint=np.ones((len(p), 3)), glow=np.zeros((len(p), 1)), mat=np.zeros((len(p), 1), int), tri=np.array(T))
 PRESSED = []; FILE = ['']
+def falling(A, tri):      # every run of falling water gets uv = (metres from its left edge, its width) and tint.x = 0 where it begins or ends in the air, so that the shader can let it fade out
+    p, n = A['pos'].astype(float), A['nrm'].astype(float); uv, tint, glow = A['uv'].astype(float).copy(), np.ones_like(A['tint'], float), np.full_like(A['glow'], 1., float); _, w = np.unique(np.round(p*200).astype(np.int64), axis=0, return_inverse=True); w = w.ravel(); par = np.arange(w.max()+1)
+    def find(a):
+        while par[a] != a: par[a] = par[par[a]]; a = par[a]
+        return a
+    for a, b, c in w[tri]: par[find(a)] = find(b); par[find(b)] = find(c)
+    r = np.array([find(a) for a in w[tri[:, 0]]])
+    for g in np.unique(r):
+        v = np.unique(tri[r == g]); o = n[v].mean(0)[:2]; o = o/(np.hypot(*o)+1e-9); a = p[v][:, 0]*-o[1]+p[v][:, 1]*o[0]; z = p[v][:, 2]; one = len(v) <= 4; row = (z > z.mean()).astype(int) if one else np.unique(np.round(z*20), return_inverse=True)[1].ravel(); R = sorted(set(row.tolist())); wide = 0
+        for j in R:
+            k = row == j; lo, hi = a[k].min(), a[k].max(); wide = max(wide, hi-lo); uv[v[k]] = np.c_[a[k]-lo, np.full(k.sum(), max(hi-lo, 1e-3))]
+        if one and wide < 1.2: tint[v[row == 1], 0] = 0.      # a tongue of spray
+        elif wide < .5: tint[v[(row == R[0]) | (row == R[-1])], 0] = 0.      # a thread
+    return dict(A, tri=tri, uv=uv, tint=tint, glow=glow)
 def meshes():
     bad = {}; B = {}; tr = 0
     def give(key, *v):
@@ -101,14 +139,28 @@ def meshes():
     def add(kind, b, m, A, sd):
         p, n, tri = A['pos'].astype(float), A['nrm'].astype(float), A['tri']
         if not len(tri): return
+        if kind == 'structure' and b == 'solid' and 'leaf_litter' in m.names:      # earth that belongs to a building takes the shader of the ground, so that no colour step shows
+            k = A['mat'][tri[:, 0], 0] == m.names.index('leaf_litter')
+            if k.any(): add('earth', b, m, dict(A, tri=tri[k]), sd); tri = tri[~k]; A = dict(A, tri=tri)
+            if not len(tri): return
+        if kind == 'structure' and b == 'solid' and FILE[0].startswith('falls') and 'water' in m.names:      # falling water, drawn see-through as well
+            k = (A['mat'][tri[:, 0], 0] == m.names.index('water')) & (n[tri][:, :, 2].max(1) <= .75)
+            if k.any(): add('mist', b, m, falling(A, tri[k]), sd); tri = tri[~k]; A = dict(A, tri=tri)
+            if not len(tri): return
+        if kind == 'structure' and b == 'solid' and 'mist' in m.names:      # spray, drawn see-through
+            k = A['mat'][tri[:, 0], 0] == m.names.index('mist')
+            if k.any(): add('mist', b, type('M', (), dict(names=['plastic']*len(m.names))), dict(A, tri=tri[k]), sd); tri = tri[~k]; A = dict(A, tri=tri)
+            if not len(tri): return
+        if kind == 'thing' and b == 'solid' and 'kerb_paint' in m.names and 'rubber' in m.names: k = A['mat'][:, 0] == m.names.index('kerb_paint'); p[k] += n[k]*.02      # the painted front of the tyre wall lies in the plane of its belt
         if b == 'glass': b = 'solid'; A = dict(A, tint=np.full_like(A['tint'], 1.), uv=p[:, :2]*.5); m = type('M', (), dict(names=['glass_dark']*len(m.names)))
         if FILE[0].startswith('falls') and 'plaster' in m.names: m.names = ['water' if x == 'plaster' else x for x in m.names]
         if kind == 'bank':      # strips of a neighbouring arm of the road that reach into this one: press them under the road
             s_, d_ = C.sd(p); s_ = s_ % C.N; k = (np.abs(d_) < np.where(d_ > 0, C.at('hwL', s_), C.at('hwR', s_))+1.7) & (p[:, 2] > C.at('z', s_)-.35) & (p[:, 2] < C.at('z', s_)+12) & (C.tunnel[np.round(s_).astype(int) % C.N] < .5); p[k, 2] = C.at('z', s_)[k]-.4
             if k.any(): PRESSED.extend(np.unique(s_[k]//10*10).astype(int).tolist())
-        if kind == 'structure' and b == 'solid' and 'rubber' in m.names: k = A['mat'][:, 0] == m.names.index('rubber'); p[k] += n[k]*.025      # joints of the tunnel lining lie in the same plane as the concrete
+        if kind == 'structure' and b == 'solid' and 'rubber' in m.names: k = A['mat'][:, 0] == m.names.index('rubber'); p[k] += n[k]*.04      # joints of the tunnel lining lie in the same plane as the concrete
         la = layers(b, m, A['mat'][:, 0], bad); ex, s, d = extra(p, n); uv = A['uv']; ex[:, 6] = 235 if b == 'leaf' else ex[:, 6]; bk = b; c = p[tri].mean(1); cs, cd = C.sd(c); cs = cs % C.N
-        if kind in ('road', 'edge', 'wall', 'bank', 'rail'): bk = 'rail' if kind == 'rail' else 'ground'
+        if kind in ('road', 'edge', 'wall', 'bank', 'rail', 'earth'): bk = 'rail' if kind == 'rail' else 'ground'
+        if kind == 'mist': bk = 'mist'
         names = np.array([m.names[i] for i in A['mat'][:, 0]]) if kind == 'road' else None
         isfar = np.linalg.norm(c[:, :2]-C.c[np.clip(cs.round().astype(int) % C.N, 0, C.N-1)], axis=1) > 90.; cid = np.where(isfar, 1000+(np.floor((c[:, 0]+2400)/300)*20+np.floor((c[:, 1]+2400)/300)).astype(int), (cs//CH).astype(int))
         if kind == 'road': mk = names[tri[:, 0]] != 'asphalt'
@@ -124,9 +176,10 @@ def meshes():
         FILE[0] = os.path.basename(f)
         m = Mesh.load(f); kind = os.path.basename(f).split('_')[0] if key == 'ground' else key
         for b, A in m.arrays().items(): add(kind, b, m, A, i*97+31)
+    FILE[0] = 'apron'; add('earth', 'solid', *apron(), 5)
     for i, (b, m, A) in enumerate(placed()): add('thing', b, m, A, i*37)
-    out = []; tot = 0; tk = {}; ORDER = ['road', 'ground', 'rail', 'solid', 'mark', 'sign', 'leaf']; ids = sorted({k for k, _ in B}); near = [i for i in ids if i < 1000]; far = [i for i in ids if i >= 1000]      # three squares of the course share one file (a page may have 240 files)
-    for grp in [near[i:i+3] for i in range(0, len(near), 3)]+[far[i:i+12] for i in range(0, len(far), 12)]:
+    out = []; tot = 0; tk = {}; ORDER = ['road', 'ground', 'rail', 'solid', 'mark', 'sign', 'leaf', 'mist']; ids = sorted({k for k, _ in B}); near = [i for i in ids if i < 1000]; far = [i for i in ids if i >= 1000]      # four squares of the course share one file (a page may have 240 files)
+    for grp in [near[i:i+4] for i in range(0, len(near), 4)]+[far[i:i+12] for i in range(0, len(far), 12)]:
       raw = b''; parts = []
       for cid in grp:
         bl = []
@@ -186,13 +239,14 @@ def plants():
     MAN['plants'] = dict(put('plants.bin', raw), pools=out, names=names, nf=nf, size=size); log('plants %.2f MB (kinds, triangles together, most per plant):' % (MAN['plants']['bytes']/1e6), rep, 'unknown', bad)
 # ---- pictures
 def save(im, name, q, sub=0): b = io.BytesIO(); im.save(b, **(dict(format='JPEG', quality=q, subsampling=sub, optimize=True) if name.endswith('.jpg') else dict(format='WEBP', quality=q, method=5))); return put(name, b.getvalue(), False)
-def textures(qa=80, qn=74, qm=60):
+def textures(qa=80, qn=78, qm=60):
     tot = 0; miss = []
     for m in LAY:
         f = TEX+'/'+m['name']
         if not os.path.exists(f+'_a.jpg'): miss.append(m['name']); f = TEX+'/plastic'
         a, n, h = [Image.open(f+x).convert('RGB') for x in ('_a.jpg', '_n.jpg', '_m.jpg')]; c = np.asarray(a.resize((64, 64), Image.BOX), float)/255; m['mean'] = [round(float(x), 4) for x in (c**2.2).mean((0, 1))]; main = m['name'] in TERRAIN+['stone_wall', 'crib', 'concrete_board', 'guardrail']
-        if not main: a, n = a.resize((512, 512), Image.LANCZOS), n.resize((512, 512), Image.LANCZOS)
+        z = 768 if main else 512      # the page never uses more: 512 at low and medium, 768 at high (Q.tex in js/world.js)
+        if a.size[0] > z: a, n = a.resize((z, z), Image.LANCZOS), n.resize((z, z), Image.LANCZOS)
         m['a'] = save(a, f'tex/{m["name"]}_a.webp', qa); m['n'] = save(n, f'tex/{m["name"]}_n.jpg', qn); m['m'] = save(h.resize((512, 512), Image.LANCZOS) if h.size[0] > 512 else h, f'tex/{m["name"]}_m.jpg', qm, 2); tot += m['a']['bytes']+m['n']['bytes']+m['m']['bytes']
     MAN['layers'] = LAY; log('materials %d: %.1f MB, missing: %s' % (len(LAY), tot/1e6, miss)); MAN['sheets'] = []; tot = 0
     for k, s in SH.items(): im = Image.open(s['path']); al = im.mode in ('RGBA', 'LA') and s['kind'] == 'leaf'; e = save(im.convert('RGBA' if al else 'RGB'), f'tex/sheet_{k}.webp', 84 if al else 80); e.update(name=k, kind=s['kind'], size=im.size, items={n: [round(float(x), 5) for x in i['uv']] for n, i in s['items'].items() if k in ('undergrowth', 'decals')}); MAN['sheets'].append(e); tot += e['bytes']
