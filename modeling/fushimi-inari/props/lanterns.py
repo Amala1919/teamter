@@ -1,5 +1,5 @@
 """Lanterns with a frame: the red standing lantern of the gate (4 m with its stone base), the small black one of the tunnels, the tall paper lantern. Each in two versions: _off and _on."""
-from pc import *
+from pc import *; from shapely.geometry import LineString,Point
 GREEN=dict(tint=(.30,.62,.44)); WARM=(1.,.62,.28)
 def pane(m,F,w,h,item,on,glow=.28,**k): decal(m,F,w,h,item,nu=2,nv=2,out=0.,tint=WARM if on else (1,1,1),glow=glow if on else 0.,**k)
 def halves(q): o=Mesh(); o.join(q); o.join(q,np.diag([-1.,1,1,1])); return o
@@ -12,11 +12,23 @@ def cloud(L,H,seed=0):
     from shapely.geometry import LineString; f=lambda t:np.c_[L*(1-t)**1.25,-H*t**1.1]; t=np.linspace(0,1,9); p=f(t); body=Polygon([(0,0),*p.tolist()]).buffer(.004); bumps=[shapely.geometry.Point(*(q*.93)).buffer(r) for q,r in zip(p[1:-1],np.tile([.034,.024],5)*(L/.2))]; g=unary_union([body,*bumps]); cuts=[]
     for q,r in zip(p[1:-1:2],[.034]*5): cuts.append(LineString(scroll(.020*L/.2,.004,1.2,q*.90,1.0)).buffer(.0028))
     return sim(g.difference(unary_union(cuts)).buffer(-.0015).buffer(.0015).intersection(box(-.01,-H-.1,L+.1,0)))
+def oldpost(z0,z1,a):
+    """square post in the weather: even vermilion, bleached in large soft fields and in faint bands round it, white ground and worn edges at the foot"""
+    c=.014; t=np.r_[-a+c,np.linspace(-a+c,a-c,15)[1:-1],a-c]; side=np.c_[t,np.full(15,-a)]; ring=np.concatenate([np.r_[side,[(a-c*.3,-a+c*.3)]]@np.array([[np.cos(q),np.sin(q)],[-np.sin(q),np.cos(q)]]) for q in np.arange(4)*np.pi/2]); ring=np.r_[ring,ring[:1]]; Z=np.linspace(z0,z1,112); k=np.interp(Z,[z0,z1],[1,.93]); P=np.stack([ring[None,:,0]*k[:,None],ring[None,:,1]*k[:,None],np.broadcast_to(Z[:,None],(112,len(ring)))],-1); N=unit(np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0))); N*=np.sign((N[50,5]*P[50,5]*A(1,1,0)).sum()); p=P.reshape(-1,3); h=(p[:,2]-z0)/(z1-z0); e=np.minimum(np.abs(np.abs(p[:,0])-np.abs(p[:,1])),.2); edge=np.exp(-(e/.022)**2)
+    w=lambda s,l,ax=A(1,1,1):wave(p*ax,s,l); soft=np.clip(.45+.34*w(201,.75)+.16*w(202,.30,A(1,1,1.6)),0,1); band=np.clip(.5*w(203,.10,A(.12,.12,1.))+.5*w(204,.035,A(.15,.15,1.))+.9*np.exp(-((h-.72)/.05)**2)-.55,0,1); run=np.clip(w(205,.035,A(1,1,.06))+.3*w(206,.15)-.9,0,1); foot=np.clip((.20-h)/.20+.55*w(207,.16,A(1,1,.45))+.25*w(208,.04,A(1,1,.5))-.22+.35*edge,0,1)*np.clip((.30-h)/.14,0,1)*1.3; crack=np.clip(w(209,.030,A(1,1,.5))+.5*w(210,.011)-1.15,0,1)*np.clip(foot*3+band,0,1)
+    mix_=lambda a_,b_,f_:a_*(1-np.clip(f_,0,1)[:,None])+A(*b_)*np.clip(f_,0,1)[:,None]; C=mix_(np.broadcast_to(A(.615,.086,.046),p.shape),(.690,.143,.096),soft); C=mix_(C,(.700,.230,.170),band*.8); C=mix_(C,(.50,.060,.030),run*.35); C=mix_(C,(.72,.30,.24),edge*.25*(h<.9)); C=mix_(C,(.70,.50,.46),foot); C=mix_(C,(.40,.07,.04),crack*.8); C=C*(1+.018*w(211,.012,A(1,1,.3)))[:,None]
+    T=grid_tri(112,len(ring)); f=np.cross(p[T[0,1]]-p[T[0,0]],p[T[0,2]]-p[T[0,0]])@N.reshape(-1,3)[T[0,0]]>0; q=Mesh(); u=np.r_[0,np.cumsum(np.hypot(*np.diff(ring,axis=0).T))]; q.add('solid',p,T if f else T[:,::-1],np.stack([np.broadcast_to(u,(112,len(ring))),np.broadcast_to(Z[:,None],(112,len(ring)))],-1).reshape(-1,2),'q_shu_low',nrm=N.reshape(-1,3),tint=C/A(.559,.071,.028),size=(0,0)); return q
+def leafwork(L_,H):
+    """open carving of a bracket: a stem from the post up to the beam, leaves and curls on both sides, sky between them"""
+    from shapely.geometry import LineString,Point; t=np.linspace(0,1,24); stem=np.c_[.012+(L_-.03)*t**2.1,-H+.01+(H-.03)*t**.85]; S=lambda p,r:LineString(p).buffer(r,6); W=[S(stem[i:i+2],.013+.010*np.sin(np.pi*i/23)) for i in range(23)]; G=[S(stem,.0065)]
+    for k,(u,r,sd) in enumerate(((.12,.026,1),(.26,.032,-1),(.40,.036,1),(.55,.036,-1),(.68,.040,1),(.82,.032,-1),(.95,.030,1))):
+        i=int(u*23); d=unit(stem[min(i+1,23)]-stem[max(i-1,0)]); n=A(d[1],-d[0])*sd; c=stem[i]+n*(r*.92+.004)+d*.012; a0=np.arctan2(*(-n)[::-1]); q=scroll(r,.006,1.05,c,a0,-sd); W.append(S(q,.0095)); W.append(shapely.affinity.translate(shapely.affinity.rotate(shapely.affinity.scale(Point(0,0).buffer(1,8),r*.78,r*.36),np.degrees(np.arctan2(d[1],d[0]))+35*sd,origin=(0,0)),*(c+n*r*.95+d*r*.5))); W.append(shapely.affinity.translate(shapely.affinity.rotate(shapely.affinity.scale(Point(0,0).buffer(1,8),r*.62,r*.32),np.degrees(np.arctan2(d[1],d[0]))+80*sd,origin=(0,0)),*(c+n*r*.9-d*r*.55)))
+    clip=box(.0,-H,L_+.03,.0); return sim(unary_union(W).intersection(clip),.0007),sim(unary_union(G).intersection(clip))
 def standing(on=False):
     m=Mesh(); O='shu_mid'; R=np.random.default_rng(4)
     for a,z0,z1,s in ((.66,-.15,.07,1),(.475,.07,.29,2),(.315,.29,.50,3)): stone(m,(-a,-a,z0),(a,a,z1-.002),'granite_smooth',r=.010,amp=.0014,seed=s+60,tint=(1.6,1.78,2.05),size=(1.2,1.2),step=.1)
     zb=2.42      # post: square, edges broken, a little thinner upwards
-    q=Mesh(); ch=.016; a=.145; sq=Polygon([(-a+ch,-a),(a-ch,-a),(a,-a+ch),(a,a-ch),(a-ch,a),(-a+ch,a),(-a,a-ch),(-a,-a+ch)]); g=np.array(sq.exterior.coords)[:-1]; sweep(q,g,[(0,0,z) for z in np.linspace(.50,zb,9)],(0,1,0),O,scale=np.repeat(np.linspace(1,.93,9)[:,None],2,1),crease=20,size=(.7,1.3)); m.join(q)
+    m.join(oldpost(.50,zb,.145))
     block(m,(-.150,-.150,.50),(.150,.150,.512),'copper_brown',bev=.003)
     # crossing beams with curled green ends, brackets in the corners
     for k in range(4):
@@ -24,27 +36,31 @@ def standing(on=False):
         g=Polygon([(-.05,0),(.30,0),(.315,.03),(.30,.085),(-.05,.085)]) if 1 else None; plate(m,Polygon([(.10,0),(.33,0),(.33,.085),(.10,.085)]),.075,O,bev=.004,M=M@move(0,.0375,zb-.085)@turn('x',90))
         from shapely.geometry import LineString,Point
         head=unary_union([Point(.385,.050).buffer(.048),Point(.435,.085).buffer(.026),Point(.345,.045).buffer(.045),Point(.425,.030).buffer(.027)]).difference(unary_union([LineString(scroll(.034,.006,1.3,(.385,.052),.4)).buffer(.0035),LineString(scroll(.016,.004,1.,(.435,.086),0)).buffer(.0025)])); plate(m,sim(head),.070,'copper_green',bev=.005,M=M@move(0,.035,zb-.088)@turn('x',90),**GREEN); plate(m,Polygon([(.318,-.004),(.336,-.004),(.336,.090),(.318,.090)]),.083,'gold',bev=.002,M=M@move(0,.0415,zb-.085)@turn('x',90))
-        c=cloud(.215,.40); plate(m,c,.046,'copper_green',bev=.005,M=M@move(.139,.023,zb-.088)@turn('x',90),**GREEN); rim=c.difference(c.buffer(-.011)).difference(box(-1,-1,.008,1)).difference(box(-1,-.008,1,1)); plate(m,sim(rim),.056,'gold',bev=.002,M=M@move(.139,.028,zb-.088)@turn('x',90))
+        c,gs=leafwork(.235,.42); plate(m,c,.040,'copper_green',bev=.004,M=M@move(.139,.020,zb-.088)@turn('x',90),**GREEN); plate(m,gs,.050,'gold',bev=.002,M=M@move(.139,.025,zb-.088)@turn('x',90)); plate(m,box(.0,-.36,.010,-.004),.052,'gold',bev=.002,M=M@move(.139,.026,zb-.088)@turn('x',90))
     def rail(z0,z1,a,gw=.10,bev=.006):
         """square frame with gilt plates at the corners and in the middle"""
         block(m,(-a,-a,z0),(a,a,z1),O,bev=bev,tint=(1,1,1))
         for k in range(4):
-            M=turn('z',90*k); h=z1-z0; b=.10 if gw>.09 else .065
+            M=turn('z',90*k); h=z1-z0; b=.115 if gw>.09 else .085; gw=gw if abs(gw)<.12 else gw
             for x0,x1 in ((-gw/2,gw/2),(-a-.002,-a+b),(a-b,a+.002)):
                 if abs(x0+x1)<1e-6: g=Polygon([(x0,0),(x1,0),(x1+h*.28,h/2),(x1,h),(x0,h),(x0-h*.28,h/2)])
                 else: s=np.sign(x0+x1); xo,xi=(x1,x0) if s>0 else (x0,x1); g=Polygon([(xo,0),(xi,0),(xi-s*h*.28,h/2),(xi,h),(xo,h)]).buffer(0)
-                plate(m,g.buffer(-.003),.003,'gold',bev=.0008,seg=1,M=M@move(0,-a+.0002,z0)@turn('x',90))
+                eng=unary_union([LineString([(x0+(x1-x0)*f_-h*.10,h*.25),(x0+(x1-x0)*f_+h*.10,h*.75)]).buffer(.0016) for f_ in (.3,.5,.7)]+[Point(x0+(x1-x0)*f_,h*.5).buffer(.0045) for f_ in (.12,.88)]); plate(m,g.buffer(.0035).intersection(box(-a-.002,0,a+.002,h)),.0022,'sumi',bev=0,seg=1,M=M@move(0,-a+.0002,z0)@turn('x',90)); plate(m,sim(g.buffer(-.002).difference(eng)),.0045,'gold',bev=.0008,seg=1,M=M@move(0,-a+.0002,z0)@turn('x',90))
+            for s in (-1,1):      # narrow gilt arrows between the plates
+                xm=s*(gw/2+a-b)/2; g=Polygon([(xm-.010,0),(xm+.010,0),(xm+.010+s*h*.28,h/2),(xm+.010,h),(xm-.010,h),(xm-.010+s*h*.28,h/2)]); plate(m,g.buffer(-.001),.004,'gold',bev=.0006,seg=1,M=M@move(0,-a+.0002,z0)@turn('x',90))
     z=np.linspace(0,1,8); P=Mesh()
     for k in range(4): # coved underside of the platform
         pr=np.array([(.200+.095*t**1.8,zb+.078*t) for t in z]); G=np.stack([np.stack([x*r,-r*np.ones(7),h*np.ones(7)],-1) for r,h in pr for x in [np.linspace(-1,1,7)]]); P.join(_cove(G,O),turn('z',90*k))
-    m.join(P); z1=zb+.078; rail(z1,z1+.082,.300); z2=z1+.082; h=.47; zt=z2+h; flare=lambda p:np.stack([p[...,0]*(1+.17*(p[...,2]-z2)/h),p[...,1]*(1+.17*(p[...,2]-z2)/h),p[...,2]],-1); b=Mesh(); a=.245
+    m.join(P); z1=zb+.078; rail(z1,z1+.082,.300,.13); z2=z1+.082; h=.47; zt=z2+h; flare=lambda p:np.stack([p[...,0]*(1+.17*(p[...,2]-z2)/h),p[...,1]*(1+.17*(p[...,2]-z2)/h),p[...,2]],-1); b=Mesh(); a=.245
     for sx in (-1,1):
         for sy in (-1,1): x0,x1=sorted((sx*a,sx*(a-.055))); y0,y1=sorted((sy*a,sy*(a-.055))); block(b,(x0,y0,z2),(x1,y1,zt),O,bev=.005)
     for k in range(4):
         q=Mesh(); w=a-.055; l=dict(mat='copper_green',bev=.003,**GREEN); y0,y1=-a+.010,-a+.036
         for x0,x1,zz0,zz1 in ((-w,-w+.030,z2,zt),(w-.030,w,z2,zt),(-w,w,z2,z2+.034),(-w,w,zt-.034,zt)): block(q,(x0,y0,zz0),(x1,y1,zz1),l['mat'],bev=.003,**GREEN)
         zm=(z2+zt)/2
-        for d in (-.011,.011): block(q,(d-.005,y0+.004,z2+.03),(d+.005,y1-.004,zt-.03),'copper_green',bev=.002,**GREEN); block(q,(-w+.02,y0+.005,zm+d-.005),(w-.02,y1-.005,zm+d+.005),'copper_green',bev=.002,**GREEN)
+        for d in (-w+.058,-.013,.013,w-.058): block(q,(d-.0045,y0+.004,z2+.03),(d+.0045,y1-.004,zt-.03),'copper_green',bev=.0015,**GREEN)
+        for d in (-h/2+.088,-.013,.013,h/2-.088): block(q,(-w+.02,y0+.005,zm+d-.0045),(w-.02,y1-.005,zm+d+.0045),'copper_green',bev=.0015,**GREEN)
+        for x0,x1,zz0,zz1 in ((-w-.002,-w+.012,z2,zt),(w-.012,w+.002,z2,zt),(-w,w,z2-.001,z2+.012),(-w,w,zt-.012,zt+.001)): block(q,(x0,y0-.002,zz0),(x1,y0+.006,zz1),'sumi',bev=.001)
         pane(q,flat(0,y1-.001,zm),2*w-.03,h-.04,'pane',on); b.join(q,turn('z',90*k))
     m.join(bend(b,flare))
     if on: lathe(m,[(.0,0),(.035,.02),(.045,.06),(.035,.10),(0,.12)],'paper',at=(0,0,z2+.12),n=16,glow=2.5,tint=WARM)
@@ -58,15 +74,21 @@ def standing(on=False):
     H=Mesh(); cg='copper_green'
     stone(H,(-Y,-X,-.045),(Y,-.02,0),cg,r=.006,amp=.0012,L=.15,seed=7,step=.035,F=F,chip=0,size=(.8,1.2)); stone(H,(-Y+.035,-X+.03,-.062),(Y-.035,-.04,-.0455),'sumi_old',r=.003,amp=0,chip=0,seed=8,step=.05,F=F)
     bs=np.linspace(-X-.004,-.03,26)
-    for a_ in np.linspace(-Y+.10,Y-.10,10): tube(H,F(np.c_[np.full(26,a_),bs,np.full(26,.004)]),.0095,cg,n=10)
+    g1,g2=np.meshgrid(np.linspace(-Y+.10,Y-.10,56),np.linspace(-X+.012,-.045,40)); q=F(np.stack([g1,g2,np.full(g1.shape,.0045)],-1)); pale=(1+.10*wave(q.reshape(-1,3),71,.05)+.16*wave(q.reshape(-1,3)*A(.3,1,1),72,.12)); cs=Mesh(); skin(cs,q,'q_copper',tint=pale[:,None]*A(.92,.96,.90),size=(.2,.4)); v=np.concatenate(cs.b['solid']['nrm'])[:,2].mean(); H.join(cs) if v>0 else skin(H,q,'q_copper',flip=True,tint=pale[:,None]*A(.92,.96,.90),size=(.2,.4))      # pale sheets of copper, laid in strips
+    for a_ in np.linspace(-Y+.10,Y-.10,13): tube(H,F(np.c_[np.full(26,a_),bs,np.full(26,.006)]),.0065,cg,n=8,tint=(.45,.55,.52))
+    for b_ in np.linspace(-X+.10,-.14,5): tube(H,F(np.c_[np.linspace(-Y+.10,Y-.10,30),np.full(30,b_),np.full(30,.0045)]),.0028,cg,n=6,tint=(.35,.42,.40))
+    for s in (-1,1):      # edge at the gable: four thin sheets, light and dark by turns, a seam every hand's width
+        for t0,t1,o,c_ in ((.010,-.012,.016,(1.7,1.75,1.65)),(-.012,-.024,.008,(.30,.36,.36)),(-.024,-.044,.012,(1.25,1.35,1.3)),(-.044,-.054,.005,(.22,.27,.27)),(-.054,-.076,.007,(.80,.92,.92))):
+            bb=np.linspace(-X-.006,0.,40); up_=F(np.c_[np.full(40,s*(Y+o)),bb,np.full(40,t0)]); dn_=F(np.c_[np.full(40,s*(Y+o)),bb,np.full(40,t1)]); bk=F(np.c_[np.full(40,s*(Y+o-.03)),bb,np.full(40,t1)]); tp=F(np.c_[np.full(40,s*(Y+o-.03)),bb,np.full(40,t0)]); seam=np.where((np.arange(40)%5==0)[:,None],.35,1.)*np.array(c_)*(1+.12*wave(up_,73,.04))[:,None]
+            for a_,b_ in ((dn_,up_),(bk,dn_),(up_,tp)): G_=np.stack([a_,b_]); n_=np.cross(G_[0,21]-G_[0,20],G_[1,20]-G_[0,20]); want=A(0,-s*0,0)+(F(A(s*(Y+1.),-.4,0.)[None])[0]-F(A(s*Y,-.4,0.)[None])[0] if a_ is dn_ else (A(0,0,-1.) if a_ is bk else A(0,0,1.))); skin(H,G_,cg,flip=(n_@want)<0,tint=np.concatenate([seam,seam]),size=(.2,.5))
     for s in (-1,1):
-        for o,r in ((.030,.027),(.078,.017)): tube(H,F(np.c_[np.full(26,s*(Y-o)),bs-.012,np.full(26,.008)]),r,cg,n=18,tint=(.8,.9,.88))
+        for o,r in ((.030,.011),(.070,.009)): tube(H,F(np.c_[np.full(26,s*(Y-o)),bs-.012,np.full(26,.008)]),r,cg,n=14,tint=(.8,.9,.88))
     tube(H,F(np.c_[np.linspace(-Y+.05,Y-.05,30),np.full(30,-X+.006),np.full(30,-.018)]),.016,cg,n=12,tint=(.75,.85,.82))
     stone(H,(-Y+.055,-X+.055,-.080),(Y-.055,-.04,-.0625),O,r=.003,amp=0,chip=0,seed=9,step=.05,F=F)      # boards and rafters below
     for a_ in np.linspace(-Y+.13,Y-.13,13): stone(H,(a_-.014,-X+.075,-.112),(a_+.014,-.08,-.0805),O,r=.003,amp=0,chip=0,step=.05,F=F); stone(H,(a_-.0145,-X+.0725,-.1125),(a_+.0145,-X+.0745,-.080),'gold',r=.0005,amp=0,chip=0,step=.05,F=F,seg=1)
     for s in (-1,1): # bargeboards with gilt fittings
         a0,a1=sorted((s*(Y-.085),s*(Y-.045))); stone(H,(a0,-X+.05,-.170),(a1,-.0,-.0635),O,r=.004,amp=0,chip=0,step=.03,F=F)
-        for b0,b1 in ((-X+.045,-X+.15),(-.47,-.37),(-.12,-.0)): stone(H,(a0-.003*(s<0),b0,-.172),(a1+.003*(s>0),b1,-.118),'gold',r=.0015,amp=0,chip=0,step=.03,F=F,seg=1)
+        for b0,b1 in ((-X+.045,-X+.13),): stone(H,(a0-.003*(s<0),b0,-.172),(a1+.003*(s>0),b1,-.122),'gold',r=.0015,amp=0,chip=0,step=.03,F=F,seg=1)
         a0,a1=sorted((s*(Y-.13),s*(Y-.10))); stone(H,(a0,-X+.14,-.150),(a1,0,-.0815),O,r=.004,amp=0,chip=0,step=.03,F=F)
     m.join(halves(H))
     from shapely.geometry import Point,LineString
@@ -75,7 +97,10 @@ def standing(on=False):
     for x in (-.30,.30): block(m,(x-.032,-.50,z3+.1855),(x+.032,.50,prof(.332)-.108),O,bev=.004)
     for s in (1,-1):
         M=np.diag([s,s,1.,1.]); hexa=Polygon([(.062*np.sin(t),.072*np.cos(t)) for t in np.arange(6)*np.pi/3]); plate(m,hexa,.020,O,bev=.004,M=M@move(0,-Y+.046,zr-.285)@turn('x',90)); plate(m,hexa.buffer(.010).difference(hexa.buffer(-.010)),.026,'gold',bev=.002,M=M@move(0,-Y+.048,zr-.285)@turn('x',90)); lathe(m,[(.020,0),(.018,.008),(.008,.016),(0,.018)],'gold',M=M@move(0,-Y+.026,zr-.285)@turn('x',90),n=18)
-        peak=Polygon([(0,.0),(.16,-.135),(.13,-.165),(.05,-.112),(0,-.145),(-.05,-.112),(-.13,-.165),(-.16,-.135)]); plate(m,peak.buffer(-.004).buffer(.004),.016,'gold',bev=.002,M=M@move(0,-Y+.040,zr-.075)@turn('x',90))
+        for sx in (-1,1):      # pierced cloud fittings half way down the boards
+            x_=.42; th=np.degrees(np.arctan2(float(prof(np.array(x_+.05))-prof(np.array(x_-.05))),.10)); g=unary_union([shapely.affinity.scale(Point(0,0).buffer(1,16),.062,.022),Point(-.052,-.016).buffer(.021),Point(.052,-.016).buffer(.021),Point(0,-.030).buffer(.026),Point(-.074,.006).buffer(.013),Point(.074,.006).buffer(.013)]).difference(unary_union([Point(-.052,-.018).buffer(.0085),Point(.052,-.018).buffer(.0085),Point(0,-.034).buffer(.010),LineString([(-.035,.004),(-.012,-.006)]).buffer(.0035),LineString([(.035,.004),(.012,-.006)]).buffer(.0035)])); g=shapely.affinity.scale(shapely.affinity.rotate(g,th,origin=(0,0)),sx,1,origin=(0,0)); plate(m,sim(g),.012,'gold',bev=.002,M=M@move(sx*x_,-Y+.032,float(prof(np.array(x_)))-.135)@turn('x',90))
+        drop_=unary_union([Point(-.028,0).buffer(.026),Point(.028,0).buffer(.026),Polygon([(-.03,.02),(.03,.02),(0,-.055)])]).difference(unary_union([Point(-.028,0).buffer(.011),Point(.028,0).buffer(.011)])); plate(m,sim(drop_),.022,O,bev=.004,M=M@move(0,-Y+.046,zr-.395)@turn('x',90),tint=(1.1,1.6,1.8))
+        peak=Polygon([(0,.0),(.16,-.135),(.13,-.165),(.05,-.112),(0,-.145),(-.05,-.112),(-.13,-.165),(-.16,-.135)]); plate(m,sim(peak.buffer(-.004).buffer(.004).difference(unary_union([LineString([(sx*.035,-.060),(sx*.115,-.128)]).buffer(.0045) for sx in (-1,1)]+[Point(0,-.055).buffer(.011)]))),.016,'gold',bev=.002,M=M@move(0,-Y+.040,zr-.075)@turn('x',90))
         xx=np.linspace(-.42,.42,25); plate(m,Polygon([(-.42,z3+.1855),(.42,z3+.1855),*[(x,prof(abs(x))-.095) for x in xx[::-1]]]),.020,O,bev=.002,M=M@move(0,-.31,0)@turn('x',90),tint=(.95,.95,.95))
         ka=Polygon([(-.215,0),(-.19,.055),(-.11,.060),(-.06,.105),(0,.118),(.06,.105),(.11,.060),(.19,.055),(.215,0)]).buffer(.008).buffer(-.004); hol=[LineString(scroll(.030,.007,1.2,(x,y),a0,d)).buffer(.0042) for x,y,a0,d in ((-.13,.030,0,1),(.13,.030,np.pi,-1),(-.045,.050,2,1),(.045,.050,np.pi-2,-1))]+[Point(0,.080).buffer(.011)]; plate(m,sim(ka.difference(unary_union(hol))),.022,cg,bev=.003,M=M@move(0,-at+.040,z3)@turn('x',90),**GREEN)
         # ridge ornament: a mask of curls with a gilt ball
@@ -173,8 +198,8 @@ def street(on=False):
     for j in range(14): a=j*360/14; tube(m,np.array([(.050+.022*np.sin(t*2.6),0,5.262+.095*t) for t in np.linspace(0,1,8)]),np.linspace(.0045,.0018,8),C,n=7,M=turn('z',a),**br)
     if on: lathe(m,[(0,0),(.05,.02),(.06,.08),(.045,.15),(0,.18)],'paper',at=(0,0,4.80),n=16,glow=3.,tint=WARM)
     return m
-if __name__=='__main__':
+if __name__=='__main__':      # the red lantern gets its coat from halls/coat.py lantern
     W=sys.argv[1:]
     for n,f in (('lantern_red',standing),('lantern_black',hanging),('chochin',chochin),('lamp_street',street)):
         if W and n not in W: continue
-        for s in ('off','on'): m=f(s=='on'); done('%s_%s'%(n,s),m,**getattr(m,'facts',{}))
+        for s in ('off','on'): m=f(s=='on'); done('%s_%s%s'%(n,s,'_raw' if n=='lantern_red' else ''),m,**getattr(m,'facts',{}))

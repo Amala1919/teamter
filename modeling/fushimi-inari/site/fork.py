@@ -13,6 +13,7 @@ class Way:
     def __init__(s,S,X,Y,Z): s.S,s.X,s.Y,s.Z=map(np.asarray,(S,X,Y,Z)); d=np.stack([np.gradient(s.X,s.S),np.gradient(s.Y,s.S)],-1); s.h=np.unwrap(np.arctan2(-d[:,0],d[:,1]))
     def at(s,q,d=0.,z=0.): q=np.asarray(q,float); f=lambda a:np.interp(q,s.S,a); h=f(s.h); return np.stack([f(s.X)-d*np.cos(h),f(s.Y)-d*np.sin(h),f(s.Z)+z],-1)
 RUN=5.      # metres over which the heights run over into the survey
+REACH=max(END.values())+RUN+15.      # both ways are known so far up; beyond it nothing may be laid over the ground
 F_=H_+'/fork_ground.json'; _v={}
 def survey():
     """heights of the survey along both ways (world), as ground.py found them before the fork was laid in. Never taken from out/ground.npz: that already contains the fork"""
@@ -20,10 +21,10 @@ def survey():
     return _v
 def set_survey(prof):
     """called by ground.py with the beds of both ways just made from the survey: {name: (s, height)}"""
-    s=np.arange(0,46.1,.25).round(2); v=dict(s=s.tolist(),**{n:np.interp(s,*prof[n]).round(4).tolist() for n in ('LEFT','RIGHT')}); _v.clear(); _v.update(v); _w.clear(); t=json.dumps(v)
+    s=np.arange(0,REACH+.1,.25).round(2); v=dict(s=s.tolist(),**{n:np.interp(s,*prof[n]).round(4).tolist() for n in ('LEFT','RIGHT')}); _v.clear(); _v.update(v); _w.clear(); t=json.dumps(v)
     if not os.path.exists(F_) or open(F_).read()!=t: open(F_,'w').write(t)
 _w={}
-def way(n,reach=46.):
+def way(n,reach=REACH):      # must reach past END+RUN+2 of both ways, or the last height is laid over all the rest
     if n not in _w:
         import plan; l=getattr(plan,n); s=np.arange(-1.2,reach,.05); p=l.p[0]; t=l.dir[0]; q=np.where(s[:,None]<0,p+t*s[:,None],l.at(np.maximum(s,0))[0]); f=to_frame(q); z=np.interp(s,J[n+'_s'],J[n+'_z']); e=END[n]
         g=np.interp(s,survey()['s'],survey()[n])-Z0; k=np.abs(s-e).argmin(); z=np.where(s<=e,z,g+(z[k]-g[k])*(1-soft((s-e)/RUN))); _w[n]=Way(s,*f.T,z)

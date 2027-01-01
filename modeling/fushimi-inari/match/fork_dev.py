@@ -38,15 +38,25 @@ def mixed(f,g=.6):
     from scipy.ndimage import median_filter
     z=np.load(f); a=z['a'].astype('f8')
     if 'raw' not in z.files or not g: return a
-    r=z['raw'].astype('f8'); l=r@LW; m=median_filter(l,5); hot=(l>3.*m+.3*np.median(l))&(l>1.8*(a@LW)); r=np.where(hot[...,None],a,r); from scipy.ndimage import gaussian_filter as gf
+    r=z['raw'].astype('f8'); l=r@LW; m=median_filter(l,5); hot=(l>1.7*m+.06*np.median(l))&(l>1.5*(a@LW)); r=np.where(hot[...,None],a,r); from scipy.ndimage import gaussian_filter as gf
     q=np.stack([gf(a[...,i],6*a.shape[1]/1280) for i in range(3)],-1); leaf=np.clip((q[...,1]/np.maximum(q[...,0],1e-4)-.93)/.12,0,1)*np.clip((q[...,1]/np.maximum(q[...,2],1e-4)-1.22)/.20,0,1); G=(g*gf(leaf,3))[...,None]; return a*(1-G)+r*G      # only in leaves: paint and stone are smooth
 def clarity(y,k,s):
     """middle-sized contrast, as such a photograph has been given in its developing"""
     from scipy.ndimage import gaussian_filter as gf
     l=y@LW; h=l-gf(l,s); return np.clip(y+(np.clip(h,-.25,.25)*k*(1-np.abs(2*l-1)**3))[...,None],0,1)
+AREAS=dict(tie_l=(200,176,540,194),tie_r=(770,178,1100,188),row_l=(185,300,300,420),far_l=(400,300,500,360),row_r=(740,330,820,430),far_r=(870,320,940,370),post_l=(133,300,160,480),post_r=(1126,300,1155,500),way_l=(350,520,480,640),way_r=(830,520,960,640),slab=(440,760,640,810),front=(250,800,1000,850),col_l=(30,200,105,600),col_r=(1180,200,1250,600),wood=(300,10,1100,60),black=(145,560,162,640))
+def by_region(a,p,ph):
+    """last step of the fit: exposure, balance, contrast and colour so that the means of large surfaces agree (composition is the same, so they can be compared one by one)"""
+    k=a.shape[1]/1280; cut=lambda i:[i[int(y0*k):int(y1*k),int(x0*k):int(x1*k)].reshape(-1,3) for x0,y0,x1,y1 in AREAS.values()]; A_=[q[::max(1,len(q)//1500)] for q in cut(a)]; T=np.array([q.mean(0) for q in cut(ph)]); w=np.array([.5 if n in('wood','far_r','far_l') else 1. for n in AREAS])[:,None]; S=np.array([.3,.2,.2,.15,.01,.12,.03,.002])
+    M=lambda u:np.array([enc(film(q,p+u*S)).mean(0) for q in A_])
+    def f(u):
+        v=p+u*S
+        if v[3]<.9 or not -.01<=v[4]<.1 or not 0<=v[6]<.2 or v[7]<0: return 9.
+        return float((np.sqrt((M(u)-T)**2+4e-4)*w).mean()+.0012*(u**2).sum())
+    r=minimize(f,np.zeros(8),method='Nelder-Mead',options=dict(maxiter=900,adaptive=True)); print('by region: mean error %.4f -> %.4f'%(np.abs(M(np.zeros(8))-T).mean(),np.abs(M(r.x)-T).mean()),np.round(p+r.x*S,3).tolist()); print({n:((m-t)*255).round().astype(int).tolist() for n,m,t in zip(AREAS,M(r.x),T)}); return p+r.x*S
 if __name__=='__main__':
     f=sys.argv[1]; k={x.split('=')[0]:float(x.split('=')[1]) for x in sys.argv[2:] if '=' in x}; a=mixed(f+'/q_fork.npz',k.pop('grain',.42)) if os.path.exists(f+'/q_fork.npz') else exr(f+'/q_fork.exr'); h,w=a.shape[:2]; ph=photo(os.path.join(H,'../../work/fushimi-inari/refs/torii/07_double_path.jpg'),(w,h)); cl=k.pop('clarity',.45); k={**dict(blur=.3,sharp=1.0,noise=.006),**k};      # fine detail measured against the photograph
     best=None
     for q in ([k.pop('lift')] if 'lift' in k else (0.,.15,.3,.45,.6)):      # how far the shadows were opened is part of the fit
         b=lift(a,q) if q else a; p=fit(b,ph,n=128); d_=np.abs(small(enc(film(b,p)),128)-small(ph,128)).mean(); print('  lift %.2f difference %.4f'%(q,d_)); best=(d_,q,p) if best is None or d_<best[0] else best
-    d_,q,p=best; p=np.array(p); p[5]*=k.pop('colour',1.15); y=clarity(camera(lift(a,q) if q else a,p,**k),cl,9*w/1280); write(y,f+'/q_fork.jpg'); json.dump(dict(lift=q,film=p.tolist(),clarity=cl),open(f+'/q_fork.json','w')); pair=np.ones((h,w*2+8,3)); pair[:,:w]=ph; pair[:,w+8:]=y; write(pair,f+'/q_fork_pair.jpg',92); print('lift %.2f, difference of the small pictures %.4f'%(q,np.abs(small(y)-small(ph)).mean()))
+    d_,q,p=best; p=by_region(lift(a,q) if q else a,np.array(p),ph) if k.pop('region',1) else np.array(p); y=clarity(camera(lift(a,q) if q else a,p,**k),cl,9*w/1280); write(y,f+'/q_fork.jpg'); json.dump(dict(lift=q,film=p.tolist(),clarity=cl),open(f+'/q_fork.json','w')); pair=np.ones((h,w*2+8,3)); pair[:,:w]=ph; pair[:,w+8:]=y; write(pair,f+'/q_fork_pair.jpg',92); print('lift %.2f, difference of the small pictures %.4f'%(q,np.abs(small(y)-small(ph)).mean()))

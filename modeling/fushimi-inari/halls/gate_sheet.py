@@ -41,17 +41,15 @@ def notice(w,h,ppm):
     """board at the water basin, all invented: title, four small line drawings of hands and ladle, a few lines of small writing under and beside them"""
     from PIL import ImageFont; import glob
     F=next(p for p in ('/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf',WORK+'/font/YujiSyuku-Regular.ttf') if os.path.exists(p)); B_=next(iter(glob.glob(WORK+'/font/YujiBoku-Regular.ttf')+glob.glob(HERE+'/../work/rolling-houses/font/YujiBoku-Regular.ttf')),F); W,H=int(w*ppm),int(h*ppm); im=Image.new('RGB',(W,H),(226,229,233)); d=ImageDraw.Draw(im); K=ppm/1000; f=lambda p,s:ImageFont.truetype(p,int(s*K)); ink=(26,26,30); g=(92,92,98); r=np.random.default_rng(3)
-    for i,c in enumerate('手水のつかいかた'): d.text((w*ppm-(8-i)*103*K-22*K,10*K),c,font=f(B_,98),fill=ink)
-    T=('ひしゃくに水をくみ\n左手をすすぎます','持ちかえて右手を\nすすぎます','左手に水をうけて\n口をすすぎます','柄を立てて流し\nもとへ伏せます')
+    for i,c in enumerate('手水のつかいかた'): d.text((w*ppm-(8-i)*112*K-18*K,6*K),c,font=f(B_,116),fill=ink,stroke_width=int(2.5*K),stroke_fill=ink)
+    d.line([(30*K,134*K),(W-30*K,134*K)],fill=g,width=int(4*K)); T=('左手を\nすすぐ','右手を\nすすぐ','口を\nすすぐ','柄を\nながす')
     def hand(x,y,s,a): 
         t=np.linspace(0,1,12); R_=np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]]); P=lambda q:[tuple(np.array([x,y])*K+R_@(np.array(p)*s*K)) for p in q]; L=dict(fill=ink,width=max(2,int(4*K)),joint='curve')
         d.line(P([(-60,26),(-22,24),(6,30),(30,24),(34,14),(8,12)]),**L); d.line(P([(-60,-16),(-26,-20),(-6,-34),(4,-30),(-8,-12),(40,-12),(44,-4),(40,4),(8,4)]),**L); d.line(P([(40,4),(46,10),(34,14)]),**L)
-    for i,t in enumerate(T):
-        x=(.5+i)*w*1000/4-24; y=222; hand(x+4,y+34,.95,(-.1,.15,-.5,.9)[i]); d.ellipse([(x-52)*K,(y-62)*K,(x-4)*K,(y-28)*K],outline=ink,width=int(4*K)); d.line([((x-8)*K,(y-48)*K),((x+62)*K,(y-(70,58,84,20)[i])*K)],fill=ink,width=int(6*K)); d.multiline_text(((x-80)*K,(y+88)*K),t,font=f(F,21),fill=ink,spacing=6*K); d.multiline_text(((x-80)*K,(y+146)*K),('水はすくう分だけ\n半分のこします','そでをおさえて\nゆっくりそそぎます','くちびるは\nつけません','にぎった所を\n洗いきよめます')[i],font=f(F,17),fill=g,spacing=5*K)
-        for j,c in enumerate('一二三四'[i]+'　'+('左の手','右の手','口','柄')[i]): d.text(((x+78)*K,(y-66+j*25)*K),c,font=f(F,24),fill=(150,40,36) if j==0 else ink)
-        for j in range(3): X=(x-30+j*9)*K; d.line([(X,(y-26)*K),(X+r.uniform(-4,4)*K,(y+12)*K)],fill=(70,120,170),width=int(2*K))
-        if i: d.line([((i*w*1000/4)*K,150*K),((i*w*1000/4)*K,(h*1000-84)*K)],fill=(176,178,184),width=int(2*K))
-    for j,t in enumerate(('一度にたくさん使わず、次の方にゆずってください。お子さまは大人の方とごいっしょに。','水は飲めません。ひしゃくに直接口をつけないでください。  社務所からのお願いです。')): d.text((34*K,(h*1000-70+j*30)*K),t,font=f(F,19.5),fill=g)
+    for i,t in enumerate(T):      # number, drawing, two short words: readable from the steps
+        x=(.5+i)*w*1000/4; y=218; hand(x+10,y+44,1.15,(-.1,.15,-.5,.9)[i]); d.ellipse([(x-58)*K,(y-62)*K,(x-2)*K,(y-22)*K],outline=ink,width=int(6*K)); d.line([((x-4)*K,(y-46)*K),((x+74)*K,(y-(70,58,84,20)[i])*K)],fill=ink,width=int(9*K)); d.text(((x-112)*K,(y-66)*K),'一二三四'[i],font=f(B_,46),fill=(150,40,36),stroke_width=int(1.5*K),stroke_fill=(150,40,36)); d.multiline_text(((x-88)*K,(y+98)*K),t,font=f(F,62),fill=ink,spacing=4*K,stroke_width=int(1.6*K),stroke_fill=ink)
+        if i: d.line([((i*w*1000/4)*K,150*K),((i*w*1000/4)*K,(h*1000-76)*K)],fill=(176,178,184),width=int(3*K))
+    d.text((34*K,(h*1000-66)*K),'水は飲めません。次の方へおゆずりください。',font=f(F,40),fill=g)
     a=np.asarray(im,float)/255; return np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
 def write(name,S,it,rough):
     N=S.shape[0]; b=np.where(S<=.0031308,S*12.92,1.055*np.clip(S,1e-9,1)**(1/2.4)-.055); f=TEX+'/signs.json'; Image.fromarray((b.clip(0,1)*255+.5).astype('u1')).save(TEX+'/sign_%s.png'%name); J=json.load(open(f)) if os.path.exists(f) else {}; J[name]=dict(file='sign_%s.png'%name,px=[S.shape[1],N],items=it,alpha=False,rough=rough); json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f); print('sheet',name,list(it))
