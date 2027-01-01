@@ -14,13 +14,12 @@ for d in np.arange(-1.5,1.6,1.): add('grate',on(HILL,HILL.len-.15,d,dz=.012))
 for s in (1,-1):
     M=on(HILL,HILL.len-3.75,s*2.95,dz=-.05); add('pedestal_fox',M); add('fox_stone_jewel' if s<0 else 'fox_stone_scroll',M@move(0,0,PF)@turn('z',90*s))
 # ---- small lanterns in the tunnels, hooked to the tie beam nearest to every ninth metre; on the left for those who come down
-for line in (RIGHT,LEFT):
+LA=json.load(open(HERE+'/match/posts.json'))['lanterns']
+for name,line,rest in (('RIGHT',RIGHT,(5.5,14.5,23.5,32.5,41.5,50.5,59.,76.5)),('LEFT',LEFT,(5.5,14.5,23.5,32.5,41.,50.,57.))):      # two of them where photographs show them, the others about every nine metres
     s,d=line.sd(TP[:,:2]); ok=np.flatnonzero(np.abs(d)<.25)
-    for w in np.arange(5.5,line.len-1,9.): i=ok[np.argmin(np.abs(s[ok]-w))]; M=np.r_[np.array(T[i]['m']).reshape(3,4),[[0,0,0,1]]]; M[:3,:3]=place((0,0,0),math.atan2(M[1,0],M[0,0]))[:3,:3]; add('lantern_black_off',M@move(.60,0,1.852)@turn('z',45+((i*7)%9-4)*1.5),lit='props/lantern_black_on',dry=0)
+    for w,side in [(x,None) for x in rest]+[tuple(x) for x in LA[name]]: i=ok[np.argmin(np.abs(s[ok]-w))]; M=np.r_[np.array(T[i]['m']).reshape(3,4),[[0,0,0,1]]]; M[:3,:3]=place((0,0,0),math.atan2(M[1,0],M[0,0]))[:3,:3]; add('lantern_black_off',M@move(.48 if side is None else side,0,1.722)@turn('z',45+((i*7)%9-4)*1.5)@np.diag([.66,.66,.66,1.]),lit='props/lantern_black_on',dry=0)
 # ---- the gate: red standing lanterns at the foot of the stairs, foxes at the head of them
 for s in (1,-1):
     v=s*5.3; u=-13.1; add('lantern_red_off',place((*hall(u,v),hg(u,v)-.03),YAW),lit='props/lantern_red_on')
     v=s*5.65; u=-5.45; z=39.86; add('pedestal_gate',place((*hall(u,v),z),YAW)); add('fox_bronze_key' if s>0 else 'fox_bronze_jewel',place((*hall(u,v),z+2.10),AX if s>0 else AX+math.pi)); print('fox',s,hall(u,v).round(2),'ground round it',[round(hg(u+x,v+y),2) for x in(-1.2,1.2) for y in (-1.2,1.2)])
-# ---- the board beside the stairs
-add('notice_board',place((*hall(-12.5,-8.0),hg(-12.5,-8.0)-.02),YAW+.12))
 if __name__=='__main__': json.dump(P,open(OUT+'/place_props.json','w')); print(len(P),'placed'); import collections; print(collections.Counter(e['geo'] for e in P)); [print('  missing',g) for g in {e['geo'] for e in P} if not os.path.exists(GEO+'/%s.npz'%g)]

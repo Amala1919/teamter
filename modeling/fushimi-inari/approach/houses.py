@@ -60,7 +60,7 @@ def meter(m,M):
 def cooler(m,M):
     """outdoor part of an air conditioner with its pipe cover"""
     o=Mesh(); block(o,(-.40,-.33,.06),(.40,-.05,.62),'plaster',.014,tint=(.84,.83,.78),size=(.3,2.)); lathe(o,[(.215,0),(.215,.012),(.205,.016),(.20,.004),(.05,.006),(0,.007)],'plaster',n=32,M=upright((-.10,-.33,.34)),tint=(.45,.45,.44)); [tube(o,[(-.10+r*math.cos(t),-.348,.34+r*math.sin(t)) for t in np.linspace(0,2*np.pi,25)],.003,'plaster',n=5,ends=False,tint=(.7,.7,.66)) for r in np.linspace(.05,.20,6)]; [block(o,(x-.05,-.36,0),(x+.05,-.02,.06),'concrete_old',.006,tint=(.5,.5,.5)) for x in (-.28,.28)]; block(o,(.30,-.05,.50),(.37,-.0,2.3),'plaster',.008,tint=(.80,.78,.72)); m.join(o,M)
-def frame_wall(m,M,W,H,bays,seed=0,post=.12,base=.22,mat='plaster',tint=(1,1,1),wood='wood_dark',wt=WD,low=None,q=1.,top=.16,skirt=.9):
+def frame_wall(m,M,W,H,bays,seed=0,post=.12,base=.22,mat='plaster',tint=(1,1,1),wood='wood_dark',wt=WD,low=None,q=1.,top=.16,skirt=1.7):
     """timber wall: posts, sill, plate, filled fields. bays=[(width share, [(kind, x0, z0, x1, z1 in shares of the field)], low?)]. M: middle of the foot, front -y"""
     tot=sum(b[0] for b in bays); x=-W/2; o=Mesh(); xs=[x]
     for i,b in enumerate(bays):

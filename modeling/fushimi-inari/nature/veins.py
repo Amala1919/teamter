@@ -15,7 +15,7 @@ def maple_pic(rs,c,heart,tip,h=512,w=512):
         d=np.angle(np.exp(1j*(t-a))); q=r*np.sin(np.clip(d,-1.5,1.5)); l=r*np.cos(d); ok=(np.abs(d)<.34)|(r<.12); rib=np.maximum(rib,np.exp(-(q/(.011*(1.15-np.clip(l,0,1))+.003))**2)*(l>0)*ok); s=np.exp(-((np.mod((l-.9*np.abs(q))*13,1)-.5)/.10)**2)*(np.abs(d)<.33)*(l>.12); side=np.maximum(side,s)
     f=np.clip(r/.95+.10*big+.05*mid,0,1)[...,None]; G=np.array(heart)*(1-f)**1.3+np.array(tip)*(1-(1-f)**1.3); C=np.array(c)*G*(1+.07*big+.05*mid+.02*fog(rs,h,w,1.5))[...,None]; C=C*(1+.07*side[...,None])*(1+rib[...,None]*A(.25,.55,.5)); C=C*(1-.50*np.clip((fog(rs,h,w,4.)-2.7)*3,0,1)[...,None]); return C
 HEART=dict(momiji_red=((1.12,3.6,1.8),(.95,.75,.9)),momiji_orange=((1.05,1.9,1.5),(.95,.72,.7)),momiji_gold=((.86,1.08,1.1),(1.04,.86,.8)),momiji_green=((.80,.98,1.),(1.5,.92,.8)),momiji_wine=((1.3,1.8,1.3),(.85,.8,.9)))
-LIVE=('kusu','shii','kashi','under','ivy'); DEAD=('kusu_old','ever_old','lit_brown','lit_red','lit_grey','lit_dark')
+LIVE=('kusu','shii','kashi','under','ivy','ever_new'); DEAD=('kusu_old','ever_old','lit_brown','lit_red','lit_grey','lit_dark')
 if __name__=='__main__':
     q=leaves_json(); add={}
     for i,k in enumerate((*HEART,*LIVE,*DEAD)):

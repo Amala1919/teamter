@@ -5,18 +5,24 @@ PAINT=(('shu_new',.26),('shu_mid',.46),('shu_old',.28))
 def shapes(name,n,seed,**k):
     R=np.random.default_rng(seed); L=[]
     for i in range(n):
-        p=['shu_new','shu_mid','shu_old'][np.searchsorted(np.cumsum([w for _,w in PAINT]),(i+.5)/n)]; r=k['r']*(R.uniform(.96,1.05) if i%9 else 1.14); t=1+R.normal(0,.045); m=torii(r=r,W=k['W']+R.normal(0,.03),H=k['H']+R.normal(0,.035),sleeve=k['sleeve']+R.normal(0,.025),nuki=k['nuki']+R.normal(0,.01),ring=k.get('ring',0.),lean=k['lean'],big=k.get('big',False),over=k['over'],rise=k['rise'],paint=p,ho=i,seed=seed+i,plaque=True,tint=(t*R.uniform(.97,1.03),t*R.uniform(.92,1.08),t),moss=k.get('moss',1.)); check(m,name+str(i)) if i==0 else None; save('torii/%s%d'%(name,i),m); L.append((r,p))
+        p=['shu_new','shu_mid','shu_old'][np.searchsorted(np.cumsum([w for _,w in PAINT]),(i+.5)/n)]; r=k['r']*(R.uniform(.96,1.05) if i%9 else 1.14); t=1+R.normal(0,.045); m=torii(r=r,W=k['W']+R.normal(0,.03),H=k['H']+R.normal(0,.035),sleeve=k['sleeve']+R.normal(0,.025),nuki=k['nuki']+R.normal(0,.01),ring=k.get('ring',0.),lean=k['lean'],big=k.get('big',False),over=k['over'],rise=k['rise'],paint=p,beam='shu_beam' if (i*7)%10<7 else p,ho=i,seed=seed+i,plaque=True,tint=(t*R.uniform(.97,1.03),t*R.uniform(.92,1.08),t),moss=k.get('moss',1.)); check(m,name+str(i)) if i==0 else None; save('torii/%s%d'%(name,i),m); L.append((r,p))
     return L
-def row(out,name,shp,line,s0,s1,gap,seed,jit=1.):
-    """one behind the other along a line; they face the one who arrives"""
-    R=np.random.default_rng(seed); s=s0; last=-1; k=0
+def row(out,name,shp,line,s0,s1,gap,seed,jit=1.,known=(),half=0.,thick=()):
+    """one behind the other along a line; they face the one who arrives. In bends the posts on the inner side just clear each other. known: measured places (match/posts.json), nothing is invented between them"""
+    R=np.random.default_rng(seed); last=-1; k=0; K=sorted((t[0],t[1],t[2],b['mid']) for b in known for t in b['T']); spans=[(min(t[0] for t in b['T'])-.10,max(t[0] for t in b['T'])+.17) for b in known]; todo=[(s,t,r,mid) for s,t,r,mid in K]; s=s0
+    h=np.unwrap(np.arctan2(line.dir[:,1],line.dir[:,0])); bend=np.abs(np.gradient(h,line.t))
     while s<s1:
-        i=int(R.integers(len(shp))); i=(i+1)%len(shp) if i==last else i; last=i; r=shp[i][0]; p,d=line.at(s,R.normal(0,.018*jit)); yaw=math.atan2(d[0,1],d[0,0])-math.pi/2+R.normal(0,.022*jit); odd=3. if R.random()<.033 else 1.; z=float(ground(p)[0]); M=place((*p[0],z-.03),yaw)@turn('x',R.normal(0,.75*jit*odd))@turn('y',R.normal(0,.45*jit*odd)); out.append(dict(geo='torii/%s%d'%(name,i),m=M[:3].round(5).ravel().tolist(),ins=int(R.integers(30)),line=name,s=round(s,2))); s+=2*r+(R.uniform(*gap) if R.random()>.05 or gap[1]>.2 else R.uniform(.13,.23)); k+=1
+        w=next((b for a,b in spans if a<s<b),None)
+        if w: s=w+.02; continue
+        todo.append((s,0.,None,0.)); f=max(.35,1-float(np.interp(s,line.t,bend))*half); s+=max(.151+(R.uniform(*gap)*(.5 if f<.9 else 1) if R.random()>.05 or gap[1]>.2 or f<.9 else R.uniform(.13,.23)),.135/f) if half else 2*shp[0][0]+R.uniform(*gap)
+    ins=list(R.permutation(60)) if half else [0]
+    for s,t,r,mid in sorted(todo):
+        i=int(R.choice(thick)) if r and r>.08 and len(thick) else int(R.integers(len(shp))); i=(i+1)%len(shp) if i==last else i; last=i; meas=r is not None; p,d=line.at(s,-mid+R.normal(0,.018*jit*(.3 if meas else 1))); yaw=math.atan2(d[0,1],d[0,0])-math.pi/2+math.radians(t)+R.normal(0,.022*jit*(.3 if meas else 1)); odd=3. if R.random()<.033 and not meas else 1.; z=float(ground(p)[0]); M=place((*p[0],z-.03),yaw)@turn('x',R.normal(0,.75*jit*odd))@turn('y',R.normal(0,.45*jit*odd)); out.append(dict(geo='torii/%s%d'%(name,i),m=M[:3].round(5).ravel().tolist(),ins=int(ins[k%len(ins)]),line=name,s=round(s,2))); k+=1
     print(name,k,'over %.1f m'%(s1-s0),flush=True)
 if __name__=='__main__':
-    small=shapes('s',16,100,r=.0755,W=1.76,H=2.185,sleeve=.575,nuki=.335,lean=.018,over=.36,rise=.06); big=shapes('b',12,300,r=.135,W=2.56,H=3.16,sleeve=.50,nuki=.50,ring=.13,lean=.020,over=.55,rise=.085,moss=1.3,big=True); O_=[]
+    small=shapes('s',16,100,r=.0755,W=1.61,H=2.125,sleeve=.545,nuki=.335,lean=.018,over=.36,rise=.06); big=shapes('b',12,300,r=.135,W=2.56,H=3.16,sleeve=.50,nuki=.50,ring=.13,lean=.020,over=.55,rise=.085,moss=1.3,big=True); O_=[]
     a=float(HILL.sd([(119.2,12.5)])[0][0]); row(O_,'b',big,HILL,a,HILL.len-4.3,(.55,1.05),1)
-    row(O_,'s',small,RIGHT,1.25,RIGHT.len-.2,(.035,.080),2); row(O_,'s',small,LEFT,1.25,LEFT.len-.2,(.035,.080),3)
+    B=json.load(open(HERE+'/match/posts.json')); thick=[i for i in range(16) if i%9==0]; row(O_,'s',small,RIGHT,1.25,RIGHT.len-.2,(.035,.080),2,known=[B['bend']],half=.80,thick=thick); row(O_,'s',small,LEFT,1.25,LEFT.len-.2,(.035,.080),3,known=[B['night'],B['long']],half=.80,thick=thick)
     for n,s,g in (('one',SANDO.sd([(-139,-9.6)])[0][0],None),('two',SANDO.sd([(-31.7,-2.9)])[0][0],None)):      # the two great torii of the approach
         m=torii(r=.53,W=8.34,H=8.45,lean=.041,sleeve=1.07,ring=0.,nuki=1.55,taper=.01,size=(.66,.44,.40,.52),bow=4.,can=1.36,reach=6.88,band=.73,paint='shu_new' if n=='two' else 'shu_mid',top='sumi_old',rise=.24,over=2.88,seed=5,front=False,plaque=True,big=True,moss=.5); check(m,n); save('torii/great_'+n,m); p,d=SANDO.at(s); O_.append(dict(geo='torii/great_'+n,m=place((*p[0],float(ground(p)[0])-.03),math.atan2(d[0,1],d[0,0])-math.pi/2)[:3].round(5).ravel().tolist(),line='sando',s=float(s)))
     json.dump(O_,open(OUT+'/place_torii.json','w')); print(len(O_))

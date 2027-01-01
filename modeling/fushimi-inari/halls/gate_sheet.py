@@ -22,9 +22,27 @@ def brocade(w,h,ppm,pitch,r):
         for s in (-1,1):
             X,Y=x+p/2,cy+s*q*.62; e=q*.30; d.polygon([(X-e,Y),(X,Y-e*.7),(X+e,Y),(X,Y+e*.7)],fill=ink); d.polygon([(X-e*.5,Y),(X,Y-e*.35),(X+e*.5,Y),(X,Y+e*.35)],fill=lt)
     a=np.asarray(im.resize((w,h),Image.LANCZOS),float)/255; a=np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4); y,x=np.mgrid[0:h,0:w]; return a*(.90+.10*np.sin(x*2.1)*np.sin(y*2.1))[...,None]*(1+.05*G(R.normal(0,1,(h,w)),8)[...,None]*8)
+def hanging(w,h,ppm,n,band=.19,sw=.072):
+    """one whole blind: bamboo, band along the top, n upright bands"""
+    W,H=int(w*ppm),int(h*ppm); S=blind(W,H,ppm); S[:int(band*ppm)]=brocade(W,int(band*ppm),ppm,.215,.078)
+    for i in range(n): c=int(W*(i+1)/(n+1)); k=int(sw*ppm); S[int(band*ppm):,c-k//2:c-k//2+k]=np.rot90(brocade(H-int(band*ppm),k,ppm,.10,.026))
+    k=int(.012*ppm); S[int(band*ppm):int(band*ppm)+k]*=np.linspace(.45,1,k)[:,None,None]; return S      # thin line of shade below the band
+def cloth(w,h,ppm,crest,seam=.05,base=(.66,.645,.60),dye=(.040,.020,.105)):
+    """one strip of the white curtain: plain weave, red and blue band along its right edge, round flower of twelve petals in dark purple"""
+    from halls.fittings import petals
+    W,H=int(w*ppm),int(h*ppm); y,x=np.mgrid[0:H,0:W]; t=1+.030*np.sin(x*np.pi/1.5)*np.sin(y*np.pi/1.5)+.030*G(R.normal(0,1,(H,W)),(.6,9))*3+.030*G(R.normal(0,1,(H,W)),(9,.6))*3; S=np.array(base)[None,None]*t[...,None]; q=int(seam/2*ppm); S[:,W-2*q:W-q]=np.array((.42,.016,.014))*t[:,W-2*q:W-q,None]; S[:,W-q:]=np.array((.030,.036,.115))*t[:,W-q:,None]
+    if crest:
+        K=3; im=Image.new('L',(W*K,H*K)); d=ImageDraw.Draw(im); G_,disc=petals(.185,12,.26,.10); cx,cy=(w/2-seam/2)*ppm*K,h*.44*ppm*K
+        for g in G_+[disc]: d.polygon([(cx+a*ppm*K,cy-b*ppm*K) for a,b in g.exterior.coords],fill=255)
+        a=np.asarray(im.resize((W,H),Image.LANCZOS),float)/255; a=np.clip(G(a,.8)*1.02,0,1)[...,None]; S=S*(1-a)+np.array(dye)*t[...,None]*a
+    return S
+def write(name,S,it,rough):
+    N=S.shape[0]; b=np.where(S<=.0031308,S*12.92,1.055*np.clip(S,1e-9,1)**(1/2.4)-.055); f=TEX+'/signs.json'; Image.fromarray((b.clip(0,1)*255+.5).astype('u1')).save(TEX+'/sign_%s.png'%name); J=json.load(open(f)) if os.path.exists(f) else {}; J[name]=dict(file='sign_%s.png'%name,px=[S.shape[1],N],items=it,alpha=False,rough=rough); json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f); print('sheet',name,list(it))
 if __name__=='__main__':
-    N=2048; S=np.zeros((N,N,3)); it={}; ppm=1060
-    def put(name,a,x,y,wm,hm): h,w=a.shape[:2]; S[y:y+h,x:x+w]=a; it[name]=dict(uv=[(x+1)/N,1-(y+h-1)/N,(x+w-1)/N,1-(y+1)/N],w=wm,h=hm)
-    put('blind',blind(2048,900,ppm),0,0,2048/ppm,900/ppm); put('band',brocade(2048,212,ppm,.215,.082),0,920,2048/ppm,.2); put('strip',np.rot90(brocade(860,70,ppm,.10,.026)),0,1150,70/ppm,860/ppm)
-    b=np.where(S<=.0031308,S*12.92,1.055*np.clip(S,1e-9,1)**(1/2.4)-.055); Image.fromarray((b.clip(0,1)*255+.5).astype('u1')).save(TEX+'/sign_gate.png')
-    f=TEX+'/signs.json'; J=json.load(open(f)) if os.path.exists(f) else {}; J['gate']=dict(file='sign_gate.png',px=[N,N],items=it,alpha=False,rough=.62); json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f); print('sheet gate',list(it))
+    N=2048
+    def sheet(parts):
+        S=np.zeros((N,N,3)); it={}
+        for name,a,x,y,wm,hm in parts: h,w=a.shape[:2]; S[y:y+h,x:x+w]=a; it[name]=dict(uv=[(x+2)/N,1-(y+h-2)/N,(x+w-2)/N,1-(y+2)/N],w=wm,h=hm)
+        return S,it
+    write('gate',*sheet([('blind3',hanging(1.86,.79,1095,3),0,0,1.86,.79),('blind2',hanging(2.11,.79,965,2),0,900,2.11,.79)]),.62)
+    write('gate_cloth',*sheet([('plain',cloth(.52,1.29,1500,False),0,0,.52,1.29),('crest',cloth(.52,1.29,1500,True),800,0,.52,1.29)]),.85)

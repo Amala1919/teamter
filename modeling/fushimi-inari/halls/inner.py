@@ -4,14 +4,14 @@ from wood_b import *; from fittings import ridge_end
 from scipy.interpolate import PchipInterpolator as Pc
 Q=float(sys.argv[1]) if len(sys.argv)>1 else 1.
 m=Mesh(); CG='copper_green'
-YE=6.5; XV=9.85; YC=4.72; XC=[-8.18,-3.77,3.77,8.18]      # half depth and half length of the main roof, posts
+YE=6.5; XV=10.55; YC=4.72; XC=[-8.18,-3.77,3.77,8.18]      # half depth and half length of the main roof, posts
 YB=-10.72; YH=-10.42; YP=-8.93; XP=3.58; PW=.42           # front edge of the porch, its curved board, its posts
 # ---- main roof: two slopes, a little lift at the ends, rounded down at the verges
 f=Pc([0,1,2,3,4,5,5.8,6.5],[4.76,4.99,5.33,5.82,6.45,7.23,7.95,8.66]); tt=np.linspace(0,6.5,400); LL=np.r_[0,np.cumsum(np.hypot(np.diff(tt),np.diff(f(tt))))]; LT=LL[-1]; T_=lambda v:np.interp(v,LL,tt)
 def H(t,x): c=XV-np.abs(x); return f(t)+.30*np.maximum(0,1-c/4.2)**2.6*np.maximum(0,1-np.asarray(t)/4.)**1.5-.46*np.clip((1.3-c)/1.3,0,1)**2.2*sd(np.asarray(t)/1.8)
 def front(u,v): t=T_(v)+np.minimum(v,0); return np.stack([u,-YE+t,H(np.maximum(t,0),u)+np.minimum(t,0)*.2],-1)
 def back(u,v): p=front(-u,v); return np.stack([p[...,0],-p[...,1],p[...,2]],-1)
-copper(m,front,-XV,XV,0,LT-.02,seed=1,du=.32); copper(m,back,-XV,XV,0,LT-.02,seed=2,du=.6)
+copper(m,front,-XV,XV,0,LT-.02,seed=1,du=.6,fine=XV-1.5); copper(m,back,-XV,XV,0,LT-.02,seed=2,du=1.2,fine=XV-1.5)
 x=dense(-XV,XV,.3); TH=.42
 for s in (-1,1): thick_edge(m,line3(x,H(0*x,x)-.004,s*YE),(0,0,-1),(0,s,0),TH,n=6,seed=s+1,inner=.30)
 yv=np.linspace(-YE,YE,81)
@@ -23,31 +23,31 @@ vc=np.c_[yv,vz]
 for s in (-1,1):
     M=place((0,0,0),s*math.pi/2); c=vc if s>0 else np.c_[-yv[::-1],vz[::-1]]; ok=rect(-YE+.25,0,YE-.25,20); d0=-(XV-.42)
     plate(m,board(c,TH-.03,TH+.15,ok),.05,WHITE,.004,1,M@upright((0,d0+.01,0))); plate(m,board(c,TH+.14,TH+.42,ok),.08,OLD,.006,2,M@upright((0,d0+.03,0)))
-    AG=Along(c); m.join(apex_plate(c,TH-.02,TH+.42,1.05,M,d0-.052,r=.14)); za=float(vz.max())-(TH+.42)*2.15; m.join(gegyo(.95,OLD,neck=.45),M@move(0,d0-.02,za))
+    AG=Along(c); m.join(apex_plate(c,TH-.02,TH+.42,1.05,M,d0-.052,r=.14,res=.010)); za=float(vz.max())-(TH+.42)*2.15; m.join(gegyo(.95,OLD,neck=.45),M@move(0,d0+.045,za))
     for sg in (-1,1):
-        AG.put(m,foliage_plate(.86,.38,res=.008),AG.find(sg*3.1,TH+.2),TH+.20,M,d0-.055); x_,z_,_=AG.at(AG.find(sg*3.1,TH+.42),TH+.42); m.join(gegyo(.72,OLD,neck=.10),M@move(x_,d0-.02,z_-.05))
-        AG.put(m,mouth_plate(.80,.40,1 if sg<0 else 0,1 if sg>0 else 0,crest=False,res=.008),sg*(YE-.68),TH+.20,M,d0-.055)
+        AG.put(m,foliage_plate(.86,.38,res=.010),AG.find(sg*3.1,TH+.2),TH+.20,M,d0-.055); x_,z_,_=AG.at(AG.find(sg*3.1,TH+.42),TH+.42); m.join(gegyo(.72,OLD,neck=.10),M@move(x_,d0+.04,z_-.05))
+        AG.put(m,mouth_plate(.80,.40,1 if sg<0 else 0,1 if sg>0 else 0,crest=False,res=.010),sg*(YE-.68),TH+.20,M,d0-.055)
 # gable wall (white with red beams) and the rafters under the verge
 for s in (-1,1):
     M=place((0,0,0),s*math.pi/2); c=vc if s>0 else np.c_[-yv[::-1],vz[::-1]]; g=Polygon(np.r_[c,[[YE,0],[-YE,0]]]).buffer(0).difference(board(c,-.2,TH+.22)).intersection(rect(-YC-.1,3.6,YC+.1,20)); xw=8.18
     q=Mesh(); [q.add('solid',np.c_[t,np.zeros(3)],[(0,1,2)],t,WHITE,nrm=(0,0,1)) for t in tris(g)]; m.join(q,M@upright((0,-xw-.05,0)))
     for z,h,w in ((4.02,.28,.30),(5.30,.26,.26),(6.55,.24,.22)): b=g.intersection(rect(-9,z,9,z+h)).bounds; bar(m,(b[0]-(.6 if z<5 else .1),-xw,z),(b[2]+(.6 if z<5 else .1),-xw,z),w,h,M=M)
     for a,z0,z1 in ((0,4.3,8.0),(-2.4,4.3,5.3),(2.4,4.3,5.3),(-1.25,5.5,6.6),(1.25,5.5,6.6)): bar(m,(a,-xw,z0),(a,-xw,z1),.24,.24,up=(0,1,0),mid=True,M=M)
-    for i in range(6): xr=xw+.22+i*.235; r=board(c,TH+.20,TH+.32,rect(-YE+.45,0,YE-.45,20)); plate(m,r,.09,OLD,.004,1,M@upright((0,-xr+.045,0)),tint=tone())
+    for i in range(8): xr=xw+.22+i*.235; r=board(c,TH+.20,TH+.32,rect(-YE+.45,0,YE-.45,20)); plate(m,r,.09,OLD,.004,1,M@upright((0,-xr+.045,0)),tint=tone())
     r=board(c,TH+.17,TH+.20,rect(-YE+.4,0,YE-.4,20)); plate(m,r,XV-.45-xw,WHITE,0,1,M@upright((0,-xw,0)),tint=(.93,.92,.91))
 # ridge
 ridge_box(m,-XV+1.0,XV-1.0,8.62,lift=.10,w=.40,h=(.10,.24,.14),mat=CG,tint=(.52,.60,.52),bosses=(-7.5,-4.5,-1.5,1.5,4.5,7.5),r=.11)
 for s in (-1,1): m.join(ridge_end(1.02,.38,mat=CG,tint=(.60,.72,.64)),place((s*(XV-.92),0,8.12),s*math.pi/2)@np.diag([1.1,1,1,1.]))
 # ---- eaves of the main roof: two rows of rafters
-ZK=4.16; rs=lambda x:.26*np.maximum(0,1-(XV-abs(x))/4.2)**2.6; xr=(np.arange(-41,41)+.5)*.235
+ZK=4.16; rs=lambda x:.26*np.maximum(0,1-(XV-abs(x))/4.2)**2.6; xr=(np.arange(-44,44)+.5)*.235
 for M in (I4,place((0,0,0),math.pi)):
     eave_row(m,xr,-YC+.1,ZK+.03,-YC-.98,ZK-.27,.085,.11,M,rise=rs); eave_row(m,xr,-YC-.62,ZK-.045,-YE+.36,ZK-.17,.075,.095,M,rise=rs)
-    X_=dense(-9.68,9.68,.3)
+    X_=dense(-XV+.47,XV-.47,.3)
     for y0,z0,y1,z1,hh in ((-YC+.1,ZK+.03,-YC-.95,ZK-.265,.108),(-YC-.75,ZK-.03,-YE+.33,ZK-.17,.093)):
         q=Mesh(); skin(q,np.stack([np.c_[X_,0*X_+y,z+hh+rs(X_)*fr] for y,z,fr in ((y0,z0,0),(y1,z1,1))]),WHITE,tint=(.93,.92,.91)); m.join(q,M)
     bow(m,np.c_[X_,0*X_-YC-.92,ZK-.26+.11+rs(X_)],.09,.10,M=M); bow(m,np.c_[X_,0*X_-YE+.35,ZK-.17+.09+rs(X_)],.09,.14,M=M)
-    bar(m,(-9.5,-YC,ZK-.20),(9.5,-YC,ZK-.20),.24,.22,M=M)
-    for s in (-1,1): bar(m,(s*9.49,-YC,ZK-.203),(s*9.515,-YC,ZK-.203),.246,.226,GILT,b=.003,M=M)
+    bar(m,(-XV+.38,-YC,ZK-.20),(XV-.38,-YC,ZK-.20),.24,.22,M=M)
+    for s in (-1,1): bar(m,(s*(XV-.39),-YC,ZK-.208),(s*(XV-.365),-YC,ZK-.208),.257,.236,GILT,b=.003,M=M)
 # ---- the porch: curve of the upper edge of the black rim
 K=Pc(*zip(*[(0,7.10),(.5,7.08),(1.,7.03),(1.55,6.92),(2.1,6.75),(2.6,6.52),(3.05,6.22),(3.48,5.86),(3.95,5.50),(4.45,5.24),(4.9,5.10),(5.45,5.03),(6.05,5.05)])); XK=6.05
 xk=np.linspace(0,XK,800); AL=np.r_[0,np.cumsum(np.hypot(np.diff(xk),np.diff(K(xk))))]; AT=AL[-1]
@@ -72,7 +72,7 @@ yr=np.arange(YH+.18,-YE+.9,.235)
 wbz=board(ck,TP+.20,TP+.215,rect(-5.98,0,5.98,20)); plate(m,wbz,-YE+1.0-YH-.05,WHITE,0,1,upright((0,-YE+.95,0)),tint=(.95,.94,.93)); rg=board(ck,TP+.212,TP+.325,rect(-5.96,0,5.96,20)); rp=part(plate,rg,.085,RED,.004,1,upright((0,.0425,0))); many(m,rp,[move(0,y,0) for y in yr])
 gb=Mesh()
 for s in (-1,1):
-    for t,l in ((2.15,.24),(4.75,.24),(5.90,.16)): p,an=curve_at(s*t,TP+.27); block(gb,(-l/2,-.0475,-.063),(l/2,.0475,.062),GILT,.003,M=move(p[0],0,p[1])@turn('y',-an))
+    for t,l in ((2.15,.24),(4.75,.24),(5.90,.16)): p,an=curve_at(s*t,TP+.27); block(gb,(-l/2,-.051,-.066),(l/2,.051,.062),GILT,.003,M=move(p[0],0,p[1])@turn('y',-an))
 many(m,gb,[move(0,y,0) for y in yr],tint=(1,1,1))
 for s in (-1,1): bar(m,(s*5.985,YH+.06,4.235),(s*5.985,-YE+.2,4.235),.09,.335)      # fascia along the side eaves of the porch
 # gilt fittings on the curved board and the red carvings under them
@@ -89,8 +89,8 @@ def bent(w,h,t,off,seed=1,crest=True,res=.007,ends='both',mat=GILT,g=None,S=None
         for P,N in zip(B['pos'],B['nrm']):
             l=l0+P[:,0]; x=np.interp(l,L,xe); z=np.interp(l,L,Ke); dx=np.interp(l,L,dk[:,0]); dz=np.interp(l,L,dk[:,1]); o=off-P[:,2]; n0,n2=N[:,0].copy(),N[:,2].copy(); P[:,0]=x+dz*o; P[:,2]=z-dx*o; N[:,0]=n0*dx-n2*dz; N[:,2]=n0*dz+n2*dx
     m.join(q,move(0,YH-.045,0))
-AG=Along(ck); AG.put(m,mouth_plate(1.56,.385,res=.0065),0,TP+.20,y=YH-.048)
-for s in (-1,1): AG.put(m,foliage_plate(1.12,.42,res=.0065),s*3.30,TP+.20,y=YH-.048); AG.put(m,mouth_plate(1.02,.385,1 if s<0 else 0,1 if s>0 else 0,crest=False,seed=2),s*5.44,TP+.20,y=YH-.048)
+AG=Along(ck); AG.put(m,mouth_plate(1.56,.385,res=.008),0,TP+.20,y=YH-.048)
+for s in (-1,1): AG.put(m,foliage_plate(1.12,.42,res=.0078),s*3.30,TP+.20,y=YH-.048); AG.put(m,mouth_plate(1.02,.385,1 if s<0 else 0,1 if s>0 else 0,crest=False,seed=2,res=.008),s*5.44,TP+.20,y=YH-.048)
 for t,w,h,sk in ((0,1.45,.42,0),(-3.30,1.35,.46,.5),(3.30,1.35,.46,-.5)):
     g=pendant_board(w,h,sk); q=Mesh(); plate(q,g,.075,'wood_hinoki',.005,1,upright((0,.055,0)),tint=(1.0,.72,.28)); plate(q,g.buffer(-.0015),.012,RED,.004,1,upright((0,-.0165,0)),back=False); AG.put(m,q,t,TP+.395,y=YH+.01)
 # ornament on top of the porch: stepped box, house-shaped face with a gilt flower, three tubes, clouds on both sides; a low ridge runs back from it
@@ -123,11 +123,11 @@ for s in (-1,1):
 mm=lambda a,b,z,h,lift:np.c_[np.linspace(a,b,31),np.full(31,YP),z+lift*(1-np.linspace(-1,1,31)**2)]
 def rainbow(y,z,h,w,lift,x1=XP,green=True,Mx=I4):
     P=mm(-x1,x1,z,h,lift); P[:,1]=y; bow(m,P,w,h,b=.022,M=Mx); e=x1-1.15
-    for d,mat,ww,hh in ((-.034,GREEN,w+.012,.085),(-.052,'sumi_old',w*.92,.020)):
+    for d,mat,ww,hh in ((-.034,GREEN,w+.017,.085),(-.054,'sumi_old',w*.92,.020)):
         xx=np.linspace(-e,e,31); k=np.sqrt(np.clip(1-((np.abs(xx)-e+.10)/.10).clip(0,1)**2,.02,1)); P2=np.c_[xx,np.full(31,y),np.interp(xx,P[:,0],P[:,2])+d]; bow(m,P2,ww,hh,mat,b=.010,M=Mx,scale=np.c_[np.ones(31),k]) if green else None
     L=1.12; S=beam_scroll(L,h*.95,w=.0155); zl=lambda q:np.interp(q,P[:,0],P[:,2])+h*.56
     for sf in (0,1):
-        for s in (-1,1): T=[(np.c_[s*(-x1+PW/2+.10+p[:,0]),zl(-x1+PW/2+.10+p[:,0])+p[:,1]],r) for p,r in S]; scroll_line(m,T,Mx@move(0,y,0)@turn('z',180*sf)@move(0,-w/2+.002,0),t=.006)
+        for s in (-1,1): T=[(np.c_[s*(-x1+PW/2+.10+p[:,0]),zl(-x1+PW/2+.10+p[:,0])+p[:,1]],r) for p,r in S]; scroll_line(m,T,Mx@move(0,y,0)@turn('z',180*sf)@move(0,-w/2+.002,0),t=.0115)
 rainbow(YP,3.50,.33,.27,.05); rainbow(YP,4.36,.45,.30,.09)
 # white field behind the carvings
 g=Polygon(np.r_[ck,[[XK,3.5],[-XK,3.5]]]).buffer(0).difference(board(ck,-.3,TP+.33)).intersection(rect(-XP,4.82,XP,9)); q=Mesh(); [q.add('solid',np.c_[t,np.zeros(3)],[(0,1,2)],t,WHITE,nrm=(0,0,1)) for t in tris(g)]; m.join(q,upright((0,YP+.02,0)))
@@ -176,7 +176,7 @@ def kiri_leaf(w=.20,seed=0):
     R=np.random.default_rng(seed); o=unary_union([Polygon([(0,-.06),(.22,-.02),(.40,.10),(.50,.34),(.30,.36),(.24,.58),(.10,.72),(0,1.),(-.10,.72),(-.24,.58),(-.30,.36),(-.50,.34),(-.40,.10),(-.22,-.02)])]).buffer(-.03).buffer(.05); o=affinity.scale(o,w,w*.9,origin=(0,0)); V=[(np.array([(0,-.03),(0,.85)])*w,np.array([.022,.008])*w)]+[(np.array([(0,.10),(.20*s,.24),(.40*s,.30)])*w,np.array([.018,.013,.006])*w) for s in (-1,1)]+[(np.array([(0,.35),(.16*s,.52)])*w,np.array([.014,.006])*w) for s in (-1,1)]
     V=[(np.stack([np.interp(np.linspace(0,1,12),np.linspace(0,1,len(p)),p[:,i]) for i in (0,1)],-1),np.interp(np.linspace(0,1,12),np.linspace(0,1,len(p)),r)) for p,r in V]; b=Bump(V,1.1)
     def hf(p): d=shapely.distance(shapely.points(p),o.boundary); return .16*w*np.sin(np.clip(d/(.22*w),0,1)*np.pi/2)+b(p)*.8-.05*w*np.cos(p[:,0]/w*7)
-    q=Mesh(); relief(q,o,hf,'green',res=w*.035,rim=.012,tint=(1.25+.5*R.random(),1.15+.25*R.random(),1.15)); v=unary_union([shape([(p,r*.42)]) for p,r in V]).intersection(o.buffer(-.006)); z_=lambda p:hf(p)+.012+.0035; relief(q,v,lambda p:hf(p)+.0115,'cloth_white',res=.006,rim=.004,tint=(.50,.80,.66)); return q
+    q=Mesh(); relief(q,o,hf,'green',res=w*.062,rim=.012,tint=(1.25+.5*R.random(),1.15+.25*R.random(),1.15)); v=unary_union([shape([(p,r*.42)]) for p,r in V]).intersection(o.buffer(-.006)); z_=lambda p:hf(p)+.012+.0035; relief(q,v,lambda p:hf(p)+.0165,'cloth_white',res=.012,rim=.004,tint=(.50,.80,.66)); return q
 def kiri_bloom(h=.16):
     """cluster of small violet and white flowers with a yellow eye, towards -y"""
     q=Mesh(); R=np.random.default_rng(4); P=[(0,.02),(.045,.03),(-.045,.035),(.022,.065),(-.024,.07),(.05,.085),(0,.105),(-.045,.095),(.022,.135),(-.018,.14),(0,.172)]
@@ -193,30 +193,34 @@ def phoenix():
             r=1-.135*i; t=np.linspace(0,1,40); a=np.radians(-62+262*t); w_,h_=.150*r,.205*r; x=s*(.118+w_*np.cos(a)*(1 if True else 0)); z=.30+h_*np.sin(a)-.03*(1-np.cos(a))*0; k=.0105*np.minimum(1,.35+2*np.minimum(t,1-t)); tube(q,np.c_[x,-.012-.004*i-.012*np.sin(np.pi*t),z],k*(1.25 if i==0 else 1),C[i][0],8,tint=C[i][1])
             if i==0:
                 for u in np.linspace(.06,.94,17): j=int(u*39); lathe(q,[(0,-.008),(.009,-.004),(.010,.003),(0,.009)],'cloth_white',at=(x[j]+s*.012*np.cos(a[j]),-.02,z[j]+.014*np.sin(a[j])),n=7,tint=(.95,.60,.15))
-        for i in range(6): P,r_=leaf((s*.05,.13),(-28-i*17) if s>0 else (208+i*17),.25-.018*i,.017,-34*s,14); b_=Bump([(P,r_)],.8); relief(q,shape([(P,r_)]),b_,C[(i*5+(s>0))%6][0],move(0,-.040-.005*(i%3),0),res=.008,rim=.008,tint=np.array(C[(i*5+1)%6][1])*.9); plate(q,shape([(P,r_*.18)]),.004,'cloth_white',0,1,move(0,-.040-.005*(i%3),0)@upright((0,-.008-float(r_.max())*.75,0)),back=False,tint=(1,.9,.7))
+        D=[W((.07,.26,.17)),W((.62,.08,.05)),W((.09,.17,.40)),W((.88,.58,.15)),W((.10,.30,.20)),W((.55,.16,.06))]      # wing: seven broad feathers, the upper ones spread out to the side
+        for i in range(7): P,r_=leaf((s*.045,.155-.012*i),(16-i*14) if s>0 else (164+i*14),.25-.016*i,.024,-22*s,14); d_=.040+.006*(6-i)*.6; relief(q,shape([(P,r_)]),Bump([(P,r_)],.7),D[i%6][0],move(0,-d_,0),res=.008,rim=.008,tint=D[i%6][1]); plate(q,shape([(P[1:-1],r_[1:-1]*.16)]),.004,'cloth_white',0,1,move(0,-d_,0)@upright((0,-.0125-float(r_.max())*.66,0)),back=False,tint=(1,.85,.55))
     for i in range(9): a=90+(i-4)*17; P,r_=leaf((0,.21),a,.165,.017,0,12); relief(q,shape([(P,r_)]),Bump([(P,r_)],.9),'cloth_white',move(0,-.040-.004*(4-abs(i-4)),0),res=.007,rim=.010,tint=(.78,.07,.05) if i%2==0 else (1.,.72,.66))
-    lathe(q,[(0,-.10),(.045,-.085),(.068,-.03),(.060,.03),(.040,.07),(0,.09)],'cloth_white',at=(0,-.045,.13),n=18,tint=(.92,.62,.20)); lathe(q,[(0,-.035),(.032,-.022),(.038,.0),(.030,.024),(0,.036)],'cloth_white',at=(.012,-.092,.225),n=14,tint=(1.05,1.,.9)); lathe(q,[(0,-.014),(.020,-.008),(.022,.004),(0,.014)],'cloth_white',at=(.018,-.118,.222),n=10,tint=(.80,.06,.04)); lathe(q,[(.014,0),(.011,.022),(0,.048)],'cloth_white',M=frame((.034,-.112,.212),(0,1,0),(-.35,0,.94),(.94,0,.35)) if False else frame((.034,-.112,.212),(0,0,1),unit(A(.5,1,0)),unit(A(1,-.5,0))),n=8,tint=(.95,.60,.12))
+    lathe(q,[(0,-.10),(.040,-.085),(.060,-.03),(.054,.03),(.036,.07),(0,.09)],'cloth_white',at=(0,-.045,.13),n=18,tint=(.66,.30,.08))
+    for j in range(7):      # scales on the breast
+        for i in range(5-j%2): a=np.radians(-90+(i-(4-j%2)/2)*24); z=.065+.020*j; r_=np.interp(z,[.03,.10,.16,.20],[.030,.060,.054,.036]); lathe(q,[(.0115,0),(.009,.004),(0,.006)],'cloth_white',M=frame((r_*np.cos(a),-.045+r_*np.sin(a),z),(-np.sin(a),np.cos(a),0),(0,0,1),(np.cos(a),np.sin(a),0)),n=8,tint=((.95,.70,.26),(.12,.34,.22),(.85,.42,.12))[j%3]); lathe(q,[(0,-.035),(.032,-.022),(.038,.0),(.030,.024),(0,.036)],'cloth_white',at=(.012,-.092,.225),n=14,tint=(1.05,1.,.9)); lathe(q,[(0,-.014),(.020,-.008),(.022,.004),(0,.014)],'cloth_white',at=(.018,-.118,.222),n=10,tint=(.80,.06,.04)); lathe(q,[(.014,0),(.011,.022),(0,.048)],'cloth_white',M=frame((.034,-.112,.212),(0,1,0),(-.35,0,.94),(.94,0,.35)) if False else frame((.034,-.112,.212),(0,0,1),unit(A(.5,1,0)),unit(A(1,-.5,0))),n=8,tint=(.95,.60,.12))
     for i in range(4): a=np.radians(60+i*26); tube(q,[(.012,-.095,.255),(.012+.030*np.cos(a),-.097,.255+.035*np.sin(a)),(.012+.055*np.cos(a+.4),-.094,.255+.055*np.sin(a+.3))],[.008,.006,.003],'cloth_white',6,tint=(.85,.08,.05))
     return q
 LF=[kiri_leaf(.27,i) for i in range(5)]; BL=kiri_bloom(); PX=phoenix(); RN=np.random.default_rng(11)
 for s in (-1,1):
     N=move(0,YP-.02,4.86)@(np.diag([s,1,1,1.])); q=Mesh()
-    B=[(.30,.02,-70,.9),(.34,.20,30,.8),(.50,.10,10,1.),(.62,.0,80,1.),(.72,.14,-25,1.05),(.86,.02,-85,1.),(.95,.16,25,1.),(1.10,.06,-10,1.05),(1.24,.0,85,.95),(1.33,.13,-30,1.),(1.48,.03,20,.95),(1.62,.06,-40,.85),(1.74,.0,70,.75),(1.86,.01,-80,.6),(.45,.0,-100,.9),(1.0,-.01,100,.9),(1.42,.0,-95,.8)]
+    B=[(.30,.02,-70,.9),(.34,.20,30,.8),(.50,.10,10,1.),(.62,.0,80,1.),(.72,.14,-25,1.05),(.86,.02,-85,1.),(.95,.16,25,1.),(1.10,.06,-10,1.05),(1.24,.0,85,.95),(1.33,.13,-30,1.),(1.48,.03,20,.95),(1.62,.06,-40,.85),(1.74,.0,70,.75),(1.86,.01,-80,.6),(.45,.0,-100,.9),(1.0,-.01,100,.9),(1.42,.0,-95,.8),(.60,.20,-20,.95),(.80,.24,25,1.),(1.02,.25,-12,1.),(1.20,.20,30,.95),(1.44,.15,-20,.85),(1.62,.11,25,.75)]
     for i,(x_,z_,a_,k_) in enumerate(B): q.join(LF[i%5],move(x_,-.012-.014*(i%5),z_)@turn('y',a_*.75)@move(0,0,-.06,k_)@turn('x',-10))
-    for i,(x_,z_,k_) in enumerate([(.60,.20,1.),(.84,.23,1.05),(1.10,.22,1.05),(1.24,.15,.9),(1.50,.17,.95),(1.70,.11,.8),(.40,.10,.8)]): q.join(BL,move(x_,-.070,z_,k_)@turn('y',26*np.sin(i*2.1)))
+    for i,(x_,z_,k_) in enumerate([(.68,.18,1.1),(.92,.22,1.15),(1.13,.19,1.1),(1.32,.12,1.),(1.53,.10,1.),(1.74,.06,.85),(.46,.08,.85)]): q.join(BL,move(x_,-.085,z_,k_)@turn('y',26*np.sin(i*2.1))); tube(q,[(x_*.97,-.05,z_-.16),(x_*.985,-.075,z_-.05),(x_,-.085,z_+.05)],.006,'green',6,tint=(.8,.9,.7))
     o=unary_union([Point(x_,z_+.03).buffer(.075*k_) for x_,z_,a_,k_ in B]).intersection(rect(0,-.03,3,1)); plate(q,o,.03,'green',.01,1,upright((0,.005,0)),tint=(.35,.38,.42))
     q.join(PX,move(.43,-.055,.22,1.12)@turn('y',6))
     m.join(q,N)
 # blue and white lozenge of four curls at the foot of the strut
-lz=Polygon([(0,-.20),(.13,-.02),(0,.17),(-.13,-.02)]).buffer(.02).buffer(-.03).buffer(.03); Mx=move(0,YP-.245,4.86); plate(m,lz,.035,'cloth_white',.008,1,Mx@upright(),tint=(1.15,1.18,1.22))
+lz=unary_union([Polygon([(0,-.21),(.145,-.02),(0,.17),(-.145,-.02)]).buffer(.02).buffer(-.035).buffer(.03)]); Mx=move(0,YP-.245,4.86); plate(m,lz,.035,'cloth_white',.008,1,Mx@upright(),tint=(1.15,1.18,1.22))
 for sx_ in (-1,1):
-    for k_,(z_,a_,c_) in enumerate(((-.03,-75,(.08,.34,.26)),(.0,72,(.08,.18,.58)))): P,r=curl((sx_*.022,z_),a_ if sx_>0 else 180-a_,sx_*(1 if k_==0 else -1),.24,2,44,.011,.8,30); plate(m,shape([(P,r)]),.012,'cloth_white',.004,1,Mx@upright((0,-.0345,0)),back=False,tint=c_)
+    for c_,R_,a_,t_,col in (((sx_*.055,.012),.042,90,-1.3*sx_,(.08,.18,.58)),((sx_*.050,-.082),.040,-90,1.3*sx_,(.08,.34,.26)),((0,sx_*.085-.02),.026,0 if sx_>0 else 180,1.2,(.08,.18,.58) if sx_>0 else (.08,.34,.26))): plate(m,shape([volute(c_,R_,a_,t_,.0085,.0065,.2,1.4)]),.011,'cloth_white',.003,1,Mx@upright((0,-.0345,0)),back=False,tint=col)
+plate(m,lz.buffer(-.010).difference(lz.buffer(-.017)),.008,'cloth_white',.002,1,Mx@upright((0,-.0345,0)),back=False,tint=(.08,.18,.58))
 for s_ in (-1,1): m.join(cloud_bank(.16,.12,s_,1,3),move(s_*.06,YP-.20,4.80))
 # ---- front of the hall: round posts with black shoes, beams, white field, green lattice, short curtain
 XT=[-8.18,-5.98,-3.77,-1.27,1.27,3.77,5.98,8.18]; RC=.275
 for x_ in XC:
     for y in (-YC,YC): post(m,x_,y,3.72,RC,z0=.03); shoe(m,x_,y,RC,z0=.04,h=.30,top=.52)
-    for y in (-1.6,1.6): post(m,x_,y,3.9,RC*.95,z0=.03,mat=OLD) if abs(x_)>4 or y>0 else None
+    for y in (-1.6,1.6): post(m,x_,y,3.9 if abs(x_)<5 else 3.42,RC*.95,z0=.03,mat=OLD) if abs(x_)>4 or y>0 else None
 for My in (I4,place((0,0,0),math.pi)):
     for z,h,w in ((3.19,.40,.36),(3.10,.09,.20),(2.42,.27,.30)): bar(m,(-8.35,-YC,z),(8.35,-YC,z),w,h,M=My)
     panel(m,-8.1,8.1,3.58,3.97,-YC-.03,My); panel(m,-8.1,8.1,3.58,3.97,YC-.03,My@place((0,0,0),math.pi))
@@ -270,6 +274,14 @@ for i in range(13): a=-2.95+i*5.90/12; m.join(ST_[i%4],move(a+.02,ry,zz(a)+.015)
 BE=bell(); BR=[bell_rope(2.62,seed=i) for i in range(4)]
 hk=Mesh(); tube(hk,[(0,.22,.10),(0,.05,.14),(0,-.06,.11),(0,-.05,.02)],.012,'iron',8); tube(hk,[(0,.10,.0),(0,-.10,.16),(0,-.17,.15)],.014,'iron',8); lathe(hk,[(0,-.02),(.022,-.01),(.022,.02),(0,.03)],'iron',at=(0,.02,.13),n=10)
 for i,x_ in enumerate((-7.2,-4.85,-2.6,-1.3,0,1.3,2.6,4.6,5.75,6.95)): m.join(hk,move(x_,-YC-.36,3.22)); m.join(BE,move(x_,-YC-.41,3.235)); m.join(BR[i%4],move(x_,-YC-.41,3.02)@turn('y',RG.normal(0,.5))@turn('x',-4.2))
+# ---- red tables beside the posts of the porch: wooden money boxes and blank slips of paper
+tb=Mesh(); block(tb,(-.66,-.24,.80),(.66,.24,.84),RED,.005); bar(tb,(-.56,-.17,.62),(.56,-.17,.62),.03,.14); bar(tb,(-.56,.17,.62),(.56,.17,.62),.03,.14)
+for x_ in (-.54,.54):
+    for y in (-.18,.18): bar(tb,(x_,y,0),(x_,y,.80),.055,.055,up=(0,1,0),mid=True)
+    block(tb,(x_*.97-.10,-.10,.84),(x_*.97+.10,.14,.885),RED,.004)
+for x_,w,h in ((-.27,.17,.17),(0,.20,.13),(.29,.19,.20)):
+    block(tb,(x_-w/2,-.09,.84),(x_+w/2,.11,.84+h),'wood_hinoki',.003,tint=(1.1,1.1,1.05)); block(tb,(x_-w/2-.008,-.10,.84+h),(x_+w/2+.008,.12,.84+h+.04),'wood_hinoki',.004); block(tb,(x_-.05,-.02,.84+h+.0385),(x_+.05,-.005,.84+h+.043),'sumi',.001); block(tb,(x_-w*.34,-.0925,.855),(x_+w*.34,-.089,.84+h*.9),'paper',.0005)
+for s in (-1,1): m.join(tb,move(s*4.72,-6.15,0))
 # ---- inside: floor, ceiling, back wall with openings and curtains, step
 k=70
 for i in range(k): a=-8.1+(i+.5)*16.2/k; w=16.2/k; block(m,(a-w/2+.001,-YC+.42,.46),(a+w/2-.001,YC,.50),'wood_floor',.003,tint=np.array((.9,.75,.7))*np.array(tone()))
@@ -283,49 +295,52 @@ for a,b in zip(XC[:-1],XC[1:]):
         c=a+.275+(i+.5)*w; x_=np.linspace(-w/2+.01,w/2-.01,12); y=.018*np.sin(x_*22+i); G=np.stack([np.c_[x_,y*1.6,0*x_+1.25],np.c_[x_,y,0*x_+1.9],np.c_[x_,y*.2,0*x_+2.45]])
         for fl in (False,True): q=Mesh(); skin(q,G+[0,.004*fl,0],'cloth_white',flip=fl,tint=(.95,.92,.86)); m.join(q,move(c,YC-.1,0))
         bar(m,(c+w/2,YC-.115,1.25),(c+w/2,YC-.115,2.45),.05,.006,'cloth_purple',b=.001,up=(0,1,0),mid=True,tint=(.35,.5,.4))
-# side walls of the hall above and beside the aisles
+for x,y,z in PLACES_INNER: tube(m,[(x,y,z+.26),(x,y,3.93)],.005,GILT,6)
+# low black tables with gilt corners and a pair of drums on stands
+tb=Mesh(); block(tb,(-.50,-.19,.27),(.50,.19,.30),'sumi',.004); [bar(tb,(sx_*.44,sy_*.14,0),(sx_*.44,sy_*.14,.27),.04,.04,'sumi',up=(0,1,0),mid=True) for sx_ in (-1,1) for sy_ in (-1,1)]; [block(tb,(sx_*.5-.06*(sx_>0),sy_*.19-.06*(sy_>0),.298),(sx_*.5+.06*(sx_<0),sy_*.19+.06*(sy_<0),.303),GILT,.001) for sx_ in (-1,1) for sy_ in (-1,1)]
+for x_ in (-6.1,-4.9,-2.2,-.8,.8,2.2,4.9,6.1): m.join(tb,move(x_,-3.05,.50))
+dr=Mesh(); b_=np.linspace(0,1,13); lathe(dr,[(0,0),(.30,0),(.315,.012)]+[(.315+.055*np.sin(np.pi*q),.02+.62*q) for q in b_]+[(.315,.652),(.30,.664),(0,.664)],'wood_dark',n=40,tint=(1.6,.8,.5)); [lathe(dr,[(0,0),(.296,0)],'paper',at=(0,0,.667),n=40,tint=(1,.9,.72)) if False else None]
+q_=Mesh(); lathe(q_,[(.297,0),(.20,.004),(0,.005)],'paper',n=40,tint=(1.,.90,.72)); dr.join(q_,move(0,0,.664)); dr.join(q_,move(0,0,0)@turn('x',180)); nl=nails(.011); many(dr,nl,[move(.318*np.cos(a),.318*np.sin(a),z_)@frame((0,0,0),A(-np.sin(a),np.cos(a),0),A(0,0,1),A(np.cos(a),np.sin(a),0)) for a in np.linspace(0,2*np.pi,41)[:-1] for z_ in (.045,.62)],tint=(1,1,1))
+for s in (-1,1):
+    M=move(s*7.0,-2.2,.50); m.join(dr,M@move(0,.33,1.02)@turn('x',90)); [bar(m,(sx_*.40,sy_*.26,0),(sx_*.34,sy_*.16,.98),.05,.05,RED,up=(0,1,0),mid=True,M=M) for sx_ in (-1,1) for sy_ in (-1,1)]; [bar(m,(-.40,sy_*.20,.62),(.40,sy_*.20,.62),.04,.06,RED,M=M) for sy_ in (-1,1)]
+# side walls: open below with green lattice, white above
 for s in (-1,1):
     M=place((0,0,0),s*math.pi/2)
-    for z,h in ((2.42,.27),(3.19,.40)): bar(m,(-YC,-8.18,z),(YC,-8.18,z),.30,h,M=M)
-    panel(m,-YC,YC,2.60,4.05,-8.22,M)
-# ---- aisles: low wings on both sides with a roof of their own
-XA,YA=10.62,4.55; AE=11.42; XRg=8.95; af=Pc([0,.6,1.2,1.8,2.47],[2.92,3.03,3.22,3.48,3.86])
-ta=np.linspace(0,AE-XRg,100); al=np.r_[0,np.cumsum(np.hypot(np.diff(ta),np.diff(af(ta))))]; YV=5.72
-def AF(t,y): return af(np.clip(t,0,2.47))+.16*np.maximum(0,1-(YV-np.abs(y))/3.)**2.6*np.maximum(0,1-t/2.)**1.5
+    for z,h in ((2.42,.27),(3.10,.09),(3.19,.40)): bar(m,(-YC,-8.18,z),(YC,-8.18,z),.28,h,M=M)
+    panel(m,-YC,YC,3.55,4.05,-8.22,M); xm=-s*2.1; bar(m,(xm,-8.27,2.42),(xm,-8.27,3.20),.16,.20,up=(0,1,0),M=M); a,b=sorted((-s*(YC-RC),s*.55)); w=b-a; q=transom(w,.41); m.join(q,M@move((a+b)/2,-8.20,2.69)); m.join(noren(w,seed=4),M@move((a+b)/2,-8.28,2.425)); fence(m,w/2,M@move((a+b)/2,-8.18,0),h=.95)
+# ---- wings on both sides, set back to the rear half of the hall, with a roof of their own: ridge under the gable, long slope outwards. Drawn round y=0, then moved back
+hall_=m; m=Mesh(); XA,YA=10.62,2.48; AE=11.42; XRg=7.60; YV=3.22; RT_=AE-XRg; af=Pc([0,.8,1.6,2.4,3.2,RT_],[2.84,2.95,3.13,3.38,3.70,3.99])
+ta=np.linspace(0,RT_,100); al=np.r_[0,np.cumsum(np.hypot(np.diff(ta),np.diff(af(ta))))]
+def AF(t,y): return af(np.clip(t,0,RT_))+.14*np.maximum(0,1-(YV-np.abs(y))/2.4)**2.6*np.maximum(0,1-t/2.)**1.5
 for s in (-1,1):
     S=lambda u,v:(lambda t:np.stack([s*(AE-t),s*u,AF(t,u)],-1))(np.interp(v,al,ta)+np.minimum(v,0)); copper(m,S,-YV,YV,0,al[-1],seed=6+s,du=.5,h=.30)
-    S2=lambda u,v:np.stack([s*(XRg-.9+v*.78)+0*u,-s*u,3.86-(.9-v*.78)*.55],-1); copper(m,lambda u,v:np.stack([s*(8.10+v*.84)+0*u,-s*u,3.40+v*.54],-1),-YV,YV,0,1.02,seed=8,du=.8,h=.33)
-    y=np.linspace(-YV,YV,50); thick_edge(m,np.c_[0*y+s*AE,y,AF(0*y,y)-.004],(0,0,-1),(s,0,0),.20,inset=.05,n=3,inner=.20,seed=9,tint=(1.0,1.02,.95))
-    bar(m,(s*XRg,-YV+.02,3.84),(s*XRg,YV-.02,3.84),.26,.20,CG,b=.03,tint=(.75,.8,.78))
-    for e in (-1,1):      # gable ends of the wings
-        t=np.linspace(0,AE-XRg,40); X_=AE-t; Z_=AF(t,np.full(40,YV)); cu=np.r_[np.c_[X_,Z_],[[8.15,3.44]]]; o=np.argsort(cu[:,0]); cu=cu[o]; d=unit(np.gradient(cu,axis=0)); n_=np.c_[d[:,1],-d[:,0]]; n_=unit(n_*.6+np.array([0,-1])*.4)
+    copper(m,lambda u,v:np.stack([s*(XRg-.85+v*.84)+0*u,-s*u,3.49+v*.50],-1),-YV,YV,0,1.02,seed=8,du=.8,h=.33)
+    y=np.linspace(-YV,YV,40); thick_edge(m,np.c_[0*y+s*AE,y,AF(0*y,y)-.004],(0,0,-1),(s,0,0),.20,inset=.05,n=3,inner=.20,seed=9,tint=(1.0,1.02,.95))
+    bar(m,(s*XRg,-YV+.02,3.97),(s*XRg,YV-.02,3.97),.26,.20,CG,b=.03,tint=(.75,.9,.80))
+    for e in (-1,1):      # gable ends
+        t=np.linspace(0,RT_,50); cu=np.r_[np.c_[AE-t,AF(t,np.full(50,YV))],[[XRg-.35,3.80],[XRg-.80,3.54]]]; cu=cu[np.argsort(cu[:,0])]; d=unit(np.gradient(cu,axis=0)); n_=np.c_[d[:,1],-d[:,0]]; n_=unit(n_*.6+np.array([0,-1])*.4)
         thick_edge(m,np.c_[s*cu[:,0],0*cu[:,0]+e*YV,cu[:,1]-.004],np.c_[s*n_[:,0],0*n_[:,0],n_[:,1]],(0,e,0),.20,inset=.05,n=3,inner=.25,seed=9,tint=(1.0,1.02,.95))
-        Mx=place((0,0,0),0 if e<0 else math.pi); sx_=s*(1 if e<0 else -1); cc=cu if sx_>0 else np.c_[-cu[::-1,0],cu[::-1,1]]; lim=rect(8.2,0,AE-.12,9) if sx_>0 else rect(-AE+.12,0,-8.2,9)
-        p,q_=band(cc,.18,.42); g=Polygon(np.r_[p,q_[::-1]]).buffer(0).intersection(lim); plate(m,g,.06,RED,.005,1,Mx@upright((0,-YV+.26,0))); p,q_=band(cc,.17,.215); g=Polygon(np.r_[p,q_[::-1]]).buffer(0).intersection(lim); plate(m,g,.02,WHITE,.003,1,Mx@upright((0,-YV+.195,0)),back=False)
-        m.join(gegyo(.55,OLD),Mx@move(sx_*XRg,-YV+.16,3.50)); m.join(gegyo(.48,OLD),Mx@move(sx_*10.35,-YV+.16,2.97)); m.join(scroll_plate(.50,.17,res=.008),Mx@move(sx_*9.75,-YV+.165,3.02)@turn('y',sx_*17)); m.join(scroll_plate(.60,.18,res=.008,crest=False),Mx@move(sx_*10.98,-YV+.165,2.68)@turn('y',sx_*6))
-        g=Polygon(np.r_[p,[[p[-1,0],2.3],[p[0,0],2.3]]]).buffer(0).intersection(rect(*sorted((sx_*8.3,sx_*XA)),0,9) if False else rect(min(sx_*8.3,sx_*XA),2.3,max(sx_*8.3,sx_*XA),9)); q=Mesh(); [q.add('solid',np.c_[t_,np.zeros(3)],[(0,1,2)],t_,WHITE,nrm=(0,0,1)) for t_ in tris(g)]; m.join(q,Mx@upright((0,-YA-.03,0)))
-        oni(m,place((s*XRg,e*(YV-.10),3.95),0 if e<0 else math.pi),w=.26,d=.22,h=.40,foot=.34,slope=.9,mat=CG,tint=(.75,.8,.78),r=.06)
-    # walls: sill, green slats in gilt frames, red posts
+        Mx=place((0,0,0),0 if e<0 else math.pi); g_=s*(1 if e<0 else -1); cc=cu if g_>0 else np.c_[-cu[::-1,0],cu[::-1,1]]; lim=rect(XRg-.75,0,AE-.12,9) if g_>0 else rect(-AE+.12,0,-XRg+.75,9); d0=-YV+.24; bd=lambda a,b:polys(Polygon(np.r_[band(cc,a,b)[0],band(cc,a,b)[1][::-1]]).buffer(0).intersection(lim))
+        plate(m,bd(.25,.46),.06,RED,.005,1,Mx@upright((0,d0+.03,0))); plate(m,bd(.17,.255),.03,WHITE,.003,1,Mx@upright((0,d0,0)),back=False); AG=Along(cc); yp_=d0-.036
+        AG.put(m,foliage_plate(.56,.24,res=.008),g_*9.35,.33,Mx,yp_); AG.put(m,mouth_plate(.70,.30,1 if g_<0 else 0,1 if g_>0 else 0,crest=False,res=.008),g_*(AE-.52),.32,Mx,yp_)
+        for x_,k_ in ((XRg,.62),(9.35,.44)): q_=AG.at(g_*x_,.46); m.join(gegyo(k_,OLD,neck=.15),Mx@move(q_[0],d0+.05,q_[1]-.02))
+        p=band(cc,.30,.4)[0]; g=Polygon(np.r_[p,[[p[-1,0],2.3],[p[0,0],2.3]]]).buffer(0).intersection(rect(min(g_*(XRg-.7),g_*XA),2.3,max(g_*(XRg-.7),g_*XA),9)); q=Mesh(); [q.add('solid',np.c_[t_,np.zeros(3)],[(0,1,2)],t_,WHITE,nrm=(0,0,1)) for t_ in tris(g)]; m.join(q,Mx@upright((0,-YA-.03,0)))
+        bar(m,(g_*(XRg-.3),-YA,3.02),(g_*9.3,-YA,3.02),.13,.12,M=Mx); m.join(ridge_end(.52,.24,mat=CG,tint=(.75,.9,.80)),place((s*XRg,e*(YV-.06),3.72),0 if e<0 else math.pi)@np.diag([.55,1,1,1.]))
     M=place((0,0,0),s*math.pi/2)
-    def window(a,b,N):
-        """green upright bars in a gilt frame between x=a and b"""
-        w=b-a; z0,z1=.86,1.92; q=Mesh(); panel(q,-w/2,w/2,z0,z1,.07,mat=GREEN,tint=(.5,.55,.5)); n=int(w/.072); v=Mesh(); bar(v,(0,0,z0),(0,0,z1),.045,.045,GREEN,b=.008,up=(.7071,.7071,0),mid=True,caps=False,tint=(1,1,1)); many(q,v,[move(-w/2+(i+.5)*w/n,.02,0) for i in range(n)])
-        for (p_,q_) in (((-w/2-.02,0,z0),(w/2+.02,0,z0)),((-w/2-.02,0,z1),(w/2+.02,0,z1))): bar(q,p_,q_,.07,.035,GILT,b=.004,mid=True,tint=(.95,.8,.6))
-        for x_ in (-w/2,w/2): bar(q,(x_,0,z0),(x_,0,z1),.07,.035,GILT,b=.004,up=(0,1,0),mid=True,tint=(.95,.8,.6)) if False else bar(q,(x_,0,z0),(x_,0,z1),.035,.07,GILT,b=.004,up=(0,1,0),mid=True,tint=(.95,.8,.6))
-        m.join(q,N@move((a+b)/2,0,0))
-    def wall(a,b,N,nb):
+    def wall(a,b,N,nb,ends=True):
         for z,h in ((.05,.18),(.66,.16),(1.96,.20),(2.62,.16)): bar(m,(a,0,z),(b,0,z),.16,h,M=N)
-        panel(m,a,b,.05,.70,-.03,N); panel(m,a,b,.80,2.66,.03,N); panel(m,a,b,.05,2.9,-.06,N@place((0,0,0),math.pi)@np.diag([-1,1,1,1.])@np.diag([1,1,1,1.])) if False else None
-        xs=np.linspace(a,b,nb+1); [sqpost(m,x_,0,.02,2.78,.20,.016,M=N) for x_ in xs]
-        for u,v in zip(xs[:-1],xs[1:]): window(u+.30,v-.30,N)
-    wall(-YA,YA,M@move(0,-XA,0),4)
-    for e in (-1,1): N=place((0,0,0),0 if e<0 else math.pi); a,b=sorted(((s if e<0 else -s)*8.45,(s if e<0 else -s)*XA)); wall(a,b,N@move(0,-YA,0),1)
-    eave_row(m,(np.arange(-24,24)+.5)*.235,-XA+.05,2.80,-AE+.14,2.60,.07,.085,M); q=Mesh(); skin(q,np.stack([np.c_[np.array([-5.6,5.6]),[-XA,-XA],[2.893,2.893]],np.c_[np.array([-5.6,5.6]),[-AE+.12]*2,[2.69]*2]]),WHITE); m.join(q,M); bar(m,(-5.5,-XA,2.74),(5.5,-XA,2.74),.18,.10,M=M)
-    fence(m,5.35,M@move(0,-XA-.62,0),h=.98)
-    for e in (-1,1): N=place((0,0,0),0 if e<0 else math.pi); sg=s if e<0 else -s; fence(m,(XA+.62-8.55)/2,N@move(sg*(XA+.62+8.55)/2,-5.35,0),h=.98,last=(e>0)==(s>0))
+        panel(m,a,b,.05,.70,-.03,N); panel(m,a,b,.80,2.66,.03,N); xs=np.linspace(a,b,nb+1); [sqpost(m,x_,0,.02,2.78,.20,.016,M=N) for x_ in xs if ends or abs(x_)<XA-.1]
+        for u,v in zip(xs[:-1],xs[1:]): window(m,v-u-.56,.86,1.92,N@move((u+v)/2,0,0))
+    wall(-YA,YA,M@move(0,-XA,0),2)
+    for e in (-1,1): N=place((0,0,0),0 if e<0 else math.pi); a,b=sorted(((s if e<0 else -s)*8.45,(s if e<0 else -s)*XA)); wall(a,b,N@move(0,-YA,.005),1,False)
+    n_=int((YV-.1)/.235); eave_row(m,(np.arange(-n_,n_)+.5)*.235,-XA+.05,2.74,-AE+.14,2.54,.07,.085,M); q=Mesh(); k_=YV-.12; skin(q,np.stack([np.c_[np.array([-k_,k_]),[-XA,-XA],[2.833,2.833]],np.c_[np.array([-k_,k_]),[-AE+.12]*2,[2.63]*2]]),WHITE); m.join(q,M); bar(m,(-k_,-XA,2.68),(k_,-XA,2.68),.18,.10,M=M)
+    gutter(m,YV+.12,0,0,place((s*(AE+.02),0,2.60),s*math.pi/2),r=.055,stays=1.1,drop=.05); gx=s*(AE-.55); tube(m,[(s*(AE+.02),YV-.25,2.52),(s*(AE+.0),YV-.25,2.40),(gx-s*.1,YV-.40,2.22),(gx-s*.1,YV-.40,.05)],.045,CG,14,tint=(.9,1.05,.95))
+    fl=YA+.80; fence(m,fl,M@move(0,-XA-.62,0),h=.98)
+    for e in (-1,1): N=place((0,0,0),0 if e<0 else math.pi); sg=s if e<0 else -s; fence(m,(XA+.62-8.55)/2,N@move(sg*(XA+.62+8.55)/2,-fl,0),h=.98,last=(e>0)==(s>0))
+hall_.join(m,move(0,3.05,0)); m=hall_
 print('healed',coat(m)); check(m,'inner'); save('halls/inner',m,size=[2*AE,2*YE],front=YB,ridge=9.2)
 
 # ---- the two paper lanterns in front of the porch posts: files of their own, origin in the middle of the box
 from fittings import lantern
 for on in (0,1):
-    b,L=lantern(); q=Mesh(); q.join(b,move(0,.235,-.40)); q.join(L,move(0,.235,-.40)) if on else None; print('healed',coat(q)); check(q,'porch lamp'); save('halls/porch_lamp_'+('off','on')[on],q)
+    b,L=lantern(); q=Mesh(); q.join(b,move(0,.235,-.40)); q.join(L,move(0,.235,-.40)) if on else None; [B['glow'].__setitem__(i,np.minimum(np.asarray(g),.06)) for B in q.b.values() for i,g in enumerate(B['glow'])]; print('healed',coat(q)); check(q,'porch lamp'); save('halls/porch_lamp_'+('off','on')[on],q)

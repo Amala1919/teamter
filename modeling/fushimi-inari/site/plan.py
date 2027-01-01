@@ -8,8 +8,9 @@ YAW=AX-math.pi/2      # things made with their front towards -y and placed with 
 # ---- lines people walk (x, y). `sando` the approach, `hill` from the court behind the halls to the fork, `left`/`right` the two tunnels, `square` past the inner hall
 SANDO=Line([(-160,-11.9),(-139,-9.6),(-100,-6.7),(-60,-4.6),(-31.7,-2.9),(-15.02,-2.29)])
 HILL=Line([(66,33.0),(73,33.2),(84,33.3),(88,33.3),(92,33.4),(96.5,31.6),(99.6,27),(101.2,22.8),(104,21.6),(115,21.6),(118.4,18.5),(119.4,11),(121.3,5),(125,2.4),(136.5,2.6),(150.2,1.4),(156.6,-.4),(166.7,-4.6),(177,-9),(187.2,-12.9),(191.8,-14.3),(194.7,-15.9),(196.75,-17.75)])
-RIGHT=Line([(196.0,-18.5),(198.5,-22.0),(201.1,-26.2),(206.6,-34.8),(212.8,-43.7),(218.1,-52.5),(222.2,-59.7),(226.8,-67.2),(230.0,-70.9),(234.6,-72.6),(240.3,-73.0),(248.8,-72.7)])
-LEFT=Line([(197.6,-16.8),(200.5,-19.5),(204.2,-21.9),(209.0,-24.3),(212.9,-27.5),(215.6,-32.0),(221.0,-43.1),(224.4,-52.4),(227.4,-59.0),(230.9,-64.9),(235.1,-67.4),(241.1,-68.3),(248.9,-68.7)])
+BENDS=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/bends.json'))      # surveyed lines with the two sharp bends measured from photographs (match/ways.py)
+RIGHT=Line(BENDS['RIGHT'],.1)
+LEFT=Line(BENDS['LEFT'],.1)
 END=Line([(249.5,-70.7),(254,-70.4),(262,-69.8)])
 # ---- level ground: polygon (x, y) and height, or (height at the first corner edge, height at the far edge, direction)
 def rect(u0,u1,v0,v1): return [tuple(hall(u,v)) for u,v in ((u0,v0),(u1,v0),(u1,v1),(u0,v1))]
@@ -36,5 +37,5 @@ HALLS=dict(
  main=dict(at=hall(64.8,.3),yaw=YAW,z=42.34,eaves=(17.0,14.1)),
  kagura=dict(at=hall(43.5,-25.8),yaw=math.pi+YAW+math.pi/2,z=42.34,eaves=(13.2,10.8)),
  gon=dict(at=hall(76.8,16.6),yaw=YAW,z=42.34,eaves=(12.6,11.)),
- okusha=dict(at=A(263.,-74.2),yaw=math.pi,z=60.0,eaves=(13.5,7.5)))
+ okusha=dict(at=A(260.4,-72.6),yaw=math.radians(6)-math.pi/2,z=60.0,eaves=(10.,8.1)))      # west front, towards the end of the tunnels
 def at(h): d=HALLS[h]; return place((*d['at'],d['z']),d['yaw'])

@@ -3,7 +3,7 @@ from mats import *; from mats import _mt; from mathutils import Vector,Matrix
 def start(spp=64,thr=.02,threads=4,w=960,h=540):
     bpy.ops.wm.read_factory_settings(use_empty=True); _mt.clear(); _me.clear(); S=bpy.context.scene; S.render.engine='CYCLES'; c=S.cycles; c.samples=spp; c.adaptive_threshold=thr; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='ACCURATE'; c.max_bounces=10; c.diffuse_bounces=5; c.glossy_bounces=4; c.transmission_bounces=6; c.transparent_max_bounces=32; c.volume_bounces=1; c.sample_clamp_indirect=10; c.caustics_reflective=c.caustics_refractive=False; c.use_light_tree=True
     S.render.threads_mode='FIXED'; S.render.threads=threads; S.render.resolution_x,S.render.resolution_y=w,h; S.render.image_settings.file_format='OPEN_EXR'; S.render.image_settings.color_depth='16'; S.view_settings.view_transform='AgX'; return S
-LIT=dict(v='_off',near=45.)
+LIT=dict(v='_off',near=45.,clear=[(195.42,-12.84,1.),(192.34,-17.87,1.)])
 _me={}
 def data(mesh,name):
     """one Blender mesh from all buckets of a Mesh"""
@@ -26,29 +26,36 @@ def data(mesh,name):
     for m in mats: me.materials.append(m)
     del TI,GL,SZ,UV,T,MI
     a=me.attributes.new('custom_normal','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',NR.astype('f4').ravel()); me.update(); return me
-VIEW=dict(on=False)
+VIEW=dict(on=False); PANE=dict(zodiac=.42,gilt=.25,porch=.8,gate_lamps=.5,chochin=.6,black=.5,red=.4)      # how bright the panes are against the light they give
 def view(cam,look,mm,w,keep=.32):
     """from now on shapes are loaded only as finely as this picture can show: points closer together than `keep` pixels become one"""
     VIEW.update(on=True,cam=A(*cam),dir=unit(A(*look)-A(*cam)),half=math.atan(18/mm*1.25)+.2,px=keep*36/mm/w)
 def cells(d): return np.exp2(np.floor(np.log2(np.maximum(d*VIEW['px'],1e-4))))
+def mixh(*c):
+    """one well mixed 62 bit number from several whole numbers per point"""
+    h=np.zeros(len(c[0]),np.uint64)
+    for x in c: h=(h^np.asarray(x).astype(np.int64).astype(np.uint64))*np.uint64(0x9E3779B97F4A7C15); h^=h>>np.uint64(29); h*=np.uint64(0xBF58476D1CE4E5B9); h^=h>>np.uint64(32)
+    return (h>>np.uint64(2)).astype(np.int64)
 def lighter(m,cell,leaf=False):
     """joins points that share a cell (size per point or one for all), the same picture and about the same direction; positions stay common to a cell, so nothing tears"""
     for b,B in m.b.items():
         if b=='leaf' and not leaf: continue
         a={k:np.concatenate(v) for k,v in B.items() if k!='n'}; p=a['pos'].astype(float); n=len(p); c=np.broadcast_to(cell[b] if isinstance(cell,dict) else cell,(n,)); busy=c>.0016
         if not busy.any(): continue
-        lv=np.round(np.log2(c)).astype(np.int64)+40; q=np.floor(p/c[:,None]).astype(np.int64); h=(q[:,0]*73856093)^(q[:,1]*19349663)^(q[:,2]*83492791)^(lv*2654435761); h=np.where(busy,h,-np.arange(n)-1); _,cid=np.unique(h,return_inverse=True); cnt=np.bincount(cid); pm=np.stack([np.bincount(cid,p[:,i])/cnt for i in range(3)],-1)
-        nq=np.round(a['nrm']*1.2).astype(np.int64); uq=np.floor(a['uv']/(c[:,None]*6 if b=='solid' else .02)).astype(np.int64); h2=cid*1000003+(nq[:,0]*9+nq[:,1]*3+nq[:,2])*7919+a['mat'][:,0]*104729+(uq[:,0]*31+uq[:,1])*15485863; h2=np.where(busy,h2,-np.arange(n)-1); _,f,g=np.unique(h2,return_index=True,return_inverse=True); w=np.bincount(g); o={'pos':pm[cid[f]].astype('f4'),'mat':a['mat'][f]}
+        lv=np.round(np.log2(c)).astype(np.int64)+40; q=np.floor(p/c[:,None]).astype(np.int64); h=np.where(busy,mixh(q[:,0],q[:,1],q[:,2],lv)|(1<<62),np.arange(n)); _,cid=np.unique(h,return_inverse=True); cnt=np.bincount(cid); pm=np.stack([np.bincount(cid,p[:,i])/cnt for i in range(3)],-1)
+        nq=np.round(a['nrm']*1.2).astype(np.int64); uq=np.floor(a['uv']/(c[:,None]*6 if b=='solid' else .02)).astype(np.int64); h2=np.where(busy,mixh(cid,nq[:,0]*9+nq[:,1]*3+nq[:,2],a['mat'][:,0],uq[:,0],uq[:,1])|(1<<62),np.arange(n)); _,f,g=np.unique(h2,return_index=True,return_inverse=True); w=np.bincount(g); o={'pos':pm[cid[f]].astype('f4'),'mat':a['mat'][f]}
         for k in ('nrm','uv','tint','glow','size'): o[k]=np.stack([np.bincount(g,a[k][:,i])/w for i in range(a[k].shape[1])],-1).astype('f4')
-        t=g[a['tri']]; k=cid[a['tri']]; t=t[(k[:,0]!=k[:,1])&(k[:,1]!=k[:,2])&(k[:,0]!=k[:,2])]; s=np.sort(t,1); _,i=np.unique(s[:,0].astype(np.int64)*len(f)**2%(2**61)+s[:,1].astype(np.int64)*len(f)+s[:,2],return_index=True); t=t[np.sort(i)]; used=np.unique(t); re=np.zeros(len(f),int); re[used]=np.arange(len(used)); B.update({k:[v[used]] for k,v in o.items()},tri=[re[t]],n=[len(used)])
+        t=g[a['tri']]; k=cid[a['tri']]; t=t[(k[:,0]!=k[:,1])&(k[:,1]!=k[:,2])&(k[:,0]!=k[:,2])]; s=np.sort(t,1); _,i=np.unique(mixh(s[:,0],s[:,1],s[:,2]),return_index=True); t=t[np.sort(i)]; used=np.unique(t); re=np.zeros(len(f),int); re[used]=np.arange(len(used)); B.update({k:[v[used]] for k,v in o.items()},tri=[re[t]],n=[len(used)])
     return m
 def geo(name,M=None,dist=None):
     """a stored mesh; with a view set: thinned for its nearest use (dist) or, when it stands only once (M), point by point"""
-    if not VIEW['on'] or (M is None and dist is None): key=(name,0)
+    if not VIEW['on'] or (M is None and dist is None) or name[:6]=='torii/': key=(name,0)      # torii are light enough and carry thin lettering
     elif dist is not None: key=(name,float(cells(dist)))
     else: key=(name,'one')
     if key not in _me:
-        m=Mesh.load(GEO+'/%s.npz'%name); m.b={b:B for b,B in m.b.items() if B['n'][0]}
+        m=Mesh.load(GEO+'/%s.npz'%name); m.b={b:B for b,B in m.b.items() if B['n'][0]}; gf=next((v for k,v in PANE.items() if k in name),1.) if LIT['v']=='_on' else 1.
+        if gf!=1:
+            for B in m.b.values(): B['glow'][0]=B['glow'][0]*gf
         if key[1]=='one':
             M=np.asarray(M) if M is not None else np.eye(4); C={}
             for b,B in m.b.items(): p=B['pos'][0]@M[:3,:3].T+M[:3,3]; r=p-VIEW['cam']; d=np.linalg.norm(r,axis=1); off=(r@VIEW['dir'])<np.cos(VIEW['half'])*d; C[b]=cells(d*np.where(off&(d>1.5),4.,1.))
@@ -71,6 +78,8 @@ def layout(names,near=None,far=1e9):
         for e in json.load(open(OUT+'/place_%s.json'%n)):
             M=np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]]; d=0. if near is None else np.hypot(M[0,3]-near[0],M[1,3]-near[1])
             if d>far: continue
+            if n in('under','leaves') and any(np.hypot(M[0,3]-x,M[1,3]-y)<r for x,y,r in LIT['clear']): continue
+            if n=='trees' and any(np.hypot(M[0,3]-x,M[1,3]-y)<r for x,y,r in LIT.get('skip') or ()): continue
             if n=='trees' and LIT.get('sun') and _shades(M[:2,3],*LIT['sun']): continue
             g=e['geo']; g=g[:-4]+LIT['v'] if g.endswith('_off') else g[:-3]+LIT['v'] if g.endswith('_on') else g
             if g.endswith('_near') and d>LIT['near'] and os.path.exists(GEO+'/%s_mid.npz'%g[:-5]): g=g[:-5]+'_mid'

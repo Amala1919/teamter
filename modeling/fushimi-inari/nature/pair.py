@@ -1,0 +1,11 @@
+"""Develops a raw picture of side.py and lays it under (or beside) the photo crop: pair.py <raw.npz> <out.png> [sub=x0,y0,x1,y1] [zoom=3]. Exposure and white balance from the paving only."""
+import sys,os,numpy as np; from PIL import Image
+H_=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,H_+'/tex'); from beside import srgb,lin,curve
+FLOOR={'10_lantern_fp':(520,760,690,845),'32_peternel_2016':(560,720,760,840)}
+k=dict(zoom=3.,sub=None); k.update({a:(tuple(map(float,b.split(','))) if ',' in b else float(b)) for a,b in (x.split('=') for x in sys.argv[3:])}); z=np.load(sys.argv[1]); a=z['u'].astype(float); b=z['b']; n=str(z['name']); ph=Image.open(H_+'/../work/fushimi-inari/refs/torii/%s.jpg'%n).convert('RGB'); s=a.shape[1]/(b[2]-b[0]); r=FLOOR[n]; P=np.asarray(ph.crop(r),float).reshape(-1,3)/255; cut=a[int((r[1]-b[1])*s):int((r[3]-b[1])*s),int((r[0]-b[0])*s):int((r[2]-b[0])*s)].reshape(-1,3)
+g=np.geomspace(1e-5,60,6000); inv=lambda y:np.interp(y,curve(g),g); E=inv(lin(np.median(P,0)))/np.median(cut,0) if len(cut)>500 and 'e' not in k else np.array(k['e']); print('gain',E.round(2));      # e=r,g,b: gains of another crop of the same scene, use= 
+im=Image.fromarray((srgb(curve(a*E)).clip(0,1)*255+.5).astype('u1')).resize((int(b[2]-b[0]),int(b[3]-b[1])),Image.LANCZOS)
+q=tuple(map(int,k['sub'])) if k['sub'] else tuple(b); A_=ph.crop(q); B_=im.crop((q[0]-b[0],q[1]-b[1],q[2]-b[0],q[3]-b[1])); wh=(int(A_.width*k['zoom']),int(A_.height*k['zoom'])); A_,B_=A_.resize(wh,Image.LANCZOS),B_.resize(wh,Image.LANCZOS); W=wh[0]>wh[1]*1.3; I=Image.new('RGB',(wh[0],wh[1]*2+8) if W else (wh[0]*2+8,wh[1])); I.paste(A_,(0,0)); I.paste(B_,(0,wh[1]+8) if W else (wh[0]+8,0)); I.save(sys.argv[2])
+st=lambda M:np.asarray(M,float).reshape(-1,3)
+for t,I_ in (('photo',ph.crop(tuple(b))),('ours',im)):
+    for nm,bx in {'10_lantern_fp':(('leaves left',(400,720,440,760)),('leaves left2',(425,660,470,700)),('leaves right',(790,700,840,760)),('pebbles',(865,780,910,840))),'32_peternel_2016':(('pebbles',(440,730,480,780)),('pebbles2',(500,660,540,700)))}[n]: c=st(I_.crop((bx[0]-b[0],bx[1]-b[1],bx[2]-b[0],bx[3]-b[1]))) if bx[0]>=b[0] and bx[2]<=b[2] and bx[1]>=b[1] else None; c is None or print('%-6s%-13s mean %s  std %.0f  10/50/90 %s'%(t,nm,c.mean(0).round().astype(int),c.mean(1).std(),np.percentile(c.mean(1),(10,50,90)).round()))

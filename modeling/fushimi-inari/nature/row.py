@@ -6,7 +6,7 @@ for x in sys.argv[3:]: a,b=x.split('='); k[a]=b if a in('light','floor') else tu
 from seat import seat; seat(2.5); WET['v']=k['wet']; start(int(k['spp']),.05,int(k['threads']),int(k['w']),int(k['h'])); S_=bpy.context.scene; S_.render.use_simplify=True; S_.cycles.texture_limit_render='1024'; N=sys.argv[1].split('+'); nc=int(min(k['cols'],len(N))); nr=-(-len(N)//nc); g=k['gap']
 for i,n in enumerate(N):
     if n!='_': put('plants/'+n,place(((i%nc-(nc-1)/2)*g,(i//nc-(nr-1)/2)*g,0),np.radians(k['turn'])+(i*2.4 if k['turn']==1 else 0)))
-m=Mesh(); R=60; m.add('solid',[(-R,-R,0),(R,-R,0),(R,R,0),(-R,R,0)],[(0,1,2),(0,2,3)],[(-R,-R),(R,-R),(R,R),(-R,R)],k['floor'],nrm=(0,0,1),size=(0,.5))
+m=Mesh(); R=60; zf=float(k.get('floorz',0)); m.add('solid',[(-R,-R,zf),(R,-R,zf),(R,R,zf),(-R,R,zf)],[(0,1,2),(0,2,3)],[(-R,-R),(R,-R),(R,R),(-R,R)],k['floor'],nrm=(0,0,1),size=(0,.5))
 if k['wall']: m.add('solid',[(-R,.01,-3),(R,.01,-3),(R,.01,3),(-R,.01,3)],[(0,1,2),(0,2,3)],[(-R,-3),(R,-3),(R,3),(-R,3)],'granite_old',nrm=(0,-1,0))
 put(m,name='stage'); c=A(*k['at']) if k['at'] else A(0,0,.05); a,e=np.radians(k['az']),np.radians(k['el']); d=k['dist'] or nc*g*1.15*k['mm']/36; camera(c+d*A(np.sin(a)*np.cos(e),-np.cos(a)*np.cos(e),np.sin(e)),c,k['mm'])
 if k['light']=='asa': sky(k['sun'] or 125,k['sunel'] or 12); E=-3.4

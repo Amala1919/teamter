@@ -8,6 +8,8 @@ sd=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1))
 SIDE=lambda X,Y:[(place((0,-Y,0)),X),(place((X,0,0),math.pi/2),Y),(place((0,Y,0),math.pi),X),(place((-X,0,0),-math.pi/2),Y)]
 PLACES_OUTER=[(s*x,-4.50,0.) for s in (-1,1) for x in (3.975,1.525)]+[(s*x,4.50,math.pi) for s in (-1,1) for x in (3.975,1.525)]+[(7.25,y,math.pi/2) for y in (-1.225,1.225)]+[(-7.25,y,-math.pi/2) for y in (-1.225,1.225)]      # twelve hanging lanterns of the outer hall: x, y, turn
 PORCH_LAMP=lambda s:(s*3.58,-9.375,2.60)      # paper lanterns in front of the two posts of the porch (middle of the box)
+TURN_OUTER=[-32,-24,7,5,4,-6,9,-5,-4,6,35,28]      # the lanterns hang free and have turned a little on their rods (degrees, counter-clockwise)
+PLACES_INNER=[(x,y,2.86) for y in (-.6,) for x in (-6.0,-2.5,0,2.5,6.0)]      # gilt lanterns inside the inner hall
 PLACES_MAIN=[(s*(.55+1.1*k),-2.62,3.34) for s in (-1,1) for k in range(5)]; PLACES_GON=[(x,-3.50,2.95) for x in (-2.55,-.80,.80,2.55)]
 # ---- scrolls and reliefs ---------------------------------------------------------------------------------------------------------
 def curl(p,a,side,L,k0,k1,w0,w1=.5,n=40,ball=1.35):
@@ -123,12 +125,15 @@ def blind(w,h,bands=5,band=.25,strip=.052,tassels=2,q=1.,seed=0,roll=True):
     def strip_(x0,x1,z0,z1,d=.0,k=14,**kw):
         zz=np.linspace(z1,z0,k); G=np.stack([np.c_[np.full(k,x),y(zz)-d,zz] for x in (x0,x1)],1); skin(m,G,kw['mat'],uv=np.stack([G[...,0],G[...,2]],-1),tint=kw['tint'],flip=False); G2=G.copy(); G2[...,1]+=.024; skin(m,G2,kw['mat'],uv=np.stack([G[...,0],G[...,2]],-1),tint=kw['tint'],flip=True)
     strip_(-w/2,w/2,0,-band,.004,8,**NAVY)
-    for z_ in (-.020,-band+.018): strip_(-w/2,w/2,z_+.007,z_-.007,.0062,2,**NAVY2)
-    for i in range(int(w/.17)): x=-w/2+(i+.5)*w/int(w/.17); g=unary_union([Point(x,-band/2).buffer(.048,8).difference(Point(x,-band/2).buffer(.040,8)),*[Point(x+.019*np.cos(a),-band/2+.019*np.sin(a)).buffer(.011,5) for a in np.linspace(0,2*np.pi,6)[:-1]]]); plate(m,g,.002,NAVY2['mat'],0,1,upright((0,-.0146,0)),back=False,tint=NAVY2['tint'])
+    for z_ in (-.020,-band+.018): strip_(-w/2,w/2,z_+.007,z_-.007,.0115,2,**NAVY2)
+    n_=int(round(w/.135)); u_=w/n_; c_=band*.5; mo=Mesh(); k=min(u_*.40,band*.27); flat=lambda q,g,t:[q.add('solid',np.c_[T_[:,0],0*T_[:,0]-.0012,T_[:,1]],[(0,1,2)],T_,'cloth_white',nrm=(0,-1,0),tint=t) for T_ in tris(g)]      # brocade: round flowers in rings, four-petalled stars between them, thin lines
+    for g,t in ((Point(0,0).buffer(k,8).difference(Point(0,0).buffer(k*.86,8)),NAVY2['tint']),(unary_union([affinity.rotate(affinity.scale(Point(0,k*.46).buffer(1,3),k*.15,k*.24),30*j,origin=(0,0)) for j in range(0,12,2)]),(.30,.42,.85)),(Point(0,0).buffer(k*.15,6),(.75,.62,.30))): flat(mo,g,t)
+    st_=Mesh(); flat(st_,unary_union([affinity.rotate(affinity.scale(Point(0,k*.34).buffer(1,4),k*.12,k*.26),90*j+45,origin=(0,0)) for j in range(4)]),NAVY2['tint'])
+    many(m,mo,[move(-w/2+(i+.5)*u_,y(-c_-k)-.0110,-c_)@turn('x',-1.5) for i in range(n_)],tint=(1,1,1)); many(m,st_,[move(-w/2+i*u_,y(-c_+e*band*.24-.02)-.0110,-c_+e*band*.24) for i in range(1,n_) for e in (-1,1)]+[move(-w/2+i*u_,y(-c_-.03)-.0110,-c_) for i in range(1,n_)],tint=(1,1,1))
     xs=[-w/2+strip/2]+list(np.linspace(-w/2,w/2,bands+2)[1:-1])+[w/2-strip/2]
-    for x in xs: strip_(x-strip/2,x+strip/2,-band,-h+.002,.003,12,**NAVY); strip_(x-.004,x+.004,-band,-h+.002,.0052,12,**NAVY2)
-    dt=part(plate,Point(0,0).buffer(.0125,6),.0016,NAVY2['mat'],0,1,upright(),back=False,tint=(.75,.85,1.0)); many(m,dt,[move(x,y(z_)-.0045,z_) for x in xs for z_ in np.arange(-band-.07,-h+.03,-.115)],tint=(1,1,1))
-    for x in np.arange(-w/2+.09,w/2,.16): strip_(x-.0016,x+.0016,-band,-h+.002,-.0018,8,mat='cloth_red',tint=(.55,.4,.4))
+    for x in xs: strip_(x-strip/2,x+strip/2,-band,-h+.002,.003,12,**NAVY); strip_(x-.004,x+.004,-band,-h+.002,.0102,12,**NAVY2)
+    dt=part(plate,Point(0,0).buffer(.0125,6),.0016,NAVY2['mat'],0,1,upright(),back=False,tint=(.75,.85,1.0)); many(m,dt,[move(x,y(z_)-.0112,z_) for x in xs for z_ in np.arange(-band-.07,-h+.03,-.115)],tint=(1,1,1))
+    for x in np.arange(-w/2+.09,w/2,.16): strip_(x-.0016,x+.0016,-band,-h+.002,.0015,8,mat='cloth_red',tint=(.55,.4,.4))
     tube(m,[(-w/2,.008,-h),(w/2,.008,-h)],.016,'wood_hinoki',12,tint=(.62,.42,.24)); bar(m,(-w/2,.004,0),(w/2,.004,0),.030,.035,'sumi',up=(0,0,1))
     if tassels:      # short ones with a red head close to the edge, black ones lower on a cord
         t,t2=tassel(.20,.034),tassel(.20,.026,top='sumi_old')
@@ -179,7 +184,7 @@ def gegyo(s=1.,mat=OLD,res=.010,neck=0.):
     sp=lambda p,n=40:np.array(splev(np.linspace(0,1,n),splprep(np.array(p,float).T,s=0,k=3)[0])).T
     fu=sp([(.44,.10),(.38,-.03),(.27,-.13),(.18,-.24),(.155,-.36),(.16,-.48)]); lo=sp([(.13,-.42),(.20,-.36),(.32,-.335),(.44,-.41),(.475,-.55),(.42,-.70),(.29,-.82),(.13,-.90),(0,-.98)]); half=Polygon(np.r_[[(0,.10)],fu,[(.13,-.52),(0,-.60)]]).buffer(0).union(Polygon(np.r_[[(0,-.42)],lo]).buffer(0)); P,r=curl((.262,-.20),-118,1,.60,1.0,16,.030,.62,40,1.5); sl=shape([(P,r)]); half=half.difference(sl); G=unary_union([half,mirror_(half)]).buffer(.004).buffer(-.004)
     if neck: G=G.union(rect(-.44,.09,.44,.10+neck/s))
-    hol=unary_union([heart(0,-.53,.062,180),heart(.185,-.735,.050,-28),heart(-.185,-.735,.050,28)]); G=G.difference(hol); G=affinity.scale(G,s,s,origin=(0,0)).simplify(.0008); q=Mesh(); plate(q,G,.055*s+.012,mat,.006,1,upright((0,.01,0)),tint=(1.0,.96,.96)); rb=.026*s; rim_=G.difference(G.buffer(-rb)).intersection(rect(-9,-9,9,.09*s)); plate(q,polys(rim_),.006,GILT,.002,1,upright((0,-.055*s-.0015,0)),back=False); q.join(nail_cover(.066*s),move(0,-.055*s-.002,-.18*s)); return q
+    hol=unary_union([heart(0,-.53,.062,180),heart(.185,-.735,.050,-28),heart(-.185,-.735,.050,28)]); G=G.difference(hol); G=affinity.scale(G,s,s,origin=(0,0)).simplify(.0008); q=Mesh(); plate(q,G,.055*s+.012,mat,.006,1,upright((0,.01,0)),tint=(1.0,.96,.96)); rb=.026*s; rim_=G.difference(G.buffer(-rb)).intersection(rect(-9,-9,9,.09*s)); plate(q,polys(rim_),.0105,GILT,.002,1,upright((0,-.055*s-.0015,0)),back=False); q.join(nail_cover(.066*s),move(0,-.055*s-.003,-.18*s)); return q
 def polys(g): return unary_union([h for h in getattr(g,'geoms',[g]) if h.geom_type=='Polygon' and h.area>1e-6])
 def mirror_(g): return affinity.scale(g,-1,1,origin=(0,0))
 def mouth(w,h,right=1,left=1):
@@ -227,7 +232,7 @@ def apex_plate(curve,a,b,leg,M,y,r=.13,res=.007,seed=3):
     """gilt chevron over the top of a gable: covers the boards between the distances a and b below the curve, legs of the given length with beak ends, flower in the crotch"""
     m=Mesh(); g=board(curve,a,b); G=g.intersection(rect(-leg,-99,leg,99)); top=G.bounds[3]; c=Along(curve); S=[]
     for s in (-1,1):      # beak: a wedge cut into the middle of each leg, a hole behind it
-        W=[c.at(s*t,o)[:2] for t,o in ((leg*1.2,(a+b)/2-.045),(leg*.98,(a+b)/2-.040),(leg*.86,(a+b)/2-.012),(leg*.78,(a+b)/2),(leg*.86,(a+b)/2+.014),(leg*.98,(a+b)/2+.050),(leg*1.2,(a+b)/2+.06))]; G=G.difference(Polygon(W).buffer(.004)); G=G.difference(Point(c.at(s*leg*.74,(a+b)/2)[:2]).buffer(.028,10))
+        W=[c.at(s*t,o)[:2] for t,o in ((leg*1.7,(a+b)/2-.055),(leg*1.15,(a+b)/2-.045),(leg*.86,(a+b)/2-.012),(leg*.78,(a+b)/2),(leg*.86,(a+b)/2+.014),(leg*1.15,(a+b)/2+.050),(leg*1.7,(a+b)/2+.065))]; G=G.difference(Polygon(W).buffer(.004)); G=G.difference(Point(c.at(s*leg*.74,(a+b)/2)[:2]).buffer(.028,10))
         Lk=leg*1.22
         for P,r_ in karakusa(r*.9,Lk,0,(b-a)*.92,first=1): S.append((np.array([c.at(s*p[0]/1.22,(a+b)/2-p[1])[:2] for p in P]),r_))
     gilt(m,G,S,res=res,h=1.0,rim=.008); z=c.at(0,0)[1]; 
@@ -245,7 +250,7 @@ def oni(m,M,w=.50,d=.46,h=1.05,mat='sumi_old',tint=(1.1,1.1,1.15),foot=.95,slope
     for i,x in enumerate(np.linspace(-1,1,tubes)*w*.34):
         z=h*.72+.075+(.10 if x==0 else 0); tube(m,[(x,d*.9,z+.03),(x,-d*.62,z)],.065,mat,20,M=M,tint=tint); lathe(m,[(.067,0),(.067,.05),(.060,.058),(.045,.058),(.040,.050),(.018,.056),(0,.060)],GILT,M=M@frame((x,-d*.62+.045,z),(1,0,0),(0,0,1),(0,-1,0)),n=24)
 # ---- copper ----------------------------------------------------------------------------------------------------------------------
-def copper(m,S,u0,u1,v0,v1,h=.35,w=1.2,mat='copper_green',du=.3,step=.009,seam=.007,seed=0,M=None,clip=None,sw=.011,tone_=(1.42,1.27,1.22)):
+def copper(m,S,u0,u1,v0,v1,h=.35,w=1.2,mat='copper_green',du=.3,step=.009,seam=.007,seed=0,M=None,clip=None,sw=.011,tone_=(1.42,1.27,1.22),fine=None):
     """roof of copper sheets: S(u,v) -> points, v runs up the slope in metres from the eave, u along it. u0,u1: numbers or functions of v. Each course laps over the one below; staggered folded seams"""
     R=np.random.default_rng(seed); q=Mesh(); n=max(1,int(round((v1-v0)/h))); V=np.linspace(v0,v1,n+1); f0=u0 if callable(u0) else (lambda v:u0); f1=u1 if callable(u1) else (lambda v:u1)
     def at(u,v):
@@ -253,7 +258,7 @@ def copper(m,S,u0,u1,v0,v1,h=.35,w=1.2,mat='copper_green',du=.3,step=.009,seam=.
     for j in range(n):
         va,vb=V[j],V[j+1]; a0,a1=f0((va+vb)/2),f1((va+vb)/2); c=np.arange(math.floor(a0/w)-1,math.ceil(a1/w)+1)*w+(j%2)*w*.5+(.07*w if j%4>1 else 0); c=np.r_[a0,c[(c>a0+.12)&(c<a1-.12)],a1]
         for x0,x1 in zip(c[:-1],c[1:]):
-            k=max(2,int(np.ceil((x1-x0)/du))+1); s=np.linspace(0,1,k); ua,ub=s,s; ga=lambda v:f0(v)+(x0-a0)*1. if x0==a0 else x0; gb=lambda v:f1(v) if x1==a1 else x1; X=np.stack([ga(v)+(gb(v)-ga(v))*s for v in (va,(va+vb)/2,vb)]); Vv=np.stack([np.full(k,v) for v in (va,(va+vb)/2,vb)]); p,nn=at(X,Vv); l=np.array([step+.001,step*.5+.001,.001])[:,None,None]; tn=np.array(tone_)*((1,1,1) if R.random()<.55 else (.90,.93,.93) if R.random()<.6 else (1.09,1.05,1.04)); P=p+nn*l
+            k=max(2,int(np.ceil((x1-x0)/(du if fine is None or max(abs(x0),abs(x1))<fine else .16)))+1); s=np.linspace(0,1,k); ua,ub=s,s; ga=lambda v:f0(v)+(x0-a0)*1. if x0==a0 else x0; gb=lambda v:f1(v) if x1==a1 else x1; X=np.stack([ga(v)+(gb(v)-ga(v))*s for v in (va,(va+vb)/2,vb)]); Vv=np.stack([np.full(k,v) for v in (va,(va+vb)/2,vb)]); p,nn=at(X,Vv); l=np.array([step+.001,step*.5+.001,.001])[:,None,None]; tn=np.array(tone_)*((1,1,1) if R.random()<.55 else (.90,.93,.93) if R.random()<.6 else (1.09,1.05,1.04)); P=p+nn*l
             q.add('solid',P.reshape(-1,3),grid_tri(3,k),np.stack([X+seed*.3,Vv],-1).reshape(-1,2),mat,nrm=nn.reshape(-1,3),tint=tn)
             lo=p[0]-nn[0]*.001; down=-unit(S(X[0],np.full(k,va+.01))-S(X[0],np.full(k,va))); q.add('solid',np.r_[lo,P[0]],grid_tri(2,k),np.r_[np.c_[X[0],0*X[0]],np.c_[X[0],0*X[0]+step]],mat,nrm=np.r_[down,down],tint=np.array(tone_)*.45)
             if x1!=a1:      # folded seam
@@ -280,7 +285,7 @@ def eave_row(m,xs,y0,z0,y1,z1,w,h,M=I4,g=.07,mat=RED,rise=None):
     q=Mesh(); bar(q,(0,y0,z0),(0,y1,z1),w,h,mat,b=.004,tint=(1,1,1)); cap(q,(0,y1,z1),(0,y1-y0,z1-z0),w,h,g); r=rise or (lambda x:0.); Ms=[]
     for x in xs: S_=np.eye(4); S_[0,3]=x; S_[2,1]=r(x)/(y1-y0); S_[2,3]=-r(x)*y0/(y1-y0); Ms.append(M@S_)
     many(m,q,Ms)
-def scroll_line(m,S,M,mat='sumi_old',t=.005,grow=0.,**k): plate(m,shape(S,grow),t,mat,.0015,1,M@upright(),back=False,**k)
+def scroll_line(m,S,M,mat='sumi_old',t=.0115,grow=0.,**k): plate(m,shape(S,grow),t,mat,.002,1,M@upright(),back=False,**k)
 def beam_scroll(L=.95,h=.34,s=1,w=.016):
     """the black line drawing at the end of a rainbow beam, from the post (x=0) towards the middle (x=L): a wavy stem that swells and thins, three volutes with round ends, each smaller than the one before, and a pointed leaf; y=0 is the middle of the beam"""
     t=np.linspace(0,1,90); e=(1-t)**.75; X=L*t; Y=h*.25*np.sin(np.pi*3.1*t**.92)*(.25+.75*e); W=w*(.35+.95*np.abs(np.sin(np.pi*3.1*t+.4))**.8)*(.35+.65*e); W[-10:]*=np.linspace(1,.15,10); S=[(np.c_[X,Y],W)]
@@ -290,7 +295,7 @@ def beam_scroll(L=.95,h=.34,s=1,w=.016):
 def bell(r=.075):
     """gilt round bell with a slit, hanging from z=0 by a black bracket eye"""
     q=Mesh(); lathe(q,[(0,-.225),(r*.55,-.215),(r*.86,-.190),(r,-.155),(r*1.03,-.150),(r*1.03,-.138),(r,-.133),(r*.94,-.100),(r*.72,-.070),(r*.42,-.056),(r*.36,-.050),(r*.36,-.036),(r*.20,-.028),(.012,-.022),(0,-.020)],GILT,n=28); tube(q,[(.018*np.cos(t),0,-.008+.018*np.sin(t)) for t in np.linspace(0,2*np.pi,13)],.004,'iron',6); return q
-def bell_rope(L=2.55,w=.055,seed=0):
+def bell_rope(L=2.55,w=.072,seed=0):
     """flat plaited cloth rope, red and white halves twisted once or twice, hanging from z=0"""
     q=Mesh(); R=np.random.default_rng(seed); n=46; z=np.linspace(0,-L,n); a=np.linspace(0,1,n)**1.3*(1.2+.8*R.random())*(1 if R.random()<.5 else -1)+R.random()*.5; x=.02*np.sin(np.linspace(0,2.5,n)+seed); w_=w*np.interp(-z,[0,.1,L*.8,L],[.55,.8,1.,1.35])
     for s,mat,t in ((-1,'cloth_red',(1.25,.7,.8)),(1,'cloth_white',(1.1,1.1,1.1))):
@@ -349,10 +354,10 @@ def window(m,w,z0,z1,N,frame_=True,back=True):
     m.join(q,N)
 def corner_gilt(a=.17):
     """gilt corner piece of a door: quarter with a cloud-shaped inner edge; corner at 0,0, runs to +x and -z"""
-    q=Mesh(); g=unary_union([rect(0,-a*.42,a,0),rect(0,-a,a*.42,0),Point(a*.50,-a*.50).buffer(a*.20,8),Point(a*.95,-a*.25).buffer(a*.17,8),Point(a*.25,-a*.95).buffer(a*.17,8)]).intersection(rect(0,-9,9,0)); gilt(q,g,[volute((a*.26,-a*.26),a*.17,135,1.1,a*.035,a*.03),leaf((a*.5,-a*.2),0,a*.5,a*.05),leaf((a*.2,-a*.5),-90,a*.5,a*.05)],res=.008,rim=.004,edge=.004); return q
+    q=Mesh(); g=unary_union([rect(0,-a*.42,a,0),rect(0,-a,a*.42,0),Point(a*.50,-a*.50).buffer(a*.20,8),Point(a*.95,-a*.25).buffer(a*.17,8),Point(a*.25,-a*.95).buffer(a*.17,8)]).intersection(rect(0,-9,9,0)); gilt(q,g,[volute((a*.26,-a*.26),a*.17,135,1.1,a*.035,a*.03),leaf((a*.5,-a*.2),0,a*.5,a*.05),leaf((a*.2,-a*.5),-90,a*.5,a*.05)],res=.008,rim=.0085,edge=.004); return q
 def half_rhomb(w=.17,h=.34):
     """half of a gilt rhomb at the edge of a door leaf, edge at x=0, runs to +x"""
-    q=Mesh(); t=np.linspace(0,1,40); x=w*(1-np.abs(2*t-1))**.85+.012*np.abs(np.sin(t*np.pi*4)); g=Polygon(np.r_[[(0,-h/2)],np.c_[x,(t-.5)*h],[(0,h/2)]]).buffer(0); gilt(q,g,[volute((w*.40,0),w*.28,180,1.2,w*.04,w*.035),leaf((w*.12,h*.12),60,h*.28,w*.06),leaf((w*.12,-h*.12),-60,h*.28,w*.06)],res=.008,rim=.004,edge=.004); return q
+    q=Mesh(); t=np.linspace(0,1,40); x=w*(1-np.abs(2*t-1))**.85+.012*np.abs(np.sin(t*np.pi*4)); g=Polygon(np.r_[[(0,-h/2)],np.c_[x,(t-.5)*h],[(0,h/2)]]).buffer(0); gilt(q,g,[volute((w*.40,0),w*.28,180,1.2,w*.04,w*.035),leaf((w*.12,h*.12),60,h*.28,w*.06),leaf((w*.12,-h*.12),-60,h*.28,w*.06)],res=.008,rim=.0085,edge=.004); return q
 def gilt_door(m,w,h,N):
     """pair of red doors, w wide and h high, sill at z=0: gilt corners, rhombs on the seams, hinges"""
     q=Mesh(); c,r=corner_gilt(min(.20,w*.16)),half_rhomb(min(.17,w*.14),min(.36,h*.22))
@@ -372,10 +377,10 @@ def lattice_box(m,w,h,N,p=.085,d=.10,gold=True):
     if gold:
         g=unary_union([rect(0,-.055,.15,0),rect(0,-.14,.055,0),Point(.15,-.027).buffer(.024),Point(.027,-.14).buffer(.024)]).intersection(rect(0,-1,1,0))
         for s in (-1,1):
-            for z,f in ((h,1),(0,-1)): e=Mesh(); plate(e,g,.006,GILT,.002,1,upright(),back=False); q.join(e,move(s*w/2,-.030,z)@np.diag([-s,1,f,1.]))
+            for z,f in ((h,1),(0,-1)): e=Mesh(); plate(e,g,.0095,GILT,.002,1,upright(),back=False); q.join(e,move(s*w/2,-.030,z)@np.diag([-s,1,f,1.]))
     m.join(q,N)
 
-def coat(m,cut=(.60,.50,.48),swap=None):
+def coat(m,cut=(.46,.37,.35),swap=None):
     """last touches of these halls: darker cut edge of the bark; swap = {surface: other surface}"""
     finish(m)
     for B in m.b.values():

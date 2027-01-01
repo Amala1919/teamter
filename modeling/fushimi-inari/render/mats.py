@@ -36,6 +36,7 @@ class Net:
 def surface(name,glow=False):
     q=MAT.get(name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
     tile=q.get('tile',[1.,1.]); tile=[tile,tile] if not isinstance(tile,list) else tile; uv=g.n('UVMap',uv_map='UVMap').outputs[0]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/tile[0],1/tile[1],1); co=mp.outputs[0]; geo=g.n('NewGeometry'); pos=geo.outputs['Position']; nz=g.sep(geo.outputs['Normal'])[2]; oi=g.n('ObjectInfo'); rnd=oi.outputs['Random']
+    if name[:4]=='shu_': sh=g.n('CombineXYZ'); g.put(g.math('MULTIPLY',rnd,7.31),sh.inputs[0]) if name!='shu_beam' else None; g.put(g.math('MULTIPLY',rnd,23.7),sh.inputs[1]); g.put(sh.outputs[0],mp.inputs[1])      # every torii shows another part of the picture
     big=g.noise(pos,.55,3); mid=g.noise(pos,3.1,5,.6); fine=g.noise(pos,23.,6,.62); size=g.sep(g.attr('size',out='Vector')); moss_k,wear_k=size[0],size[1]; dry=g.attr('dry','OBJECT','Fac')
     f=TEX+'/'+name
     if q.get('a') and os.path.exists(TEX+'/'+q['a']):
@@ -77,8 +78,10 @@ def picture(name,glow=False):
     if q and os.path.exists(TEX+'/'+q['file']): t=g.tex(TEX+'/'+q['file'],uv); col,al=t.outputs[0],t.outputs[1]
     else: col,al=(.5,.45,.4,1),1.
     col=g.mix(1.,col,g.attr('tint'),'MULTIPLY'); g.put(col,p.inputs['Base Color']); p.inputs['Roughness'].default_value=q.get('rough',.6)
+    if q.get('r') and os.path.exists(TEX+'/'+q['r']): g.put(g.sep(g.tex(TEX+'/'+q['r'],uv,True).outputs[0])[0],p.inputs['Roughness'])
     if q.get('n') and os.path.exists(TEX+'/'+q['n']): x=g.n('NormalMap',uv_map='UVMap'); g.put(g.tex(TEX+'/'+q['n'],uv,True).outputs[0],x.inputs['Color']); x.inputs['Strength'].default_value=1.; g.put(x.outputs[0],p.inputs['Normal'])
     if glow: g.put(col,p.inputs['Emission Color']); g.put(g.attr('glow',out='Fac'),p.inputs['Emission Strength'])
+    if q.get('sdf') and al is not None: al=g.ramp(al,.47,.53,0.,1.,False)      # alpha holds the distance to the edge: cut clean at any nearness
     if q.get('alpha'): tr=g.n('BsdfTransparent'); mx=g.n('MixShader'); g.put(al,mx.inputs[0]); g.L.new(tr.outputs[0],mx.inputs[1]); g.L.new(p.outputs[0],mx.inputs[2]); g.L.new(mx.outputs[0],out.inputs[0])
     else: g.L.new(p.outputs[0],out.inputs[0])
     return m

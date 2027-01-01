@@ -12,42 +12,22 @@ def petals(r,n=12,inner=.16,gap=.07,tip=.20):
     for i in range(n):
         a=2*np.pi*i/n; h=np.pi/n*(1-gap); w=r*np.sin(h)/(1+np.sin(h)); g=unary_union([Polygon([(r*inner*np.cos(-h),r*inner*np.sin(-h)),((r-w)*np.cos(h),-(r-w)*np.sin(h)),((r-w)*np.cos(h),(r-w)*np.sin(h)),(r*inner*np.cos(h),r*inner*np.sin(h))]),Point(r-w/np.cos(0)*1.0,0).buffer(w*.99,8)]); R.append(affinity.rotate(g,np.degrees(a),origin=(0,0)))
     return R,Point(0,0).buffer(r*inner*.86,12)
-def curtain(w,h,n=7,crests=(1,3,5),r=.20,mat='cloth_white',col=(.62,.55,1.0),seed=2,edges=(.05,(.80,.035,.03)),shift=0.):
-    """white curtain of n strips hung from a pole (z=0 is the upper edge), falling in soft folds, flowers in an invented form dyed on; origin = upper middle"""
+def curtain(w,h,n=7,crests=(1,3,5),seed=2,sh='gate_cloth'):
+    """white curtain of n strips hung from a pole (z=0 is the upper edge), falling in soft folds; weave, seams and flowers are in the sheet. Origin = upper middle"""
     m=Mesh(); R=np.random.default_rng(seed); W=w/n
     for i in range(n):
-        x0=-w/2+i*W+.004; x1=x0+W-.008; ph=R.uniform(0,6.28,4); am=R.uniform(.6,1.2,4)
+        x0=-w/2+i*W+.003; x1=x0+W-.006; ph=R.uniform(0,6.28,4); am=R.uniform(.6,1.2,4)
         def fold(x,z):
             t=np.clip(-z/h,0,1); s=(x-x0)/W; return -(.012+.030*t*am[0]*np.sin(s*np.pi*2.1+ph[0]+t*.7)+.014*am[1]*np.sin(s*np.pi*5+ph[1])*(.35+.65*t)+.018*t*am[2]*np.cos(ph[2]+t*3.2)+.025*t**2*am[3]*(s-.5))
-        xs=np.linspace(x0,x1,33); zs=-np.linspace(0,h+.012*np.sin(ph[3]),27)[::-1]; X,Z=np.meshgrid(xs,zs); Zs=Z+.006*np.sin((X-x0)/W*6.28+ph[1])*(-Z/h); P=np.stack([X,fold(X,Z),Zs],-1); uv=np.stack([X,Z],-1)
-        skin(m,P,mat,uv=uv,size=(0,.6)); B=P.copy(); B[...,1]+=.0025; skin(m,B,mat,uv=uv,flip=True,size=(0,.6))
-        if edges:
-            e,c=edges; f=Mesh(); k=xs>=x1-e;  k[np.argmax(k)-1]=True; Q=P[:,k].copy(); Q[...,1]-=.0018; skin(f,Q,mat,uv=uv[:,k],tint=c,size=(0,.4)); m.join(f); Q=Q.copy(); Q[...,1]+=.0060; skin(m,Q,mat,uv=uv[:,k],tint=c,flip=True,size=(0,.4)); k=xs>=x1-e*.5; k[np.argmax(k)-1]=True; Q=P[:,k].copy(); Q[...,1]-=.0030; skin(m,Q,mat,uv=uv[:,k],tint=(.05,.06,.20),size=(0,.4))
-        if i in crests:
-            cx,cz=(x0+x1)/2-.02,-h*.44+shift; G,disc=petals(r,16)
-            for g,c in [(g,col) for g in G]+[(disc,col)]:
-                g=affinity.translate(g,cx,cz)
-                for cell in _cells(g,.03):
-                    for T in tris(cell):
-                        x,z=T[:,0],T[:,1]; e=1e-3; nx,nz=(fold(x+e,z)-fold(x-e,z))/(2*e),(fold(x,z+e)-fold(x,z-e))/(2*e); N=unit(np.c_[nx,-np.ones(3),nz]); zz=z+.006*np.sin((x-x0)/W*6.28+ph[1])*(-z/h); m.add('solid',np.c_[x,fold(x,z)-.0012,zz],[(0,1,2)],T,mat,nrm=N,tint=(.10*c[0],.07*c[1],.27*c[2]),size=(0,.3)); m.add('solid',np.c_[x,fold(x,z)+.0037,zz],[(0,2,1)],T,mat,nrm=-N,tint=(.14*c[0],.10*c[1],.33*c[2]),size=(0,.3))
+        xs=np.linspace(x0,x1,37); zs=-np.linspace(0,h+.012*np.sin(ph[3]),31)[::-1]; X,Z=np.meshgrid(xs,zs); P=np.stack([X,fold(X,Z),Z+.006*np.sin((X-x0)/W*6.28+ph[1])*(-Z/h)],-1); k='crest' if i in crests else 'plain'; sheet(m,sh,k,P); B=P.copy(); B[...,1]+=.006; sheet(m,sh,k,B,flip=True,tint=(.9,.9,.9)); sheet(m,sh,k,np.stack([B[0],P[0]]),v=(0,.004),tint=(.9,.9,.9))
     tube(m,[(-w/2-.05,.012,.018),(w/2+.05,.012,.018)],.018,'wood_dark',12); k=part(tube,[(0,.012+.021*np.sin(a),.018+.021*np.cos(a)) for a in np.linspace(0,2*np.pi,9)],.004,'rope',6)
     many(m,k,[move(-w/2+(i+.5)*w/(n*3),0,0) for i in range(n*3)]); return m
-def _cells(g,s):
-    x0,y0,x1,y1=g.bounds; R=[]
-    for i in range(int(np.floor(x0/s)),int(np.ceil(x1/s))):
-        for j in range(int(np.floor(y0/s)),int(np.ceil(y1/s))):
-            h=g.intersection(rect(i*s,j*s,(i+1)*s,(j+1)*s))
-            if h.area>1e-9: R.append(h)
-    return R
 def tassel(l=.30):
     m=Mesh(); lathe(m,[(0,-l),(.052,-l),(.049,-l*.6),(.041,-l*.34)],'cloth_red',n=24,tint=(.055,.55,.6)); k=part(tube,[(0,-.0525,-l),(0,-.0495,-l*.6),(0,-.0415,-l*.34)],.0022,'cloth_red',5,ends=False,tint=(.08,.6,.7)); many(m,k,[turn('z',i*15) for i in range(24)]); lathe(m,[(.041,-l*.34),(.044,-l*.30),(.042,-l*.14),(.036,-l*.08)],'cloth_red',n=24,tint=(.9,1.3,1.9)); lathe(m,[(.036,-l*.08),(.032,-l*.03),(0,0)],GILT,n=24); tube(m,[(0,0,-.01),(0,0,.10)],.006,'cloth_red',8); return m
-def blind(w,h,strips=3,band=.19,tassels=True):
+def blind(w,h,strips=3,tassels=True):
     """bamboo blind with brocade edging, origin = upper middle"""
-    m=Mesh(); f=lambda x,z:-.006*np.sin(x*2.3+1)*(-z/h); x=np.linspace(-w/2,w/2,17)
-    for d,fl in ((0,False),(.008,True)): z=np.linspace(-h,-band+.01,7); X,Z=np.meshgrid(x,z); sheet(m,'gate','blind',np.stack([X,f(X,Z)+d,Z],-1),u=(0,min(1,w/1.93)),v=(0,min(1,(h-band)/.85)),flip=fl)
-    z=np.linspace(-band,0,3); X,Z=np.meshgrid(x,z); sheet(m,'gate','band',np.stack([X,f(X,Z)-.004,Z],-1),u=(0,min(1,w/1.93))); sheet(m,'gate','band',np.stack([X,f(X,Z)+.010,Z],-1),u=(0,min(1,w/1.93)),flip=True)
-    for i in range(strips):
-        c=-w/2+(i+1)*w/(strips+1); xx=np.linspace(c-.036,c+.036,3); z=np.linspace(-h-.01,-band+.02,7); X,Z=np.meshgrid(xx,z); sheet(m,'gate','strip',np.stack([X,f(X,Z)-.004,Z],-1),v=(0,min(1,(h-band)/.811)))
+    m=Mesh(); f=lambda x,z:-.006*np.sin(x*2.3+1)*(-z/h); x=np.linspace(-w/2,w/2,17); X,Z=np.meshgrid(x,np.linspace(-h,0,9)); k='blind%d'%strips
+    sheet(m,'gate',k,np.stack([X,f(X,Z),Z],-1)); sheet(m,'gate',k,np.stack([X,f(X,Z)+.008,Z],-1),flip=True,tint=(.9,.9,.9))
     tube(m,[(-w/2,.004,-h-.012),(w/2,.004,-h-.012)],.019,'bamboo',12,tint=(1.5,.8,.5))
     if tassels:
         for s in (-1,1): m.join(tassel(.27),move(s*w*.25,-.012,-h-.07))
@@ -62,9 +42,9 @@ def lantern(glow=0.,H=.74):
     m.join(part(block,(-a0-.01,-a0-.01,z0-.022),(a0+.01,a0+.01,z0-.004),RED,.003),move(*C)); [m.join(part(block,(-.016,-.016,-.05),(.016,.016,.01),RED,.003),move(*(C+A(sx*(a0+.005),sy*(a0+.005),0)))) for sx in (-1,1) for sy in (-1,1)]
     for i in range(4):
         M=move(*C)@turn('z',90*i); w0,w1=c(z0)-.014,c(z1)-.014; P=[(-w0,-w0-.004,z0),(w0,-w0-.004,z0),(w1,-w1-.004,z1),(-w1,-w1-.004,z1)]; q=Mesh(); q.quad('solid',P,'paper',size=(0,.5)); m.join(q,M)
-        q=Mesh(); P2=[(x,y-.0012,z) for x,y,z in P]; q.quad('solid',P2,'paper',glow=1.,tint=(1,.72,.42)); L.join(q,M)
-        for j in range(1,5): s=j/5*2-1; bar(m,(s*w0,-w0-.010,z0),(s*w1,-w1-.010,z1),.008,.010,GREEN,b=.001,up=(0,1,0),mid=True,M=M)
-        for j in range(1,5): z=z0+(z1-z0)*j/5; w=c(z)-.012; bar(m,(-w,-w-.011,z),(w,-w-.011,z),.010,.008,GREEN,b=.001,M=M)
+        q=Mesh(); P2=[(x,y-.0045,z) for x,y,z in P]; q.quad('solid',P2,'paper',glow=.35,tint=(1,.72,.42)); L.join(q,M)
+        for j in range(1,5): s=j/5*2-1; bar(m,(s*w0,-w0-.016,z0),(s*w1,-w1-.016,z1),.008,.010,GREEN,b=.001,up=(0,1,0),mid=True,M=M)
+        for j in range(1,5): z=z0+(z1-z0)*j/5; w=c(z)-.012; bar(m,(-w,-w-.017,z),(w,-w-.017,z),.010,.008,GREEN,b=.001,M=M)
         q=Mesh(); z=z1+.030; w=c(z); q.quad('solid',[(-w,-w+.004,z),(w,-w+.004,z),(w,-w+.004,z+.075),(-w,-w+.004,z+.075)],WHITE); m.join(q,M)
     # roof: two bent slopes, white gable, red barge boards
     zr=z1+.075; W,D=.375,.33; x=np.linspace(0,W,9); zt=lambda x:zr+.205-.34*x-.34*(x)*(1-x/W)*1.0+.10*(x/W)**3; t=.020
@@ -81,9 +61,16 @@ def lantern(glow=0.,H=.74):
     for z in (.20,z1-.06): bar(m,(0,-.02,z),(0,-d+c(z)-.005,z),.05,.035,'iron',b=.004)
     return m,L
 # ---- name plaque -----------------------------------------------------------------------------------------------------------------
+def glyph(c,px,size=.9):
+    from PIL import Image,ImageDraw,ImageFont
+    p=next(p for p in (WORK+'/font/YujiBoku-Regular.ttf',HERE+'/../work/rolling-houses/font/YujiBoku-Regular.ttf') if os.path.exists(p)); f=ImageFont.truetype(p,int(px*size)); im=Image.new('L',(px,px)); d=ImageDraw.Draw(im); b=d.textbbox((0,0),c,font=f); d.text(((px-b[0]-b[2])/2,(px-b[1]-b[3])/2),c,font=f,fill=255); return im
+def brush(im,seed,amount=1.):
+    """a printed letter becomes a painted one: the outline wanders, thin places dry out"""
+    from scipy.ndimage import gaussian_filter,map_coordinates
+    a=np.asarray(im,float)/255; h,w=a.shape; r=np.random.default_rng(seed); n=lambda s:(lambda q:q/q.std())(gaussian_filter(r.normal(0,1,(h,w)),s)); Y,X=np.mgrid[0:h,0:w].astype(float); k=w/512*amount
+    a=map_coordinates(a,[Y+n(w*.03)*3.2*k+n(w*.006)*1.1*k,X+n(w*.03)*3.2*k+n(w*.006)*1.1*k],order=1); a=gaussian_filter(a,.8*w/512); hair=gaussian_filter(r.normal(0,1,(h,w)),(w*.03,w*.0022)); hair/=hair.std(); body=gaussian_filter(a,w*.012); a=a*(1-np.clip((hair-1.25)*.9,0,.85)*(body<.93)); return np.clip((a-.35)*3.2,0,1)
 def letters_gilt(text,w,h,seed=4):
     """brush letters one under the other as raised gilt pieces; middle at 0,0"""
-    from torii.letters import glyph,brush
     from skimage.measure import find_contours
     n=len(text); N=300; s=min(w,h/n*1.12); out=[]
     for i,c in enumerate(text):
@@ -98,7 +85,7 @@ def letters_gilt(text,w,h,seed=4):
 def plaque(text='伏見稲荷大社',w=.54,h=1.17,W=1.19,H=1.80):
     """blue field, raised gilt letters, gilt inner frame, carved cloud frame in green, blue, white and gold. Origin = middle of the back, field in the plane y=0"""
     m=Mesh(); U=lambda y:upright((0,y,0)); plate(m,rect(-w/2-.01,-h/2-.01,w/2+.01,h/2+.01),.02,'sumi',.001,1,U(.01),tint=NAVY)
-    plate(m,letters_gilt(text,.36,1.04),.007,GILT,.002,1,U(-.0095),back=False,tint=(1,1,1))
+    plate(m,letters_gilt(text,.36,1.04),.011,GILT,.003,1,U(-.0095),back=False,tint=(1,1,1))
     fr=lambda a,b:rect(-w/2-b,-h/2-b,w/2+b,h/2+b).difference(rect(-w/2-a,-h/2-a,w/2+a,h/2+a))
     plate(m,fr(-.008,.062),.050,GILT,.008,2,U(.005)); plate(m,fr(.012,.020),.056,GILT,.002,1,U(.005)); plate(m,fr(.040,.046),.056,GILT,.002,1,U(.005))
     k=part(lathe,[(.0075,0),(.006,.004),(0,.006)],GILT,n=8); pts=[]; a,b=w/2+.030,h/2+.030
@@ -114,7 +101,7 @@ def plaque(text='伏見稲荷大社',w=.54,h=1.17,W=1.19,H=1.80):
     for sx in (-1,1):
         for sy in (-1,1): L.append(Polygon([(sx*(W/2-.30),sy*(H/2-.03)),(sx*(W/2+.02),sy*(H/2+.03)),(sx*(W/2-.02),sy*(H/2-.34)),(sx*(W/2-.3),sy*(H/2-.3))]).buffer(.02))
     O=unary_union([rect(-W/2+.11,-H/2+.11,W/2-.11,H/2-.11),*L]).buffer(-.012).buffer(.012); I=rect(-ia,-ib,ia,ib); F=O.difference(I)
-    plate(m,F,.055,GILT,.010,2,U(.03)); plate(m,F.buffer(-.018),.008,WHITE,.001,1,U(-.024),back=False); plate(m,F.buffer(-.026),.010,GREEN,.001,1,U(-.024),back=False)
+    plate(m,F,.055,GILT,.010,2,U(.03)); plate(m,F.buffer(-.018).difference(F.buffer(-.028)),.011,WHITE,.001,1,U(-.022),back=False); plate(m,F.buffer(-.028),.010,GREEN,.001,1,U(-.022),back=False)
     spots=[]; 
     for sx in (-1,1):
         for sy in (-1,1): spots.append((sx*(W/2-.155),sy*(H/2-.165),math.degrees(math.atan2(-sy,-sx)),.155,0))
@@ -125,8 +112,8 @@ def plaque(text='伏見稲荷大社',w=.54,h=1.17,W=1.19,H=1.80):
         for i,da in enumerate((-64,-32,0,32,64)):
             p=affinity.translate(affinity.rotate(affinity.scale(Point(r*.60,0).buffer(1,10),r*.38,r*.20,origin=(r*.60,0)),a+180+da,origin=(0,0)),x+.35*r*math.cos(math.radians(a)),y+.35*r*math.sin(math.radians(a))).intersection(F.buffer(-.03))
             if p.area<1e-5: continue
-            plate(m,p,.004,WHITE,.001,1,U(-.0335),back=False); plate(m,p.buffer(-.0055),.005,'sumi',.001,1,U(-.0345),back=False,tint=col[c])
-        m.join(part(lathe,[(r*.16,0),(r*.15,.008),(r*.08,.015),(0,.017)],GILT,n=14),U(-.034)@move(x+.35*r*math.cos(math.radians(a)),y+.35*r*math.sin(math.radians(a))))
+            plate(m,p.difference(p.buffer(-.0055)),.010,WHITE,.001,1,U(-.030),back=False); plate(m,p.buffer(-.0055),.009,'sumi',.001,1,U(-.030),back=False,tint=col[c])
+        m.join(part(lathe,[(r*.16,0),(r*.15,.008),(r*.08,.015),(0,.017)],GILT,n=14),U(-.036)@move(x+.35*r*math.cos(math.radians(a)),y+.35*r*math.sin(math.radians(a))))
     for s in (-1,1): bar(m,(s*.30,.10,-H/2+.05),(s*.30,-.02,-H/2-.03),.07,.09,'sumi',b=.01)
     return m
 # ---- ridge end, gable ------------------------------------------------------------------------------------------------------------
@@ -147,7 +134,7 @@ def pendant(s=1.):
     half=[(0,.02),(.30,-.20),(.60,-.52),(.74,-.72),(.66,-.70),(.60,-.76),(.52,-.68),(.46,-.72),(.40,-.62),(.33,-.60),(.34,-.72),(.28,-.84),(.20,-.88),(.17,-.99),(.10,-1.00),(.06,-1.10),(0,-1.20)]
     from scipy.interpolate import splprep,splev
     f=lambda pts,n=160:(lambda t:np.array(splev(np.linspace(0,1,n),t)).T)(splprep(np.array(pts,float).T,s=0,k=2)[0]); R_=f(half[3:]); O=Polygon(np.r_[np.array(half[:3]),R_,(R_*[-1,1])[::-1],np.array(half[1:3])[::-1]*[-1,1]]*s).buffer(0)
-    holes=[Point(x*s*k,z*s).buffer(r*s,8) for k in (-1,1) for x,z,r in ((.155,-.60,.030),(.23,-.70,.028),(.44,-.56,.026),(.10,-.78,.024))]; O=O.difference(unary_union(holes)).simplify(.001); M=upright((0,.05*s,0)); plate(m,O,.07*s,RED,.008,2,M,tint=(.95,.9,.9)); plate(m,O.difference(O.buffer(-.022*s)),.078*s,GILT,.003,1,M,back=False)
+    holes=[Point(x*s*k,z*s).buffer(r*s,8) for k in (-1,1) for x,z,r in ((.155,-.60,.030),(.23,-.70,.028),(.44,-.56,.026),(.10,-.78,.024))]; O=O.difference(unary_union(holes)).simplify(.001); M=upright((0,.05*s,0)); plate(m,O,.07*s,RED,.008,2,M,tint=(.95,.9,.9)); plate(m,O.difference(O.buffer(-.022*s)),.070*s+PROUD+.002,GILT,.003,1,M,back=False)
     for k in (-1,1):
         for x,z,r,d in ((.30,-.46,.085,1),(.17,-.76,.085,-1),(.49,-.60,.055,1),(.10,-.96,.045,-1)):
             a=np.linspace(0,3.3*np.pi,36); e=r*(1-a/a[-1]*.85); tube(m,np.c_[k*(x+d*e*np.cos(a))*s,np.full(36,-.022*s),(z+e*np.sin(a))*s],np.linspace(.010,.005,36)*s,GILT,8)

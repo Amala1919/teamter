@@ -13,6 +13,7 @@ def seat(gb,name=''):
     """gb: the most the process will need, all in all"""
     import sys
     if _mine[0]>=gb: return
+    if not os.environ.get('FI_FIRST') and not _mine[0]: os.nice(12)      # the pictures of main go first
     pid=os.getpid(); name=name or ' '.join(sys.argv)[:60]; t=time.time()
     def enter(Q): Q[:]=[q for q in Q if q['pid']!=pid]; Q.insert(0 if os.environ.get('FI_FIRST') else len(Q),dict(pid=pid,gb=gb,on=0,name=name))
     def look(Q):

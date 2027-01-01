@@ -9,17 +9,14 @@ def bond(w,n,edge=None):
         c=np.linspace(-w/2,w/2,n+1); c[1:-1]+=(w/n/2*(.5 if i%2 else -.5))+R.normal(0,.03,n-1); return c
     return f
 def tunnel(name,line,seed,s1=None):
-    L=s1 or line.len+.3; m=Mesh(); strip(m,line,.10,L,[-.385,.385],H,rows=(.25,.52),seed=seed,joint=.010,bump=.0018); edging(m,line,.10,L,-.555,-.385,H,(.60,.92),seed+1,joint=.010); edging(m,line,.10,L,.385,.555,H,(.60,.92),seed+2,joint=.010); scallop(m,line,.2,L-.2,seed); check(m,name); save('stone/'+name,m); R=np.random.default_rng(seed)
-    for side in (-1,1):
-        for s in np.arange(.35,L-.1,.50):
-            p,d=line.at(s,side*(.83+R.normal(0,.01))); thing('stone/peb%d'%R.integers(4),place((*p[0],ground(p)[0]-.040+R.normal(0,.003)),math.atan2(d[0,1],d[0,0]))@turn('z',90*int(R.integers(4))))
+    L=s1 or line.len+.3; m=Mesh(); strip(m,line,.10,L,[-.385,.385],H,rows=(.25,.52),seed=seed,joint=.010,bump=.0018); edging(m,line,.10,L,-.555,-.385,H,(.60,.92),seed+1,joint=.010); edging(m,line,.10,L,.385,.555,H,(.60,.92),seed+2,joint=.010); check(m,name); save('stone/'+name,m)      # the strips beside it come from nature/strips.py
 def scallop(m,line,s0,s1,seed):
     """wavy black edging of cast pieces on the side of the posts, 4 cm high"""
     R=np.random.default_rng(seed+50); w=.17
     for side in (-1,1):
         for s in np.arange(s0,s1,w+.004):
             if R.random()<.06: continue
-            p,d=line.at(s,side*(.865+R.normal(0,.004))); a=math.atan2(d[0,1],d[0,0])+R.normal(0,.03); x=np.linspace(-w/2,w/2,9); y=.016*np.cos(x/w*2*np.pi); P=np.c_[x,y,np.zeros(9)]; z=ground(p)[0]+R.normal(0,.004)-.012; sweep(m,[(-.008,-.05),(.008,-.05),(.008,.036),(.005,.041),(-.005,.041),(-.008,.036)],P,(0,0,1),'sumi_foot',M=place((*p[0],z),a)@turn('x',R.normal(0,3)),size=(1.6,1))
+            p,d=line.at(s,side*(.735+R.normal(0,.006))); a=math.atan2(d[0,1],d[0,0])+R.normal(0,.03); x=np.linspace(-w/2,w/2,9); y=.016*np.cos(x/w*2*np.pi); P=np.c_[x,y,np.zeros(9)]; z=ground(p)[0]+R.normal(0,.004)-.012; sweep(m,[(-.008,-.05),(.008,-.05),(.008,.036),(.005,.041),(-.005,.041),(-.008,.036)],P,(0,0,1),'sumi_foot',M=place((*p[0],z),a)@turn('x',R.normal(0,3)),size=(1.6,1))
 def way(name,line,s0,s1,w,n,seed,rows=(.40,.60),edge=.22,**k):
     m=Mesh(); strip(m,line,s0,s1,bond(w,n),H,rows=rows,seed=seed,**k)
     if edge: [edging(m,line,s0,s1,a,b,H,(.7,1.2),seed+3+i,**k) for i,(a,b) in enumerate(((-w/2-edge,-w/2),(w/2,w/2+edge)))]

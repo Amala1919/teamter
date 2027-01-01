@@ -10,19 +10,19 @@ E1,E2=1.32,2.17; SL=(.50,.34); ST=.35
 m=Mesh()
 # ---- ground floor
 SD=SIDE(X,Y)
-for M,H in SD:
-    beam_box(m,-H-.02,H+.02,-.02,.0,.14,.24,M,'granite_old',b=.012); panel(m,-H,H,.13,ZF-.20,-.06,M,WHITE,size=(1.3,1.))
+for i_,(M,H) in enumerate(SD):
+    M=M@move(0,0,.004*(i_%2)); beam_box(m,-H-.02,H+.02,-.02,.0,.14,.24,M,'granite_old',b=.012); panel(m,-H,H,.13,ZF-.20,-.06,M,WHITE,size=(1.3,1.))
     x=dense(-H-.2,H+.2,.3); z=np.linspace(0,1,6); P=np.stack([np.c_[x,np.full(len(x),-.06-.10*(1-q)**2),np.full(len(x),.14+.10*q)] for q in z]); g=Mesh(); skin(g,P,WHITE); m.join(g,M)
     o=VE-.16; L=H+VE-.16; n=int(round(2*L/1.5)); xs=np.linspace(-L+.06,L-.06,n+1)      # veranda: short posts on stones, edge beam, boards
     for xx in xs: sqpost(m,xx,-o,.12,ZF-.22,.14,.012,M=M)
     st=Mesh(); block(st,(-.17,-.17,-.03),(.17,.17,.125),'granite_rough',.02); many(m,st,[M@move(xx,-o,0)@turn('z',3*(i%5)-6) for i,xx in enumerate(xs)])
     beam_box(m,-L-.08,L+.08,-o,ZF-.24,ZF-.055,.15,M); beam_box(m,-L-.08,L+.08,-o+.02,.50,.60,.045,M)
-    k=int(round(2*(H+VE)/.215)); w=2*(H+VE)/k; bo=Mesh(); block(bo,(-w/2+.0015,-VE,ZF-.052),(w/2-.0015,.10,ZF),'wood_floor',.004,tint=(1.25,1.0,.9)); en=Mesh(); block(en,(-w/2+.006,-VE-.005,ZF-.050),(w/2-.006,-VE+.04,ZF-.004),GILT,.003,tint=(.9,.8,.6)); xb=-H-VE+w*(np.arange(k)+.5)
+    k=int(round(2*(H+VE)/.215)); w=2*(H+VE)/k; bo=Mesh(); block(bo,(-w/2+.0015,-VE,ZF-.052),(w/2-.0015,.10,ZF),'wood_floor',.004,tint=(1.25,1.0,.9)); en=Mesh(); block(en,(-w/2+.006,-VE-.0085,ZF-.050),(w/2-.006,-VE+.04,ZF-.004),GILT,.003,tint=(.9,.8,.6)); xb=-H-VE+w*(np.arange(k)+.5)
     for a in xb:
         out=abs(a)-H
         if out<=.0: m.join(part(block,(-w/2+.0015,-VE,ZF-.052),(w/2-.0015,.10,ZF),'wood_floor',.004,tint=np.array((1.25,1.0,.9))*np.array(tone())),M@move(a,0,0))
         elif out<VE-.02:      # mitred corner boards
-            s=np.sign(a); y0=min(-out+w/2,0); m.join(part(block,(-w/2+.0015,-VE,ZF-.052),(w/2-.0015,-max(out,0)+.0,ZF),'wood_floor',.004,tint=np.array((1.25,1.0,.9))*np.array(tone())),M@move(a,0,0))
+            g=rect(a-w/2+.0015,-VE,a+w/2-.0015,.10).intersection(Polygon([(-H-VE-.002,-VE),(-H,0),(H,0),(H+VE+.002,-VE)])); plate(m,g,.052,'wood_floor',.003,1,M@move(0,0,ZF-.052),tint=np.array((1.25,1.0,.9))*np.array(tone()))
     many(m,en,[M@move(a,0,0) for a in xb],tint=(1,1,1))
 # inner floor, a little higher, and its rim
 for M,H in SD: beam_box(m,-H-.135,H+.135,0,ZF+.004,ZF+.10,.24,M)
@@ -33,7 +33,8 @@ for i,x in enumerate(XS):
     for j,y in enumerate(YS):
         edge=i in(0,5) or j in(0,3); sqpost(m,x,y,ZF+.02,ZP if edge else 4.62,AP if edge else .24,.022,tint=(1,1,1) if edge else (.9,.88,.88))
 nc=nail_cover(.072)
-for (M,H),c in zip(SD,(XS,YS,XS,YS)):
+for i_,((M,H),c) in enumerate(zip(SD,(XS,YS,XS,YS))):
+    M=M@move(0,0,.005*(i_%2))
     for s in (-1,1): bar(m,(-H-.19,s*(AP/2+.018),ZN),(H+.19,s*(AP/2+.018),ZN),.055,.20,M=M)
     many(m,nc,[M@move(x+(0 if abs(x)<H-.1 else -np.sign(x)*.02),-AP/2-.045,ZN+.10) for x in c],tint=(1,1,1))
     for a,b in zip(c[:-1],c[1:]):
@@ -43,8 +44,8 @@ for (M,H),c in zip(SD,(XS,YS,XS,YS)):
         w=b-a; B=blind(w-.03,1.12,5 if w<2.3 else 6,seed=int(a*10)%7,q=Q); m.join(B,M@move((a+b)/2,.045,ZN-.065))
     # boat-shaped brackets, purlin
     g=affinity.affine_transform(boat(.60,HA),(0,1,1,0,0,0))
-    for x in c: plate(m,g,.20,RED,.006,1,M@stand(move(x,-.10,ZP)),tint=tone())
-    for s in (-1,1): bar(m,(s*(H+.575),0,ZP+HA*.42),(s*(H+.604),0,ZP+HA*.42),.206,HA*.58+.003,GILT,b=.003,M=M,tint=(.95,.85,.7)); cap(m,(s*(H+.78),0,ZP+HA),(s,0,0),.20,HK,.05,M=M,tint=None) if False else bar(m,(s*(H+.74),0,ZP+HA-.003),(s*(H+.765),0,ZP+HA-.003),.206,HK+.006,GILT,b=.003,M=M,tint=(.95,.85,.7))
+    for x in c: plate(m,g,.186,RED,.006,1,M@stand(move(x,-.093,ZP)),tint=tone())
+    for s in (-1,1): bar(m,(s*(H+.575),0,ZP+HA*.42),(s*(H+.604),0,ZP+HA*.42),.216,HA*.58+.008,GILT,b=.003,M=M,tint=(.95,.85,.7)); cap(m,(s*(H+.78),0,ZP+HA),(s,0,0),.20,HK,.05,M=M,tint=None) if False else bar(m,(s*(H+.74),0,ZP+HA-.003),(s*(H+.765),0,ZP+HA-.003),.216,HK+.016,GILT,b=.003,M=M,tint=(.95,.85,.7))
     bar(m,(-H-.76,0,ZP+HA),(H+.76,0,ZP+HA),.20,HK,M=M)
 # ceiling: coffers
 zc=4.62
@@ -54,12 +55,17 @@ q=Mesh(); q.add('solid',[(-X,-Y,zc+.055),(-X,Y,zc+.055),(X,Y,zc+.055),(X,-Y,zc+.
 for y in YS[1:3]: beam_box(m,-X,X,y,zc-.24,zc,.16); 
 for x in XS[1:5]: beam_box(m,x,x+1e-3,0,0,0,0) if False else bar(m,(x,-Y,zc-.22),(x,Y,zc-.22),.15,.21)
 # ---- eaves and roof
+import wood; cap_=wood.cap; wood.cap=lambda m,p,d,w,h,l,*a,**k:cap_(m,p,d,w,h,l*2.7,*a,**k)      # long gilt shoes on the rafters of this hall
 fn=eave_frame(m,R,X,Y,0.,ZK,step=ST,ji=(.10,.125),hi=(.088,.105),slope=SL,ends=(E1,E2),up=(.15,.40))
-hip_rafters(m,R,X,Y,fn,0.,(E1,E2),w=.17,h=(.22,.17))
+wood.cap=cap_; hip_rafters(m,R,X,Y,fn,0.,(E1,E2),w=.17,h=(.22,.17))
 bark_roof(m,R,step=.10/Q**.5,drop=.16)
 pl=scroll_plate(.56,.13,res=.007)
 for (M,H),xs in zip(SD,((-4.6,0,4.6),(-1.77,1.77),(-4.6,0,4.6),(-1.77,1.77))):
     for x in xs: c=H+OV-abs(x); z0=float(fn[1](E2,c))+.165; zt=float(R.F(0,max(c-.2,0))-.012-R.th(c)+.045); m.join(pl,M@move(x,-(E2+.085),(z0+zt)/2)@turn('x',-14))
+# gilt angle plates under the bark at the four corners
+for M,H in SD:
+    for e in (-1,1):
+        cp=mouth_plate(.62,.16,1 if e<0 else 0,1 if e>0 else 0,crest=False,res=.007); x=dense(-(H+OV),H+OV,.1); c=H+OV-np.abs(x); z=np.maximum(R.F(0*c,np.maximum(c-.2,0))-.012-R.th(c)+.045,0)-.075; AC=Along(np.c_[x,z]); AC.put(m,cp,e*(H+OV-.56),0.,M,-(E2+.112))
 # ---- gables
 Yc=R.Yc; tv=R.Xc-R.xv
 def verge(n=70):
@@ -73,7 +79,7 @@ for s in (-1,1):
     w0=inn.bounds; L=w0[2]+.30; beam_box(m,-L,L,-(R.xg+.02),zs-.10,zs+.19,.16,M)
     for x,l,e in ((-L+.45,.8,(1,0)),(L-.45,.8,(0,1)),(0,.70,(1,1))): m.join(mouth_plate(l,.20,*e,crest=False,res=.007),M@move(x,-(R.xg+.105),zs+.045))
     # gilt on the barge boards
-    AG=Along(c); y0=-(R.xg+.098); m.join(apex_plate(c,.40,.71,1.15,M,y0,r=.13)); za=AG.at(0,.70)[1]; m.join(gegyo(.78,RED,neck=.30),M@move(0,-(R.xg+.085),za-.06))
+    AG=Along(c); y0=-(R.xg+.098); m.join(apex_plate(c,.40,.71,1.15,M,y0,r=.13)); za=AG.at(0,.70)[1]; m.join(gegyo(.78,RED,neck=.30),M@move(0,-(R.xg+.040),za-.40))
     for sg in (-1,1):
         AG.put(m,foliage_plate(.74,.30,res=.007),sg*1.95,.55,M,y0); AG.put(m,mouth_plate(.95,.30,1 if sg<0 else 0,1 if sg>0 else 0,crest=False,res=.007),sg*(abs(w0[0])-.02),.55,M,y0)
 # ---- ridge
@@ -82,7 +88,7 @@ for s in (-1,1): m.join(ridge_end(1.24,.42),place((s*(RL+.10),0,9.22),s*math.pi/
 # ---- railing, stairs
 GX=1.525+.05
 o=VE-.10; xs_=[x for x in XS if abs(x)>1.6]
-for (M,H),c in zip(SD[1::2],(YS,YS)): railing(m,H+o,o,ZF,[*(-H-o,),*c,*(H+o,)],M,hh=.40)
+for (M,H),c in zip(SD[1::2],(YS,YS)): railing(m,H+o,o,ZF,list(c),M@move(0,0,.004),hh=.40)      # the corner struts belong to the long sides
 GP=1.50; l0=X+o; a0=GP+.30      # posts of the stairs; the railing stops left and right of them
 def stairs(m):
     """steps in the middle of a long side, with gilt-headed posts, sloping rails and a low offering box"""

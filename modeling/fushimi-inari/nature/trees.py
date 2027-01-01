@@ -25,13 +25,15 @@ MOM3=[maple(5,-2,.0,RNG(20+i),droop=d,cup=c,L=(1.,.95,.74,.42)) for i,(d,c) in e
 MOM2=[maple(k,-1,.0,RNG(9+i),droop=d,cup=c,L=(1.,.95,.74,.42)) for i,(k,d,c) in enumerate(((5,.25,.05),(7,.45,.1),(5,.5,.16),(5,.08,-.04)))]
 SAKAKI=[blade(.38,[(.20,.62),(.50,1.),(.78,.70)],stalk=.08,droop=d,fold=f,twist=t) for d,f,t in ((.10,.10,.1),(.28,.14,-.2),(.02,.18,.1))]
 AUCUBA=[blade(.40,[(.20,.60),(.45,1.),(.66,.92),(.84,.50)],stalk=.08,droop=d,fold=f,twist=t,wave=.06) for d,f,t in ((.30,.14,.1),(.6,.10,-.2),(.15,.2,.1))]
-def leafing(rs,F,s,I,mats,shapes,NL,num,ln,size,sag,flat,ang,up,spread,face,wood,m=None,wm=None):
+def leafing(rs,F,s,I,mats,shapes,NL,num,ln,size,sag,flat,ang,up,spread,face,wood,m=None,wm=None,dead=0.):
     """shoots on the nodes I, leaves along them. mats=[(material, share or function of (position, random))], shapes=[(up to this height, leaf shapes), ...] from fine to simple"""
     per=max(1,int(round(NL/num/len(I)))); nT=int(NL/num); J=rs.permutation(np.tile(I,per+1))[:nT]; out=s.P[J]-s.ctr; out=unit(out); k,o,d,l=twigs(rs,s.P[J],s.dir[J],1,ln,spread,up,out=out*.35); d=unit(d*(1,1,1-.75*flat)); lo=o[:,2]<shapes[0][0]; wood+=shoots(o[lo],d[lo],l[lo],sag=sag); (ribbons(m,o[~lo],d[~lo],l[~lo],rs,*wm,sag=sag) if m is not None else None); o2,p,q,t=along(rs,o,d,l,num,sag,ang=ang,flat=flat)
-    n=face(rs,p,q,out[o2]); q=unit(q-UP*rs.uniform(0,.35,len(q))[:,None]*(1-.5*flat)); sz=size*np.clip(rs.normal(1,.17,len(p)),.5,1.45)*(1.05-.25*t); ti=tone(rs,len(p))*np.exp(rs.normal(0,.10,len(l)))[o2][:,None]
+    n=face(rs,p,q,out[o2]); q=unit(q-UP*rs.uniform(0,.35,len(q))[:,None]*(1-.5*flat)); sz=size*np.clip(rs.normal(1,.17,len(p)),.5,1.45)*(1.05-.25*t); fld=np.sin(o[:,0]*1.9+1)*np.sin(o[:,1]*2.3+2)*np.sin(o[:,2]*2.1)+rs.normal(0,.35,len(o)); hue=.06*fld; ti=tone(rs,len(p),.17,.07)*(np.exp(rs.normal(0,.16,len(l))+.13*fld)[:,None]*np.c_[1+hue,1+.2*hue,1-hue])[o2]
     ch=rs.random(len(p)); cum=0.; who=np.full(len(p),-1); clump=rs.random(len(l))[o2]
     for i,(mt,sh) in enumerate(mats): v=sh(p,clump) if callable(sh) else np.full(len(p),sh); z=(who<0)&(ch<cum+v); who[z]=i; cum=cum+v
     who[who<0]=0
+    bare=rs.random(len(l))<dead; who[bare[o2]&(rs.random(len(p))<.86)]=-9      # twigs that have died: bare, a few dry leaves left
+    dl=bare[o2]&(who>=0); F.add('dry_brown',shapes[-1][1],p[dl],unit(q[dl]-UP*.8),n[dl],sz[dl]*.8,ti[dl]); who[dl]=-9
     for i,(mt,_) in enumerate(mats):
         zl=-9
         for zh,T in shapes: z=(who==i)&(p[:,2]>=zl)&(p[:,2]<zh); zl=zh; F.add(mt,T,p[z],q[z],n[z],sz[z],ti[z])
@@ -52,7 +54,7 @@ def kusu(v):
     c=(lean[0]*1.3,lean[1]*1.3,H*.56); n=(24,20,29)[v]; C=dome(rs,n,c,(W*.78,W*.78,H*.34),-30.,jit=.35); r=rs.uniform(1.6,2.7,n)*(1+.12*(C[:,2]>c[2])); s.link(rs,C-UP*r[:,None]*.35,bal=.28,low=f*.72,step=.35,wob=.06); att=np.concatenate([cloud(rs,q,w,14.) for q,w in zip(C,r)]); s.grow(rs,att,.22,1.5,.31,up=.06,low=f); s.finish(r0,.0032); s.ctr=A(c[0],c[1],H*.45); s.v=v; return s,rs,H
 def kusu_leaves(s,rs,m,lv,K):
     I=parted(s,2); F=Foliage(); w=[]
-    if lv=='near': leafing(rs,F,s,I,[('kusu',.962),('kusu_old',.022),('ever_old',.016)],[(6.2,KUSU),(8.5,KUSU2),(99,KUSU3)],(150000,130000,175000)[s.v],12,.21,.112,.12,.15,58,.25,.75,up_face(.55),w,m,('bark_kusu',(.55,.62,.35))); F.build(m,rs); small_wood(m,w,'bark_kusu',(.55,.62,.35))
+    if lv=='near': leafing(rs,F,s,I,[('ever_new',lambda p,c:np.where(c>.84,.75,.02)),('kusu_old',.018),('ever_old',.012),('kusu',1.)],[(6.2,KUSU),(8.5,KUSU2),(99,KUSU3)],(150000,130000,175000)[s.v],12,.21,.112,.12,.15,58,.25,.75,up_face(.55),w,m,('bark_kusu',(.55,.62,.35)),dead=.04); F.build(m,rs); small_wood(m,w,'bark_kusu',(.55,.62,.35))
     else: light(m,lv,s,I,rs,K)
 def light(m,lv,s,I,rs,K):
     """leaf cards: a card for every shoot (mid) or for every bough (far)"""
@@ -68,9 +70,14 @@ def shii(v,kind='shii'):
     s.grow(rs,np.concatenate(att),.18,1.2,.26,up=.10,low=f*.9)
     for _ in range(3): j=rs.integers(8,14); p=s.p[j]; s.grow(rs,p+A(rs.uniform(-.5,.5),rs.uniform(-.5,.5),.35)+rs.normal(0,.20,(26,3)),.10,.9,.14,up=.2,low=1.2)      # shoots from the stem
     s.finish(r0,.0028); s.ctr=A(0,0,H*.60); s.v=v; return s,rs,H
-def shii_leaves(s,rs,m,lv,K,kind='shii'):
+def young(v):
+    """young oak or sakaki in the shade: leaves from 1.5 m up to 5 or 8 m, loose, in level tiers"""
+    rs=RNG(290+v); H=(7.4,5.4)[v]; W=(2.2,1.7)[v]; r0=(.055,.040)[v]; s=Skel(); e=A(np.cos(v*2.1),np.sin(v*2.1),0); f=H*.80; z=np.r_[np.linspace(-.3,1,6),np.linspace(1.3,f,int(f/.4))]; u=np.clip(z/f,0,1)[:,None]; s.path(np.c_[0*z,0*z,z]+e*.55*u**1.5+np.cross(UP,e)*.18*np.sin(u*5)); n=(26,18)[v]; C=[]; R=[]
+    for i in range(n): t=(i+.5)/n; a=i*2.39996+rs.uniform(-.5,.5); q=W*(1.05-.75*t**1.6)*rs.uniform(.30,.95); C.append((q*np.cos(a)+e[0]*.5*t,q*np.sin(a)+e[1]*.5*t,H*(.24+.74*t**.95))); R.append(rs.uniform(.50,.90)*(1.1-.3*t))
+    C=np.array(C); s.link(rs,C-UP*.08,bal=.5,low=H*.14,step=.2,wob=.09,lift=.5); s.grow(rs,np.concatenate([disc(rs,q,w,70.,th=.34) for q,w in zip(C,R)]),.13,1.,.20,up=.06,low=H*.16,keepdir=.45); s.finish(r0,.0018); s.ctr=A(0,0,H*.5); s.v=min(v,1); return s,rs,H
+def shii_leaves(s,rs,m,lv,K,kind='shii',young_=False):
     I=parted(s,2); F=Foliage(); w=[]; T=[(4.,SHII),(7.5,SHII2),(99,SHII3)] if kind=='shii' else [(4.,KASHI),(7.5,KASHI2),(99,KASHI3)]
-    if lv=='near': leafing(rs,F,s,I,[(kind,.972),('ever_old',.028)],T,(125000,100000,150000)[s.v],12,.19,.100 if kind=='shii' else .108,.14,.25,56,.2,.7,up_face(.5),w,m,('bark_shii',(.7,.7,.5))); F.build(m,rs); small_wood(m,w,'bark_shii',(.7,.7,.5))
+    if lv=='near': leafing(rs,F,s,I,[('ever_new',lambda p,c:np.where(c>.80,.80,.03)),(kind,1.) if 0 else ('ever_old',.022),(kind,1.)],T,((34000,21000) if young_ else (125000,100000,150000))[s.v],(8 if young_ else 12),.19,.100 if kind=='shii' else .104,.14,(.55 if young_ else .25),56,.2,.7,up_face(.5),w,m,('bark_shii',(.7,.7,.5)),dead=.05); F.build(m,rs); small_wood(m,w,'bark_shii',(.7,.7,.5))
     else: light(m,lv,s,I,rs,K)
 def momiji(v):
     rs=RNG(300+v); H=(7.2,5.8,8.6)[v]; W=(3.9,3.3,4.5)[v]; r0=(.15,.12,.19)[v]; s=Skel(); a=rs.uniform(0,6.28); e=A(np.cos(a),np.sin(a),0); f=(1.35,1.0,1.7)[v]; z=np.linspace(-.35,f,12); u=np.clip(z/f,0,1)[:,None]; s.path(np.c_[0*z,0*z,z]+e*.28*u**1.3+np.cross(UP,e)*.08*np.sin(u*5))
@@ -101,7 +108,7 @@ def pictures(kind,mats,T,num,ln,size,ang,bark,tint=(1,1,1),bough=1.5,nb=95,px=51
     for i,(n,l) in enumerate(((3,ln),(4,ln),(nb,bough),(int(nb*1.15),bough))):
         m=sample_spray(mats,T,num,l if n>9 else ln*1.5,size,0,ang,n,l if n>9 else ln*.9,40+i,bark,tint); P=np.concatenate([B['pos'] for B in m.arrays().values()]); h=P[:,1].max()*1.02; y0=min(P[:,1].min(),0)*1.02; w=max(np.abs(P[:,0]).max()*2.04,.01); Ts.append((('s%d'%i if n<9 else 'b%d'%i),paint(m,(px,px),A(1,0,0),A(0,1,0),(-w/2,y0,w/2,h),col),w,h-y0))
     return sheet(kind,Ts,mats[0][0])
-CARD=dict(kusu=([('kusu',.96),('kusu_old',.025),('ever_old',.015)],KUSU,11,.20,.098,58,'bark_kusu',(.55,.62,.35)),shii=([('shii',.97),('ever_old',.03)],SHII,11,.20,.094,56,'bark_shii'),kashi=([('kashi',.97),('ever_old',.03)],KASHI,11,.20,.102,56,'bark_shii'),
+CARD=dict(kusu=([('kusu',.83),('ever_new',.13),('kusu_old',.025),('ever_old',.015)],KUSU,11,.20,.098,58,'bark_kusu',(.55,.62,.35)),shii=([('shii',.80),('ever_new',.17),('ever_old',.03)],SHII,11,.20,.094,56,'bark_shii'),kashi=([('kashi',.80),('ever_new',.17),('ever_old',.03)],KASHI,11,.20,.102,56,'bark_shii'),
     momiji_red=([('momiji_red',.64),('momiji_wine',.07),('momiji_orange',.23),('momiji_gold',.06)],MOM,8,.15,.072,62,'bark_momiji'),momiji_orange=([('momiji_orange',.72),('momiji_red',.12),('momiji_gold',.16)],MOM,8,.15,.072,62,'bark_momiji'),momiji_gold=([('momiji_gold',.80),('momiji_orange',.14),('momiji_green',.06)],MOM,8,.15,.072,62,'bark_momiji'),momiji_green=([('momiji_green',.62),('momiji_gold',.20),('momiji_orange',.18)],MOM,8,.15,.072,62,'bark_momiji'))
 _it={}
 def items(k):
@@ -120,6 +127,7 @@ def make(name):
     k,v=name.rsplit('_',1); v='abc'.index(v); K0=lambda c:(*items(c),)
     if k=='kusu': s,rs,H=kusu(v); K=(*items('kusu'),9500,.30,720,.98,0.); finish_all(name,k,s,lambda m,lv:kusu_leaves(s,RNG(7),m,lv,K),rs,'bark_kusu','kusu',(.74,.71,.66),(1.35,.40,6),0,0)
     elif k in('shii','kashi'): s,rs,H=shii(v,k); K=(*items(k),8000,.28,600,.80,.1); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,k),rs,'bark_shii','shii',(.58,.56,.50) if k=='shii' else (.48,.48,.45),(.6,.35,5),0,0)
+    elif k=='young': s,rs,H=young(v); K=(*items('kashi'),3000,.28,160,.62,.5); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,'kashi',True),rs,'bark_shii','shii',(.52,.52,.48),(.4,.2,4),0,0)
     elif k.startswith('momiji'): s,rs,H=momiji(v); K=(*items(k),6500,.20,560,.78,.75); finish_all(name,k,s,lambda m,lv:momiji_leaves(s,RNG(9),m,lv,K,k.split('_')[1],H),rs,'bark_momiji','momiji',(.66,.61,.55),(.55,.22,5),0,0)
     elif k=='under': [under_mesh(v,lv) for lv in('near','mid','far')]
 if __name__=='__main__':

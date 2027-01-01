@@ -20,7 +20,7 @@ def gon():
     for x,y,z in PLACES_GON: tube(m,[(x,y,z+.26),(x,y,I['low'](y)+.02)],.005,GILT,6)
     block(m,(-5.9,-4.6,-.25),(5.9,4.9,.02),'granite_pave',.02); H_.finish_hall(m,'gon',size=[12.6,10.58],ridge=7.95)
 def okusha():
-    """gable towards the visitor, copper roof with a thick brown edge; behind it the small sanctuary under bark"""
+    """gable towards the visitor, copper roof with a thick brown edge; the back is closed by a board wall with a door (the sanctuary behind it is not built)"""
     m=Mesh(); XH,YF,YR=5.0,-3.75,3.75; E=Pc([0,.9,1.8,2.7,3.6,4.3,5.0],[5.02,4.56,4.16,3.82,3.55,3.41,3.34]); TH=.30
     AL=np.linspace(0,XH,300); LL=np.r_[0,np.cumsum(np.hypot(np.diff(AL),np.diff(E(AL))))]
     for s in (-1,1): S=lambda u,v:(lambda x:np.stack([s*x,s*u,E(np.minimum(np.abs(x),XH))],-1))(np.interp(LL[-1]-v,LL,AL)-np.minimum(v,0)); copper(m,S,YF,YR,0,LL[-1],seed=20+s,h=.33,du=.6)
@@ -29,14 +29,14 @@ def okusha():
     for s in (-1,1): y=np.linspace(YF,YR,30); thick_edge(m,np.c_[0*y+s*XH,y,0*y+E(XH)-.004],(0,0,-1),(s,0,0),TH,inset=.10,n=5,inner=.30,seed=8,**BR)
     AG=Along(c); ok=rect(-XH+.18,0,XH-.18,9)
     for s in (-1,1):
-        M=I4 if s<0 else place((0,0,0),math.pi); y=YF+.34; plate(m,board(c,TH-.02,TH+.15,ok),.05,WHITE,.004,1,M@upright((0,y+.01,0))); plate(m,board(c,TH+.14,TH+.36,ok),.08,RED,.007,2,M@upright((0,y+.05,0))); g_=gegyo(.62,RED,neck=.2); g_.names=['shu_new' if n==GILT else n for n in g_.names]; m.join(g_,M@move(0,y-.01,E(0)-TH-.42)); m.join(nail_cover(.05),M@move(0,y-.046,E(0)-TH-.42-.11))
+        M=I4 if s<0 else place((0,0,0),math.pi); y=YF+.34; plate(m,board(c,TH-.02,TH+.15,ok),.05,WHITE,.004,1,M@upright((0,y+.01,0))); plate(m,board(c,TH+.14,TH+.36,ok),.08,RED,.007,2,M@upright((0,y+.05,0))); g_=gegyo(.62,RED,neck=.2); g_.names=['shu_new' if n==GILT else n for n in g_.names]; m.join(g_,M@move(0,y+.035,E(0)-TH-.56)); m.join(nail_cover(.05),M@move(0,y-.001,E(0)-TH-.56-.11))
     ribs=board(c,TH+.20,TH+.31,rect(-XH+.5,0,XH-.5,9)); rp=part(plate,ribs,.075,RED,.004,1,upright((0,.0375,0))); many(m,rp,[move(0,y,0) for y in np.arange(YF+.55,YR-.4,.30)]); plate(m,board(c,TH+.17,TH+.20,rect(-XH+.4,0,XH-.4,9)),YR-YF-.8,WHITE,0,1,upright((0,YR-.4,0)),tint=(.94,.93,.92))
     X1,X2=1.725,3.43; Y1=YF+1.05; ys=[Y1,Y1+1.85,Y1+3.70,YR-1.05]; zk=lambda x:float(E(abs(x)))-TH-.36
     for y in ys:
         for xx in (-X2,-X1,X1,X2):
             if abs(xx)<2 and y in ys[1:2]: pass
             sqpost(m,xx,y,.10,zk(xx)-.24,.205,.02); block(m,(xx-.18,y-.18,-.05),(xx+.18,y+.18,.105),'granite_smooth',.02); hijiki(m,.34,zk(xx)-.25,.14,.15,M=move(xx,y,0)@turn('z',90))
-    for xx in (-X2,-X1,X1,X2): bar(m,(xx,YF+.42,zk(xx)-.11),(xx,YR-.42,zk(xx)-.11),.17,.20); [bar(m,(xx,e*(YR-.425),zk(xx)-.113),(xx,e*(YR-.40),zk(xx)-.113),.176,.206,GILT,b=.003) for e in (-1,1)]
+    for xx in (-X2,-X1,X1,X2): bar(m,(xx,YF+.42,zk(xx)-.11),(xx,YR-.42,zk(xx)-.11),.17,.20); [bar(m,(xx,e*(YR-.425),zk(xx)-.113),(xx,e*(YR-.40),zk(xx)-.118),.186,.216,GILT,b=.003) for e in (-1,1)]
     bar(m,(0,YF+.42,zk(0)-.13),(0,YR-.42,zk(0)-.13),.20,.24)
     for y in (ys[0],ys[-1]):
         N=I4 if y<0 else place((0,0,0),math.pi); d=-abs(y); bar(m,(-X1-.35,d,3.02),(X1+.35,d,3.02),.16,.26,M=N)
@@ -54,8 +54,8 @@ def okusha():
     # fence, offering box, racks with fox-shaped tablets
     w=X1-.11; fence(m,w,move(0,Y1+.02,.08),h=.97,pitch=.20,a=.075,big=.10,base=.04,every=5,last=True); bar(m,(-w,Y1+.02,.0),(w,Y1+.02,.0),.13,.12,'sumi'); sb=Mesh(); block(sb,(-1.25,-.28,0),(1.25,.28,.72),'wood_old',.01,tint=(.9,.75,.6)); [block(sb,(x_-.02,-.24,.71),(x_+.02,.24,.75),'wood_old',.005,tint=(.9,.75,.6)) for x_ in np.arange(-1.18,1.2,.10)]; m.join(sb,move(0,Y1+.75,.25)); block(m,(-1.5,Y1+.35,-.02),(1.5,Y1+1.15,.25),'granite_rough',.02)
     fx=Polygon([(-.045,.055),(-.030,.030),(0,.036),(.030,.030),(.045,.055),(.050,.0),(.034,-.040),(0,-.085),(-.034,-.040),(-.050,.0)]).buffer(.004); tb=Mesh(); plate(tb,fx,.007,'wood_hinoki',.0015,1,upright(),tint=(1.35,1.5,1.8))
-    for s in (-1,1): e=Mesh(); plate(e,affinity.scale(Polygon([(s*.012,.004),(s*.034,.018),(s*.030,.004)]),1,1),.0016,'sumi',0,1,upright((0,-.0068,0)),back=False); tb.join(e)
-    e=Mesh(); plate(e,Point(0,-.070).buffer(.006,8),.0016,'sumi',0,1,upright((0,-.0068,0)),back=False); tb.join(e); tube(tb,[(-.012,-.004,.030),(-.006,-.006,.085),(.006,-.006,.085),(.012,-.004,.030)],.0025,'cloth_purple',5,ends=False,tint=(1.6,1.6,1.6)); R=np.random.default_rng(6)
+    for s in (-1,1): e=Mesh(); plate(e,affinity.scale(Polygon([(s*.012,.004),(s*.034,.018),(s*.030,.004)]),1,1),.006,'sumi',0,1,upright((0,-.0068,0)),back=False); tb.join(e)
+    e=Mesh(); plate(e,Point(0,-.070).buffer(.006,8),.006,'sumi',0,1,upright((0,-.0068,0)),back=False); tb.join(e); tube(tb,[(-.012,-.004,.030),(-.006,-.006,.085),(.006,-.006,.085),(.012,-.004,.030)],.0025,'cloth_purple',5,ends=False,tint=(1.6,1.6,1.6)); R=np.random.default_rng(6)
     for s in (-1,1):
         cx=s*(X1+X2)/2; w=(X2-X1)/2-.13; fence(m,w,move(cx,Y1+.02,.08),h=.62,pitch=.20,a=.06,big=.07,base=.04,every=4,last=True); bar(m,(cx-w,Y1+.02,0),(cx+w,Y1+.02,0),.13,.12,'sumi'); Ms=[]; rk=move(cx,Y1+.05,.88)@turn('x',-24); bar(m,(-w,0,0),(w,0,0),.05,.06,M=rk); bar(m,(-w,0,.66),(w,0,.66),.05,.06,M=rk)
         for z in (.16,.32,.48): bar(m,(-w,0,z),(w,0,z),.03,.035,M=rk)
@@ -68,10 +68,11 @@ def okusha():
     # ridge and its end piece
     bow(m,[(0,YF+.06,E(0)-.02),(0,YR-.06,E(0)-.02)],.34,.20,'copper_brown',b=.03,tint=(.6,.62,.66)); bow(m,[(0,YF+.06,E(0)+.17),(0,YR-.06,E(0)+.17)],.42,.07,'copper_brown',b=.02,tint=(.6,.62,.66))
     for s in (-1,1): q=ridge_end(.86,.30,mat='copper_brown',tint=(.52,.55,.60)); q.names=['copper_brown' if n==GILT else n for n in q.names]; m.join(q,place((0,s*(YR-.14),E(0)-.28),0 if s<0 else math.pi))
-    # the sanctuary behind: closed board wall with a door and steps
+    # back: closed board wall with a door and steps
     y=ys[-1]; bar(m,(-X2,y+.02,.10),(X2,y+.02,.10),.16,.20); 
     for i in range(4): block(m,(-.95,y-.30-.30*i,0),(.95,y-.30*i+.02,.72-.18*i),'granite_rough',.015)
     gilt_door(m,2.3,1.55,move(0,y+.03,.74))
+    block(m,(-X2+.1,y+.005,2.28),(X2-.1,y+.045,2.66),'wood_dark',.005); block(m,(-X1+.05,y+.006,2.66),(X1-.05,y+.044,3.06),'wood_dark',.005); bar(m,(-X2,y+.02,2.30),(X2,y+.02,2.30),.10,.13)
     for s in (-1,1): block(m,(min(s*1.17,s*(X2-.1)),y,.28),(max(s*1.17,s*(X2-.1)),y+.05,2.28),'wood_dark',.005); window(m,1.1,1.1,1.95,move(s*2.45,y-.02,0))
     block(m,(-X2-.9,YF+.35,-.20),(X2+.9,YR-.1,.0),'granite_pave',.02); H_.finish_hall(m,'okusha',size=[10.0,7.5],ridge=5.2)
 def pine(w,h,seed=1):
@@ -94,7 +95,7 @@ def kagura():
         for x_ in np.arange(w0[0],w0[2],.17):
             h=g.intersection(rect(x_+.002,0,x_+.168,30)); [plate(m,k,.03,RED,.003,1,M@upright((0,-(R.xg-.10),0)),back=False,tint=np.array(tone())*.9) for k in getattr(h,'geoms',[h]) if k.geom_type=='Polygon' and k.area>.002]
         L=w0[2]+.2; bar(m,(-L,-(R.xg+.02),zs-.06),(L,-(R.xg+.02),zs-.06),.14,.24,M=M); bar(m,(0,-R.xg,zs+.18),(0,-R.xg,c[:,1].max()-.9),.22,.18,up=(0,1,0),mid=True,M=M); bar(m,(-L*.55,-R.xg,zs+.95),(L*.55,-R.xg,zs+.95),.14,.22,M=M)
-        AG=Along(c); yp=d-.045; m.join(apex_plate(c,.35,.66,.95,M,yp,r=.16)); q=gegyo(.72,GILT,neck=.25); m.join(q,M@move(0,d-.02,AG.at(0,.64)[1]-.10))
+        AG=Along(c); yp=d-.045; m.join(apex_plate(c,.35,.66,.95,M,yp,r=.16)); q=gegyo(.72,GILT,neck=.25); m.join(q,M@move(0,d+.03,AG.at(0,.64)[1]-.10))
         for e in (-1,1): AG.put(m,foliage_plate(.78,.32,res=.0075),AG.find(e*1.95,.5),.50,M,yp); AG.put(m,mouth_plate(1.0,.30,1 if e<0 else 0,1 if e>0 else 0,crest=False,res=.0075),AG.find(e*(abs(w0[0])-.15),.5),.50,M,yp)
     zr=7.50; ridge_box(m,-2.55,2.55,zr,lift=.05,w=.42,h=(.10,.24,.14),mat='kawara',tint=(.8,.82,.85),bosses=())
     for s in (-1,1): q=ridge_end(1.15,.36,mat='kawara',tint=(.85,.87,.9)); q.names=['kawara' if n==GILT else n for n in q.names]; m.join(q,place((s*2.62,0,6.90),s*math.pi/2))
@@ -107,7 +108,7 @@ def kagura():
     for y_ in (-3.1,0,3.1): m.join(scroll_plate(.20,.17,res=.008),place((XS+.34,y_,zf-.17),math.pi/2))
     for x in (-X+.15,X-.15):
         for s in (-1,1): sqpost(m,x,s*(Y-.20),.05,ZK-.20,.27,.03); block(m,(x-.26,s*(Y-.20)-.26,-.05),(x+.26,s*(Y-.20)+.26,.07),'granite_smooth',.03); m.join(part(masu,.42,.18),move(x,s*(Y-.20),ZK-.42))
-    for M,H,o in ((I4,X,Y),(place((0,0,0),math.pi/2),Y,X),(place((0,0,0),math.pi),X,Y),(place((0,0,0),-math.pi/2),Y,X)): bar(m,(-H-.5,-o,ZK-.22),(H+.5,-o,ZK-.22),.20,.21,M=M); bar(m,(-H,-o+.17,ZK-.72),(H,-o+.17,ZK-.72),.15,.28,M=M)
+    for M,H,o in ((I4,X,Y),(place((0,0,.005),math.pi/2),Y,X),(place((0,0,0),math.pi),X,Y),(place((0,0,.005),-math.pi/2),Y,X)): bar(m,(-H-.5,-o,ZK-.22),(H+.5,-o,ZK-.22),.20,.21,M=M); bar(m,(-H,-o+.17,ZK-.72),(H,-o+.17,ZK-.72),.15,.28,M=M)
     for x in np.arange(0,Y,.95):
         for s in (-1,1) if x>0 else (1,): pass
     for (x,s) in [(a,e) for a in (-2.85,-.95,.95,2.85) for e in (1,)]: m.join(part(masu,.24,.20),move(X-.16,x,ZK-.45))
@@ -116,7 +117,7 @@ def kagura():
     # back wall with painted pine, side railing, purple curtain with two white flowers
     n=26
     for i in range(n): a=-YS+i*2*YS/n; block(m,(-X+.02,a+.001,zf),(-X+.06,a+2*YS/n-.001,ZK-.72),'wood_dark',.003,tint=np.array((1.5,1.25,1.1))*np.array(tone()))
-    F=place((-X+.06,0,zf),math.pi/2); m.join(pine(3.6,2.7,2),F@move(-1.55,-.004,.10)); m.join(pine(3.0,2.4,5),F@move(2.1,-.004,.10))
+    F=place((-X+.06,0,zf),math.pi/2); m.join(pine(3.6,2.7,2),F@move(-1.55,-.006,.10)@np.diag([1,2.1,1,1.])); m.join(pine(3.0,2.4,5),F@move(2.1,-.006,.10)@np.diag([1,2.1,1,1.]))
     for a in (-2.2,0,2.2): bar(m,(a,-.03,0),(a,-.03,2.9),.12,.10,up=(0,1,0),mid=True,M=F); [m.join(flower(.045,12),F@move(a+e*.35,-.02,1.0)) for e in (-1,1)]
     G=place((X-.02,0,ZK-.74),math.pi/2); W=2*Y-.75;  u=np.linspace(-1,1,121); v=np.linspace(0,1,40); U,V=np.meshgrid(u,v[::-1]); drop=.62+1.55*np.abs(U)**1.25; fold=.055*np.sin(U*46+2.2*np.abs(U)*V*6)*(.15+V)*(1-.45*np.abs(U))+.05*np.sin(U*17)*V; Pq=np.stack([U*W/2*(1-.02*V),-.10-fold,-V*drop],-1); H1=Mesh(); skin(H1,Pq,'cloth_purple',uv=np.stack([U*W/2,-V*drop],-1),tint=(.62,.62,.72)); B=Pq.copy(); B[...,1]+=.004; skin(H1,B,'cloth_purple',uv=np.stack([U*W/2,-V*drop],-1),flip=True,tint=(.55,.55,.65)); m.join(H1,G)
     from scipy.interpolate import RegularGridInterpolator as RG; fy=RG((v,u),(-.10-fold)[::-1]); fz=RG((v,u),(-V*drop)[::-1])
@@ -124,7 +125,7 @@ def kagura():
         cu_,cv_=s*.60,.50; L=W/2
         for j in range(13):
             a=j*np.pi/6; pg=Point(0,0).buffer(.085,16) if j==12 else Polygon([(r*np.cos(a+d),r*np.sin(a+d)) for r,d in ((.11,-.10),(.25,-.19),(.40,-.225),(.455,-.16),(.475,0),(.455,.16),(.40,.225),(.25,.19),(.11,.10))]).buffer(-.012).buffer(.008); pg=pg.segmentize(.05); I_=np.array([(x,z) for x in np.arange(-.5,.5,.035) for z in np.arange(-.5,.5,.035)]); I_=I_[shapely.contains_xy(pg.buffer(-.012),I_[:,0],I_[:,1])]; P_=np.r_[np.array(pg.exterior.coords)[:-1],I_]; T=Delaunay(P_,qhull_options='QJ').simplices; ct=P_[T].mean(1); T=T[shapely.contains_xy(pg,ct[:,0],ct[:,1])]; cr=np.cross(np.c_[P_[T[:,1]]-P_[T[:,0]],0*T[:,0]],np.c_[P_[T[:,2]]-P_[T[:,0]],0*T[:,0]])[:,2]; T[cr<0]=T[cr<0][:,::-1]; T=T[np.abs(cr)>1e-9]
-            uu=np.clip(cu_+P_[:,0]/L,-1,1); dr=.62+1.55*np.abs(uu)**1.25; d0=.62+1.55*abs(cu_)**1.25; vv=np.clip((cv_*d0-P_[:,1])/dr,0,1); Q=np.c_[uu*L*(1-.02*vv),fy((vv,uu))-.006,-vv*dr]; q=Mesh(); q.add('solid',Q,T,P_,'cloth_white',nrm=(0,-1,0),tint=(1.1,1.08,1.1)); m.join(q,G)
+            uu=np.clip(cu_+P_[:,0]/L,-1,1); dr=.62+1.55*np.abs(uu)**1.25; d0=.62+1.55*abs(cu_)**1.25; vv=np.clip((cv_*d0-P_[:,1])/dr,0,1); Q=np.c_[uu*L*(1-.02*vv),fy((vv,uu))-.0105,-vv*dr]; q=Mesh(); q.add('solid',Q,T,P_,'cloth_white',nrm=(0,-1,0),tint=(1.1,1.08,1.1)); m.join(q,G)
     m.join(tassel(.34,.05,low='cloth_red'),G@move(0,-.16,-.60)); tube(m,[(0,-.16,.02),(0,-.17,-.60)],.008,'cloth_red',8,M=G)
     for s in (-1,1): bar(m,(-X+.3,s*(Y-.20),zf+.62),(X-.3,s*(Y-.20),zf+.62),.06,.07); bar(m,(-X+.3,s*(Y-.20),zf+.32),(X-.3,s*(Y-.20),zf+.32),.045,.05); [bar(m,(x_,s*(Y-.20),zf),(x_,s*(Y-.20),zf+.62),.06,.06,up=(0,1,0),mid=True) for x_ in np.linspace(-X+.5,X-.5,6)]
     # black low fence with crossed bars round the stage
@@ -136,6 +137,20 @@ def kagura():
     for s in (-1,1): panel(m,-XS,XS,.02,zf-.30,-YS+.05,place((0,0,0),0 if s<0 else math.pi),'wood_dark')
     panel(m,-YS,YS,.02,zf-.30,-XS-.10,place((0,0,0),math.pi/2),'wood_dark')
     k=Mesh(); k.join(m,place((0,0,0),-math.pi/2)); H_.finish_hall(k,'kagura',swap={'shu_new':'wood_dark'},size=[2*R.Yc,2*R.Xc],ridge=8.1)
+def bridge():
+    """the covered way that leads to the stage from the left (x from -11.6 to -4.5 in the frame of the stage), boards at the back, railing in front, bark roof with a tiled ridge"""
+    m=Mesh(); x0,x1=-11.6,-4.55; yc=1.9; w=1.05; zf=1.0; q=Mesh(); gable_roof(q,x0-.5,x1+.55,w+.85,[(0,3.02),(.5,3.20),(1.0,3.45),(1.5,3.80),(w+.85,4.15)],thick=.20,verge=(1,0)); m.join(q,move(0,yc,0)); ridge_box(m,x0-.35,x1+.5,4.08,lift=.02,w=.30,h=(.06,.14,.09),mat='kawara',tint=(.8,.82,.85),y=yc); q=ridge_end(.62,.24,mat='kawara',tint=(.85,.87,.9)); q.names=['kawara' if n==GILT else n for n in q.names]; m.join(q,place((x0-.38,yc,3.78),-math.pi/2))
+    xs=np.linspace(x0,x1-.1,5)
+    for x in xs:
+        for s in (-1,1): sqpost(m,x,yc+s*w,.05,2.94,.16,.018); block(m,(x-.15,yc+s*w-.15,-.05),(x+.15,yc+s*w+.15,.06),'granite_rough',.02)
+        bar(m,(x,yc-w,2.80),(x,yc+w,2.80),.12,.15)
+    for s in (-1,1): bar(m,(x0-.3,yc+s*w,2.92),(x1+.3,yc+s*w,2.92),.14,.14); bar(m,(x0-.1,yc+s*w,zf-.20),(x1,yc+s*w,zf-.20),.13,.20)
+    n=int((x1-x0)/.22)
+    for i in range(n): a=x0+i*(x1-x0)/n; block(m,(a+.0015,yc-w-.12,zf-.045),(a+(x1-x0)/n-.0015,yc+w,zf),'wood_floor',.003,tint=np.array((.95,.82,.74))*np.array(tone())); block(m,(a+.001,yc+w+.0,zf),(a+(x1-x0)/n-.001,yc+w+.03,2.92),'wood_dark',.002,1,tint=np.array((1.3,1.1,1.))*np.array(tone()))
+    for z,t in ((zf+.30,.045),(zf+.60,.055)): bar(m,(x0,yc-w,z),(x1,yc-w,z),.05,t)
+    for M in (move(0,yc,0),move(0,yc,0)@place((0,0,0),math.pi)):
+        c=(x0+x1)/2*(1 if M[0,0]>0 else -1); xr=c+(np.arange(-15,15)+.5)*.24; eave_row(m,xr,-.1,3.62,-w-.70,2.93,.06,.075,M,mat=RED); q=Mesh(); skin(q,np.stack([np.c_[np.array([c-3.9,c+3.9]),[-.1]*2,[3.70]*2],np.c_[np.array([c-3.9,c+3.9]),[-w-.72]*2,[3.005]*2]]),'wood_dark'); m.join(q,M)
+    panel(m,x0,x1,.02,zf-.20,yc-w+.05,I4,'wood_dark'); H_.finish_hall(m,'kagura_bridge',swap={'shu_new':'wood_dark'},note='covered way left of the stage, same frame as halls/kagura')
 if 'gon' in who: gon()
-if 'kagura' in who: kagura()
+if 'kagura' in who: kagura(); bridge()
 if 'okusha' in who: okusha()

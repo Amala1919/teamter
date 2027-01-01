@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>千本鳥居を歩く 伏見稲荷大社</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="伏見稲荷大社の3Dの眺め"></canvas>
+
+<section id="start">
+  <div class="sheet">
+    <h1>千本鳥居を<wbr>歩く</h1>
+    <p id="lead">伏見稲荷大社、十一月の終わり。楼門をくぐり、本殿の裏の石段を上って、朱の鳥居の下を奥社まで。まだ誰もいない参道を、自分の足で。</p>
+    <div id="load"><div class="bar"><i id="fill"></i></div><p id="note">読み込みの準備をしています</p></div>
+    <div id="go" hidden>
+      <button data-go="walk" class="main">参道から歩く</button>
+      <button data-go="tunnel">千本鳥居から歩く</button>
+      <button data-go="photo">写真を撮る</button>
+    </div>
+    <p class="credit">国土交通省 PLATEAU と国土地理院のデータを加工して作成。鳥居の奉納者の名前はすべて架空です。</p>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <div id="info"><canvas id="map" width="232" height="232" aria-label="境内の地図"></canvas><div id="place"><b id="pname"></b><span id="psub"></span></div></div>
+  <p id="msg" role="status" hidden></p>
+  <nav id="tools" aria-label="表示の操作">
+    <button id="bjump" aria-expanded="false" title="好きな場所へ移る">場所</button>
+    <button id="bhelp" aria-expanded="false" title="操作の説明">操作</button>
+    <button id="bset" aria-expanded="false" title="画質や時刻の設定">設定</button>
+    <button id="bsound" aria-pressed="false" title="風、鳥、足音">音</button>
+    <button id="bfull" title="全画面">全画面</button>
+  </nav>
+  <nav id="modes" aria-label="見て回る方法"><button data-mode="walk">歩く</button><button data-mode="photo">写真</button></nav>
+  <div id="tstick" class="t" hidden><i></i></div>
+  <div id="tlift" class="t" hidden><button id="tup" aria-label="上がる">上</button><button id="tdown" aria-label="下がる">下</button></div>
+</div>
+
+<aside id="photo" class="panel" hidden>
+  <div id="spots" aria-label="撮る場所"></div>
+  <div class="row"><label for="pf">焦点距離</label><input id="pf" type="range" min="14" max="135" step="1" value="35"><output id="pfo">35 mm</output></div>
+  <div class="row"><label for="pd">ピント</label><input id="pd" type="range" min="0" max="100" step="1" value="0"><output id="pdo">全体</output></div>
+  <div class="row"><label for="pw">明るさ</label><input id="pw" type="range" min="0" max="100" step="1" value="50"><output id="pwo">0.0 段</output></div>
+  <div class="row"><label for="pt">靄</label><input id="pt" type="range" min="0" max="100" step="1" value="0"><output id="pto">なし</output></div>
+  <div class="end"><button id="padj" aria-expanded="false">調整</button><button class="hour" hidden>日没後</button><button id="phide">文字を消す</button><button id="psave" class="main">保存</button></div>
+</aside>
+
+<div id="result" class="panel" role="dialog" aria-label="撮った写真" hidden>
+  <img id="rimg" alt="撮った写真">
+  <p id="rnote"></p>
+  <div class="end"><button data-size="1">標準</button><button data-size="2">2倍</button><button data-size="4">4倍</button><a id="rget" download="senbon-torii.png">ダウンロード</a><button id="rclose">閉じる</button></div>
+</div>
+
+<aside id="settings" class="panel side" hidden>
+  <header><h2>設定</h2><button data-close>閉じる</button></header>
+  <fieldset id="qual"><legend>画質</legend><label><input type="radio" name="q" value="auto" checked>自動</label><label><input type="radio" name="q" value="low">低</label><label><input type="radio" name="q" value="medium">中</label><label><input type="radio" name="q" value="high">高</label></fieldset>
+  <fieldset id="hours" hidden><legend>時刻</legend><label><input type="radio" name="h" value="day" checked>夕方の日差し</label><label><input type="radio" name="h" value="dusk">日没後、灯籠の明かり</label></fieldset>
+  <div class="row"><label for="st">靄</label><input id="st" type="range" min="0" max="100" step="1" value="0"><output id="sto">なし</output></div>
+  <div class="row"><label for="sw">明るさ</label><input id="sw" type="range" min="0" max="100" step="1" value="50"><output id="swo">0.0 段</output></div>
+  <div class="row"><label for="sv">音量</label><input id="sv" type="range" min="0" max="100" step="1" value="70"><output id="svo">70</output></div>
+  <label class="check"><input id="sbob" type="checkbox" checked>歩くときの揺れ</label>
+  <p id="perf"></p>
+</aside>
+<aside id="jump" class="panel side" hidden><header><h2>場所へ移る</h2><button data-close>閉じる</button></header><div id="jumps"></div></aside>
+<aside id="help" class="panel side" hidden>
+  <header><h2>操作</h2><button data-close>閉じる</button></header><div id="helptext"></div>
+  <p class="credit">国土交通省 PLATEAU と国土地理院のデータを加工して作成。鳥居の奉納者の名前はすべて架空です。</p>
+</aside>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

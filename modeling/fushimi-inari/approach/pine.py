@@ -63,11 +63,17 @@ def ring(r0=.42,r1=.95):
         a0,a1=2*np.pi*i/n,2*np.pi*(i+1)/n
         for j,(a,b) in enumerate(((r0+.05,r0+.20),(r0+.235,r0+.385),(r0+.42,r1-.045))): g=.017/((a+b)/2); w=np.linspace(a0+g/2,a1-g/2,4); P.append(Polygon([(b*math.cos(t),b*math.sin(t)) for t in w]+[(a*math.cos(t),a*math.sin(t)) for t in w[::-1]])) if i%1==0 else None
     holes=unary_union([p.buffer(-.0105) for p in P]); disc=Point(0,0).buffer(r1-.012,48).difference(Point(0,0).buffer(r0,48)); plate(m,disc.difference(holes),.022,'iron',.002,1,move(0,0,-.018),tint=(.95,.86,.8),size=(.8,1.4)); plate(m,Point(0,0).buffer(r1+.02,48).difference(Point(0,0).buffer(r1-.008,48)),.05,'iron',.002,1,move(0,0,-.045),tint=(.9,.82,.75)); lathe(m,[(0,-.07),(r1,-.07)],'soil',n=32,tint=(.6,.55,.5)) ; return m
+def litter(n=650,r=1.7,seed=5):
+    """brown pairs of needles that have dropped under a pine, lying flat"""
+    m=Mesh(); R=RNG(seed); d=r*R.random(n)**.75; a=R.uniform(0,6.283,n); c=np.c_[d*np.cos(a),d*np.sin(a),R.uniform(.003,.011,n)]; P=[]
+    for k in (-1,1): t=R.uniform(0,6.283,n) if k<0 else t+R.normal(.22,.10,n); e=np.c_[np.cos(t),np.sin(t),R.normal(0,.035,n)]; s_=np.c_[-np.sin(t),np.cos(t),0*t]; L=R.uniform(.06,.10,n)[:,None]; P.append(np.stack([c-s_*.0011,c+s_*.0011,c+e*L],1))
+    P=np.concatenate(P); g=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); P[g[:,2]<0]=P[g[:,2]<0][:,::-1]; m.add('leaf',P.reshape(-1,3),np.arange(len(P)*3).reshape(-1,3),np.tile([(.4,0),(.6,0),(.5,1)],(len(P),1)),'sugi_dead',nrm=(0,0,1),tint=np.repeat(np.exp(R.normal(0,.25,(len(P),1)))*A(1.2,1.1,.9),3,0)); return m
 SHAPES=dict(a=dict(seed=4,H=7.4,lean=(-.35,.15),bow=.16,tiers=8,first=.27,Lm=(1.60,.95),pad=(.98,.74),crown=.98,az0=.2,needles=70),b=dict(seed=8,H=8.3,lean=(.7,-.25),bow=.34,r0=.20,tiers=10,first=.18,Lm=(1.95,.80),pad=(1.12,.72),crown=.86,az0=1.1,needles=60,two=.9,dens=215),c=dict(seed=15,H=5.4,lean=(1.5,.2),bow=.30,r0=.20,tiers=5,first=.34,Lm=(1.6,.8),pad=(.95,.66),crown=.90,az0=2.4,extra=((.27,.10,3.0,.95),),needles=88))
 if __name__=='__main__':
-    w=sys.argv[1:] or ['a','b','c','mid','support','ring']
+    w=sys.argv[1:] or ['a','b','c','mid','support','ring','litter']
     for k,v in SHAPES.items():
         if k in w: m=pine(**v); done('pine_'+k,m,prop=m.prop)
         if 'mid' in w: m=pine(q=.3,**v); done('pine_%s_mid'%k,m,prop=m.prop)
     if 'support' in w: done('pine_support',support())
+    if 'litter' in w: done('pine_litter',litter())
     if 'ring' in w: done('pine_ring',ring())

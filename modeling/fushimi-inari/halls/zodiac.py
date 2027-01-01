@@ -50,7 +50,7 @@ def star():
     w=lambda z:B-.006+.016*(1-z/HB); s=Polygon([(-w(0),0),(w(0),0),(w(HB),HB),(-w(HB),HB)]); i=rect(-B+.03,.030,B-.03,HB-.030); p=.062; L=[]
     for a in (0,60,120):
         d=np.array([np.cos(np.radians(a)),np.sin(np.radians(a))]); n=np.array([-d[1],d[0]])
-        for k in range(-7,8): q=np.array([0,HB/2])+n*k*p*.5; L.append(LineString([q-d*.4,q+d*.4]).buffer(.0023 if k%2 else .0034))
+        for k in range(-7,8): q=np.array([0,HB/2])+n*k*p*.5; L.append(LineString([q-d*.4,q+d*.4]).buffer(.0040 if k%2 else .0056))
     return s.difference(i).union(unary_union(L).intersection(i))
 def build(fig,on,m=None):
     m=m or Mesh(); z0=-.50+.085; M=move(0,0,z0); tilt=math.degrees(math.atan2(.016,HB)); g,rim=face(fig); st=star()
@@ -58,7 +58,7 @@ def build(fig,on,m=None):
         Q=M@turn('z',90*a)@move(0,-B-.016,0)@turn('x',-tilt)
         if a%2==0: plate(m,g,.0045,'iron',.0012,1,Q@upright(),**TI); plate(m,rim,.009,'iron',.002,1,Q@upright((0,-.001,0)),back=False,**TI)
         else: plate(m,st,.0045,'iron',.0010,1,Q@upright(),**TI)
-        q=Mesh(); w=B-.004; q.quad('solid',[(-w-.010,.012,.012),(w+.010,.012,.012),(w,.012,HB-.01),(-w,.012,HB-.01)],'paper',**(dict(glow=1.15,tint=(1,.70,.40)) if on else dict(tint=(1.08,1.06,1.)))); m.join(q,Q)
+        q=Mesh(); w=B-.004; q.quad('solid',[(-w-.010,.012,.012),(w+.010,.012,.012),(w,.012,HB-.01),(-w,.012,HB-.01)],'paper',**(dict(glow=.08,tint=(1,.64,.32)) if on else dict(tint=(1.08,1.06,1.)))); m.join(q,Q)
         for z,h,d in ((-.006,.022,.016),(HB-.012,.020,.016)): bar(m,(-B-.020+.010*(z>0),.002,z),(B+.020-.010*(z>0),.002,z),d,h,'iron',b=.003,M=Q,**TI)
         # apron with a cloud edge and the leg at the corner
         x=np.linspace(-B-.012,B+.012,61); y=-.020-.020*np.abs(np.cos((x/(B+.012))*np.pi*1.5))**.7; plate(m,Polygon(np.r_[np.c_[x,y],[[B+.012,0],[-B-.012,0]]]).buffer(0),.005,'iron',.001,1,Q@upright((0,-.002,0)),**TI)

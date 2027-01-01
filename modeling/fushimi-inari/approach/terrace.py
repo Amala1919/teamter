@@ -43,6 +43,9 @@ def right():
     drape(m,lambda X,Y:B(39.58)+.05*np.clip(soilnoise(3,X,Y),-1,1)+.02,np.arange(xa-.05,xb-.15,.16),np.linspace(RIGHT_+.30,-6.86,5),'mix:litter+soil+moss',WT(.35,.45,.5)); kerb(m,xa,xb-.1,-6.98,-6.62,B(39.865),66)
     x=np.arange(xa-.05,14.6,.14); y=np.linspace(KG-.03,RIGHT_+.03,48); drape(m,garden,x,y,'mix:litter+soil+moss',WT(.28,.35,.75)); kerb(m,xa+.06,14.65,KG-.32,KG,lambda x:max(B(37.70),gz(KG-.1,-x)-BASE+.10,gz(KG+.3,-x)-BASE+.07),67,deep=.48); kerb(m,xa+.06,14.95,KG-.78,KG-.33,lambda x:max(B(37.43),gz(KG-.55,-x)-BASE+.05,gz(KG-.3,-x)-BASE+.02),68,deep=.25,length=(1.1,1.8))
     q=Mesh(); slabs(q,np.array([[(14.60,y0),(14.92,y0),(14.92,y1),(14.60,y1)] for y0,y1 in ((KG,-11.9),(-11.9,-10.1),(-10.1,-8.8),(-8.8,-7.3))]),np.array([[a,a,b,b] for a,b in ((.41,.58),(.58,.72),(.68,.90),(.90,1.18))]),'granite_old',joint=.008,round_=.014,deep=.5,bump=.002,seed=69,tint=(.95,1.15),moss=(.7,2.6)); m.join(q); cheek(m,1,71); return m
+def kerb_line():
+    """border between the setts of the approach and the paving beside it: 3.6 m of long granite stones, along x"""
+    m=Mesh(); kerb(m,-1.8,1.8,-.075,.075,.13,90,length=(.8,1.1),deep=.30); return m
 def stairs_left():
     """wide, gentle steps beside the basin house: 14 steps over 10.7 m, side stones, two hand rails"""
     m=Mesh(); u0,u1,n=-14.2,-3.5,14; z0,z1=B(37.36),B(39.47); t=(u1-u0)/n; x0,x1=-27.0,-15.5; stairs(m,((x0,u0),(x1,u0)),n,t,z0,z1,length=(1.1,1.9),seed=7); a=math.atan2(z1-z0,u1-u0)
@@ -52,9 +55,9 @@ def stairs_left():
         Q=np.array([[(x+.004,p),(x+.45,p),(x+.45,e),(x+.004,e)] for p,e in zip(xs[:-1],xs[1:])]); q=Mesh(); slabs(q,Q,np.zeros((len(Q),4)),'granite_old',joint=.007,round_=.014,deep=.42,bump=.002,step=.002,seed=81+s,tint=(1.0,1.22),moss=(.6,2.4)); m.join(q,frame((0,u0,z0+.28),(1,0,0),(0,math.cos(a),math.sin(a)),(0,-math.sin(a),math.cos(a))))
     for x in (-16.0,-21.2):      # steel hand rails, brown
         nx=7; P=[(x,u0+(i+.35)*(u1-u0)/nx,z0+(i+.35)*(z1-z0)/nx) for i in range(nx)]
-        for q in P: tube(m,[(x,q[1],q[2]),(x,q[1],q[2]+.93)],.017,'iron',n=14,tint=(1.3,1.05,.9)); lathe(m,[(.04,0),(.04,.006),(.02,.01)],'iron',at=(x,q[1],q[2]+.14),n=14)
-        p0,p1=P[0],P[-1]; d=A(0,p1[1]-p0[1],p1[2]-p0[2]); d/=np.linalg.norm(d); a0,a1=A(*p0)+(0,0,.93),A(*p1)+(0,0,.93); tube(m,[a0-d*.38-(0,0,.16),a0-d*.36-(0,0,.07),a0-d*.28,a0-d*.18]+[a0+(a1-a0)*k for k in np.linspace(0,1,8)]+[a1+d*.2,a1+d*.3-(0,0,.08),a1+d*.32-(0,0,.17)],.021,'iron',n=16,tint=(1.3,1.05,.9))
+        for q in P: tube(m,[(x,q[1],q[2]),(x,q[1],q[2]+.93)],.017,'sumi_old',n=14,tint=(7.,4.4,3.2)); lathe(m,[(.04,0),(.04,.006),(.02,.01)],'iron',at=(x,q[1],q[2]+.14),n=14)
+        p0,p1=P[0],P[-1]; d=A(0,p1[1]-p0[1],p1[2]-p0[2]); d/=np.linalg.norm(d); a0,a1=A(*p0)+(0,0,.93),A(*p1)+(0,0,.93); tube(m,[a0-d*.38-(0,0,.16),a0-d*.36-(0,0,.07),a0-d*.28,a0-d*.18]+[a0+(a1-a0)*k for k in np.linspace(0,1,8)]+[a1+d*.2,a1+d*.3-(0,0,.08),a1+d*.32-(0,0,.17)],.021,'sumi_old',n=16,tint=(7.,4.4,3.2))
     return m
 if __name__=='__main__':
-    for n,f in (('terrace_left',left),('terrace_right',right),('stairs_left',stairs_left)):
+    for n,f in (('terrace_left',left),('terrace_right',right),('stairs_left',stairs_left),('kerb_line',kerb_line)):
         if len(sys.argv)<2 or n in sys.argv[1:]: SPOTS.clear(); m=f(); done(n,m); json.dump(SPOTS,open(GEO+'/approach/%s_spots.json'%n,'w'))

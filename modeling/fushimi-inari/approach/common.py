@@ -11,15 +11,15 @@ def wallframe(o,d): d=unit(A(*d,0.)); return frame(o,d,(0,0,1),np.cross(d,A(0,0,
 def upright(o=(0,0,0),M=None): Q=frame(o,(1,0,0),(0,0,1),(0,-1,0)); return Q if M is None else M@Q      # polygon x -> x, polygon y -> up, thickness towards -y
 def mend(m,name=''):
     """tiny faces at knocked-off corners whose rounded normals point past them get the normal of the face itself (winding stays as built)"""
-    k=0
+    k=0; ar=0.
     for B in m.b.values():
         if not B['n']: continue
         p=np.concatenate(B['pos']).astype(float); n=np.concatenate(B['nrm']); T=np.concatenate(B['tri']); f=np.cross(p[T[:,1]]-p[T[:,0]],p[T[:,2]]-p[T[:,0]]); l=np.linalg.norm(f,axis=1); bad=(f*n[T].mean(1)).sum(1)<0; small=l<=1e-10; w=bad&~small
         if not w.any(): B['tri']=[T[~small]] if small.any() else B['tri']; continue
-        I=T[w].ravel(); o=len(p); T[w]=np.arange(len(I)).reshape(-1,3)+o; k+=int(w.sum())
+        I=T[w].ravel(); o=len(p); ar=ar+l[w].sum()/2*1e4; T[w]=np.arange(len(I)).reshape(-1,3)+o; k+=int(w.sum())
         for q in m.COLS: B[q].append(np.concatenate(B[q])[I] if q!='nrm' else np.repeat(f[w]/l[w][:,None],3,0).astype('f4'))
         B['n'].append(len(I)); B['tri']=[T[~small]]
-    if k: print(name,'mended',k)
+    if k: print(name,'mended',k,'faces, %.0f cm2'%ar)
     return m
 def done(name,m,**k): mend(m,name); bad=check(m,name); save('approach/'+name,m,**k); return bad
 def warp(m,f,eps=1e-3):

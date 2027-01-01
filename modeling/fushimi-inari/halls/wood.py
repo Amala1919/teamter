@@ -34,11 +34,12 @@ def bar(m,p,q,w,h,mat=RED,b=.005,up=(0,0,1),caps=True,M=None,mid=False,**k):
     k.setdefault('tint',tone()); sweep(m,section(w,h,b,-h/2 if mid else 0.),[p,q],up,mat,M=M,caps=caps,**k)
 def bow(m,pts,w,h,mat=RED,b=.005,up=(0,0,1),M=None,mid=False,**k):
     k.setdefault('tint',tone()); sweep(m,section(w,h,b,-h/2 if mid else 0.),pts,up,mat,M=M,**k)
-def cap(m,p,d,w,h,l,mat=GILT,g=.003,M=None,mark='',**k):
+PROUD=.007      # how far gilding and ironwork stand out from the wood: pictures thin the shapes to cells of 4 mm, thinner layers would sink into the timber
+def cap(m,p,d,w,h,l,mat=GILT,g=PROUD,M=None,mark='',**k):
     """gilt shoe over the end of a timber: p = lower middle of the end face, d = direction the timber points to, l = length of the shoe; mark: 'ring' chased ring on the end, 'rim' raised border"""
     p=np.asarray(p,float); d=unit(np.asarray(d,float)); u=A(0,0,1); u=unit(u-d*(u@d)); bar(m,p-d*l-u*g,p+d*g-u*g,w+2*g,h+2*g,mat,b=.004,up=u,M=M,tint=(1,1,1),**k)
     if mark: F=frame(p+d*g+u*h/2,np.cross(u,d),u,d); F=F if M is None else M@F
-    if mark=='ring': r=min(w,h)*.33; lathe(m,[(r,-.0005),(r*.93,.0025),(r*.72,.0025),(r*.62,-.0005)],mat,n=12,M=F); lathe(m,[(r*.32,-.0005),(r*.25,.003),(0,.0035)],mat,n=8,M=F)
+    if mark=='ring': r=min(w,h)*.33; lathe(m,[(r,-.0005),(r*.93,.003),(r*.72,.003),(r*.62,-.0005)],mat,n=12,M=F); lathe(m,[(r*.32,-.0005),(r*.25,.003),(0,.0035)],mat,n=8,M=F)
     if mark=='rim': plate(m,rect(-w/2+.004,-h/2+.004,w/2-.004,h/2-.004).difference(rect(-w/2+.020,-h/2+.020,w/2-.020,h/2-.020)),.0035,mat,.0012,1,F,back=False)
 def stand(M=None):
     """polygon x -> up, polygon y -> along x, thickness -> +y: wood grain runs along the piece"""
@@ -49,9 +50,11 @@ def upright(o=(0,0,0),M=None):
 def arc(cx,cy,r,a0,a1,n=6): t=np.radians(np.linspace(a0,a1,n)); return [(cx+r*np.cos(a),cy+r*np.sin(a)) for a in t]
 def tip(m,p,d,w,h,l,M=None,mark='ring',**k):
     """gilt fittings of a small rafter: one plate on the end, one below it; the sides stay red"""
-    p=np.asarray(p,float); d=unit(np.asarray(d,float)); u=A(0,0,1); u=unit(u-d*(u@d)); t=.0025; bar(m,p-d*.004-u*t,p+d*t-u*t,w-.004,h+t,GILT,b=.002,up=u,M=M,tint=(1,1,1)); bar(m,p-d*l-u*t,p-u*t,w-.006,t*2,GILT,b=.001,up=u,M=M,tint=(1,1,1))
+    if cap is not _cap: return cap(m,p,d,w,h,l,M=M)      # a hall that brings its own shoes (outer.py)
+    p=np.asarray(p,float); d=unit(np.asarray(d,float)); u=A(0,0,1); u=unit(u-d*(u@d)); t=PROUD; bar(m,p-d*.004-u*t,p+d*t-u*t,w-.004,h+t,GILT,b=.002,up=u,M=M,tint=(1,1,1)); bar(m,p-d*l-u*t,p-u*t,w-.006,t*1.6,GILT,b=.002,up=u,M=M,tint=(1,1,1))
     F=frame(p+d*t+u*h/2,np.cross(u,d),u,d); F=F if M is None else M@F; r=min(w,h)*.33; lathe(m,[(r,-.0005),(r*.93,.0025),(r*.72,.0025),(r*.62,-.0005)],GILT,n=10,M=F); lathe(m,[(r*.32,-.0005),(r*.25,.003),(0,.0035)],GILT,n=7,M=F)
     F=frame(p-d*l*.5-u*t,d,np.cross(-u,d),-u); F=F if M is None else M@F; lathe(m,[(r,-.0005),(r*.93,.0022),(r*.72,.0022),(r*.62,-.0005)],GILT,n=10,M=F)
+_cap=cap
 # ---- bracket sets ----------------------------------------------------------------------------------------------------------------
 def frustum(m,rows,mat,c=.006,z0=0.,**k):
     """square piece from rows (half width, z) from below to above, corners cut by c, rounded line = soft normals"""
@@ -72,9 +75,9 @@ def masu(m,w=.265,h=.175,mat=RED,gilt=False,**k):
     """bearing block: foot at z=0, hollowed lower part, straight cheeks"""
     a=w/2; f=.68; r=[(a*f+.004,0),(a*f,.004)]+[(a*(f+(1-f)*(1-np.cos(t))),h*.02+h*.44*np.sin(t)) for t in np.radians([0,25,50,72,90])][1:]+[(a,h-.005),(a-.005,h)]; frustum(m,r,mat,**k)
     if gilt:
-        g=.003; z0,z1=h*.47,h*.47+.032; frustum(m,[(a,z0-.001),(a+g,z0),(a+g,z1),(a,z1+.001)],GILT,z0=0.)
+        g=PROUD; z0,z1=h*.47,h*.47+.032; frustum(m,[(a,z0-.001),(a+g,z0),(a+g,z1),(a,z1+.001)],GILT,z0=0.)
         for s in (-1,1):
-            for t in (-1,1): bar(m,(s*(a-.011),t*(a-.011),z1-.004),(s*(a-.011),t*(a-.011),h-.012),.028,.028,GILT,b=.002,up=(0,1,0),mid=True,caps=False,tint=(1,1,1))
+            for t in (-1,1): bar(m,(s*(a-.008),t*(a-.008),z1-.004),(s*(a-.008),t*(a-.008),h-.012),.030,.030,GILT,b=.002,up=(0,1,0),mid=True,caps=False,tint=(1,1,1))
 def arm_shape(l0,l1,h,both=False,cut=.47,run=.95):
     """side view of a bracket arm (along, up): end face, then the round underside"""
     e=[(l1-h*run*(1-np.sin(t)),h*cut*(1-np.cos(t))) for t in np.radians(np.linspace(0,90,8))]; p=[*e,(l1,h)]
@@ -83,11 +86,11 @@ def hijiki(m,l,z,a=.17,h=.18,mat=RED,M=None,ends=(0,0),**k):
     """arm along the wall, half length l, underside at z; ends: 1 = gilt end face"""
     k.setdefault('tint',tone()); g=arm_shape(0,l,h,True); plate(m,affinity.affine_transform(g,(0,1,1,0,0,0)),a,mat,.005,1,stand(M@move(0,-a/2,z) if M is not None else move(0,-a/2,z)),**k)
     for s,e in zip((-1,1),ends):
-        if e: bar(m,(s*(l-.02),0,z+h*.44),(s*(l+.003),0,z+h*.44),a+.006,h*.56+.003,GILT,b=.003,M=M,tint=(1,1,1))
+        if e: bar(m,(s*(l-.03),0,z+h*.44),(s*(l+PROUD),0,z+h*.44),a+.012,h*.56+.005,GILT,b=.003,M=M,tint=(1,1,1))
 def tesaki(m,o0,o1,z,a=.17,h=.18,mat=RED,M=None,gilt=True,lip=.30,**k):
     """arm that points out of the wall (towards -y), from -o0 to its end at o1"""
     Q=place((0,0,0),-math.pi/2); Q=Q if M is None else M@Q; k.setdefault('tint',tone()); g=arm_shape(o0,o1,h); plate(m,affinity.affine_transform(g,(0,1,1,0,0,0)),a,mat,.005,1,stand(Q@move(0,-a/2,z)),**k)
-    if gilt: bar(m,(0,-(o1-.022),z+h*.45),(0,-(o1+.003),z+h*.45),a+.006,h*.55+.003,GILT,b=.003,M=M,tint=(1,1,1))
+    if gilt: bar(m,(0,-(o1-.03),z+h*.45),(0,-(o1+PROUD),z+h*.45),a+.012,h*.55+.005,GILT,b=.003,M=M,tint=(1,1,1))
 class Kumi:
     """measures of one bracket system: w arm width, h arm height, p rise from tier to tier, step = length of one step outwards, sp = half distance of the blocks on an arm, z = underside of the first arms"""
     def __init__(s,z,p=.28,h=.18,a=.17,step=.40,sp=.36,mw=.265,daito=.46,dz=.15):
@@ -119,7 +122,7 @@ def railing(m,L,o,z,xs,M=I4,hh=.43,ext=.30,rise=.13,corner=(1,1)):
     xs=list(xs); mids=[(p+q)/2 for p,q in zip(xs[:-1],xs[1:])]; G=petal_plate(.20,.062); T=unary_union([rect(-.055,0,.055,.10),affinity.translate(petal_plate(.20,.078),0,.052)])
     stub=part(bar,(0,0,zj+.083),(0,0,zh+.001),.085,.085,RED,up=(0,1,0),mid=True,caps=False,tint=(1,1,1)); many(m,stub,[M@move(x,y,0) for x in xs+mids])
     top=part(bar,(0,0,zh+.05),(0,0,zk-.06),.06,.06,RED,up=(0,1,0),mid=True,caps=False,tint=(1,1,1)); top.join(part(masu,.095,.055),move(0,0,zk-.078)); many(m,top,[M@move(x,y,0) for x in xs])
-    f=Mesh(); plate(f,G,.004,GILT,.0015,1,upright((0,-.0425,zh+.026)),back=False); plate(f,G,.004,GILT,.0015,1,upright((0,.0425,zh+.026))@turn('y',180),back=False); plate(f,T,.005,GILT,.002,1,upright((0,-.0475,zj-.01)),back=False); many(m,f,[M@move(x,y,0) for x in xs],tint=(1,1,1))
+    f=Mesh(); plate(f,G,.008,GILT,.002,1,upright((0,-.0420,zh+.026)),back=False); plate(f,G,.008,GILT,.002,1,upright((0,.0420,zh+.026))@turn('y',180),back=False); plate(f,T,.009,GILT,.002,1,upright((0,-.0470,zj-.01)),back=False); many(m,f,[M@move(x,y,0) for x in xs],tint=(1,1,1))
 def _basis(d):
     d=unit(np.asarray(d,float)); a=unit(np.cross(d,A(0,0,1) if abs(d[2])<.9 else A(1,0,0))); return a,np.cross(d,a),d
 # ---- posts -----------------------------------------------------------------------------------------------------------------------
@@ -146,14 +149,14 @@ def shoe_shape(r,h=.60,top=.94,lobes=4):
     L=2*np.pi*r; w=L/lobes; x=np.linspace(-L/2-.01,L/2+.01,241); f=np.abs(((x/w+.5)%1)-.5)*2; u=[Polygon([(-L/2-.01,0),*zip(x,h+.065-.075*np.sin(f*np.pi/2)**1.4),(L/2+.01,0)])]      # f: 0 under a dome, 1 between two
     for i in range(-lobes,lobes+1): c=i*w; zc=top-.105; u+=[affinity.scale(Point(c,zc).buffer(1,16),w*.415,.092,origin=(c,zc)),rect(c-w*.235,h-.02,c+w*.235,zc),Polygon([(c-.05,top-.03),(c,top+.006),(c+.05,top-.03)])]
     return unary_union(u).buffer(-.010).buffer(.022).buffer(-.012).simplify(.0006).intersection(rect(-L/2,0,L/2,top+1))
-def shoe(m,x,y,r,z0=.034,h=.60,top=.94,n=48,rivets=True,mat='sumi'):
-    g=shoe_shape(r,h,top); wrap(m,g,r,.006,mat,place((x,y,z0)),n,tint=(1,1,1)); wrap(m,rect(-np.pi*r,0,np.pi*r,.05),r,.010,mat,place((x,y,z0)),n)
+def shoe(m,x,y,r,z0=.034,h=.60,top=.94,n=48,rivets=True,mat='sumi_old'):
+    g=shoe_shape(r,h,top); wrap(m,g,r,.009,mat,place((x,y,z0)),n,tint=(.8,.8,.85)); wrap(m,rect(-np.pi*r,0,np.pi*r,.05),r,.014,mat,place((x,y,z0)),n,tint=(.8,.8,.85))
     if rivets:
         k=part(lathe,[(.011,0),(.009,.004),(.005,.0065),(0,.007)],mat,n=8); Ms=[]; w=2*np.pi*r/4
         for z,o in ((.10,0),(.22,.5),(.34,0),(h-.11,.5)):
             for i in range(16):
-                a=(i+o)/16*2*np.pi; Ms.append(place((x,y,z0+z),a)@frame((0,-(r+.006),0),(1,0,0),(0,0,1),(0,-1,0)))
-        for i in range(4): a=i*np.pi/2; Ms+=[place((x,y,z0+z),a)@frame((0,-(r+.006),0),(1,0,0),(0,0,1),(0,-1,0)) for z in (h+.06,top-.10)]
+                a=(i+o)/16*2*np.pi; Ms.append(place((x,y,z0+z),a)@frame((0,-(r+.009),0),(1,0,0),(0,0,1),(0,-1,0)))
+        for i in range(4): a=i*np.pi/2; Ms+=[place((x,y,z0+z),a)@frame((0,-(r+.009),0),(1,0,0),(0,0,1),(0,-1,0)) for z in (h+.06,top-.10)]
         many(m,k,Ms,tint=(1,1,1))
 def nail_cover(r=.085,mat=GILT):
     """six-sided gilt cover of a nail (rokuyo), towards -y"""
@@ -200,12 +203,12 @@ def bark_roof(m,R,step=.10,seed=3,slope='hiwada',cut='hiwada_cut',soffit='sumi_o
             w=H-t if (t<=tv+1e-9 or not front) else R.xv; x=u*w; c=H-np.abs(x); z=R.F(t,c)
             if front and gable: z=z-drop*sd((np.abs(x)-(R.xv-.75))/.75)*sd((t-tv)/1.2)
             P[j]=np.c_[x,np.full(len(u),-(D-t)),z]
-        q=lumps(P.shape[:2],.005); q[:, [0,-1]]=0; q[-1]=0; P[...,2]+=q; P[0,:,2]-=.012; P[1,:,2]-=.005
+        q=lumps(P.shape[:2],.005); q[:, [0,-1]]=0; q[[0,1,2,-1]]=0; P[...,2]+=q; P[0,:,2]-=.012; P[1,:,2]-=.005
         uv=np.stack([P[...,0],np.broadcast_to(np.r_[0,np.cumsum(np.hypot(np.diff(ts),np.diff(R.f(np.clip(ts,0,R.Yc)))))][:,None],P.shape[:2])],-1); mo=np.interp(ts,[0,1.2,3.5,6],[.75,.45,.2,.1])*moss; _skinM(m,P,slope,uv,M,size=np.stack([np.broadcast_to(mo[:,None],P.shape[:2]),np.ones(P.shape[:2])],-1).reshape(-1,2)); return P,u
     def edge(H,D,M,sd_):
         x=dense(-H,H,step*.6); c=H-np.abs(x); th=R.th(c); zt=R.F(0*c,c)-.012; b0=.17; b=.17*np.ones_like(c); sc=(H-b0)/H; rr=rag(len(x),.004,sd_); rr[[0,-1]]=0; rows=[]; k=[(0,0),(.10,.30),(.34,.62),(.68,.86),(1,1.)]
         for a,v in k[::-1]: rows.append(np.c_[x*(1-(1-sc)*a),-(D-b*a)+(rr*(1-a)*.9+rag(len(x),.0025,sd_+int(a*90)+7)*np.r_[0,np.ones(len(x)-2),0])*(a>0),zt-th*v])
-        P=np.stack(rows); uv=np.stack([np.broadcast_to(x,P.shape[:2]),P[...,2]-P[0,:,2]],-1); _skinM(m,P,cut,uv,M)
+        rows.append(np.c_[x*(H-.035)/H,np.full(len(x),-(D-.035)),zt-.004]); P=np.stack(rows); uv=np.stack([np.broadcast_to(x,P.shape[:2]),P[...,2]-P[0,:,2]],-1); _skinM(m,P,cut,uv,M)      # the last row runs in below the bark: no gap
         a=(H-b0-inner)/H; lo=rows[0]; In=np.c_[x*a,np.full(len(x),-(D-b0-inner)),lo[:,2]+.035]; _skinM(m,np.stack([In,lo]),soffit,None,M,tint=(1.3,1.1,1.0)); return lo
     def _skinM(m,P,mat,uv,M,**k): q=Mesh(); skin(q,P,mat,uv=uv,**k); m.join(q,M)
     Fm,Bm=place((0,0,0)),place((0,0,0),math.pi); Rm,Lm=place((0,0,0),math.pi/2),place((0,0,0),-math.pi/2)
@@ -263,14 +266,18 @@ def gutter(m,L,o,z,M,r=.07,stays=1.37,mat='copper_green',drop=.14,back=.42,zs=No
         x=-L+(i+.5)*2*L/n; z0=z; z=Z(x); q=[(x+.0,-o+r*np.cos(a)*1.06,z+r*np.sin(a)*1.04) for a in np.radians(np.linspace(-5,-185,9))]; q=[(x,-o+r+.012,z+.05)]+q; tube(m,q,.007,'iron',6,M=M); sweep(m,[(-.012,-.002),(.012,-.002),(.012,.002),(-.012,.002)],[(x,-o+np.cos(a)*(r+.003),z+np.sin(a)*(r*.95+.003)) for a in np.radians(np.linspace(180,360,9))],[(0,np.cos(a),np.sin(a)) for a in np.radians(np.linspace(180,360,9))],mat,M=M,tint=(.8,.8,.8),caps=False)
         if zs is not None: tube(m,[(x,-o+.03,z+.02),(x,-o+back*.5,z+.10),(x,-o+back,zs)],.007,'iron',6,M=M)
         z=z0
-def ridge_box(m,x0,x1,z,lift=.2,w=.50,h=(.12,.24,.16),mat='sumi_old',bosses=(),r=.14,y=0.,tint=(1.5,1.25,1.15),power=2.4):
+def ridge_box(m,x0,x1,z,lift=.2,w=.50,h=(.12,.24,.16),mat='sumi_old',bosses=(),r=.14,y=0.,tint=(1.5,1.25,1.15),power=2.4,face=(.52,.50,.52)):
     """box ridge: lower moulding, panel, rounded upper moulding; bends up towards both ends; gilt flowers on both faces"""
     X=max(abs(x0),abs(x1)); x=dense(x0,x1,.22); zz=z+lift*np.abs(x/X)**power; a=w/2; h1,h2,h3=h
     prof=[(-a-.10,-.10),(a+.10,-.10),(a+.10,h1*.45),(a+.06,h1*.62),(a+.06,h1),(a,h1),(a,h1+h2),(a+.07,h1+h2),(a+.07,h1+h2+h3*.30),(a+.12,h1+h2+h3*.30),(a+.12,h1+h2+h3*.72),(a*.6,h1+h2+h3),(-a*.6,h1+h2+h3),(-a-.12,h1+h2+h3*.72),(-a-.12,h1+h2+h3*.30),(-a-.07,h1+h2+h3*.30),(-a-.07,h1+h2),(-a,h1+h2),(-a,h1),(-a-.06,h1),(-a-.06,h1*.62),(-a-.10,h1*.45)]
     sweep(m,prof,np.c_[x,np.full(len(x),y),zz],(0,0,1),mat,tint=tint,crease=20); f=flower(r)
-    for b in bosses:
-        zb=z+lift*abs(b/X)**power+h1+h2*.5
-        for s in (0,1): m.join(f,place((b,y+(-1,1)[s]*a,zb),s*math.pi))
+    zt=lambda u:z+lift*np.abs(u/X)**power; n=max(2,int((x1-x0)/.92)); e=np.linspace(x0+.02,x1-.02,n+1)      # faces of sheet copper in lengths, a standing seam between them
+    for s in (-1,1):
+        for p,q in zip(e[:-1],e[1:]): t=np.linspace(p+.008,q-.008,4); bow(m,np.c_[t,np.full(4,y+s*(a+.004)),zt(t)+h1+.004],.010,h2-.008,'copper_brown',b=.002,tint=tuple(np.array(face)*(.9+.2*((i_:=int(abs(p)*7)%5)/4))))
+        for p in e[1:-1]: bar(m,(p,y+s*(a+.008),float(zt(p))+h1),(p,y+s*(a+.008),float(zt(p))+h1+h2),.018,.022,'copper_brown',b=.003,up=(0,1,0),mid=True,tint=face)
+    for b in bosses:      # the flowers stand proud of the mouldings, on a short drum
+        zb=zt(b)+h1+h2*.5
+        for s in (0,1): M=place((b,y+(-1,1)[s]*(a+.085),zb),s*math.pi); m.join(f,M); lathe(m,[(r*.84,-.085),(r*.84,.004)],GILT,n=28,M=M@upright())
 PAINT=dict(shu_new=(.95,.72,.72),shu_mid=(.97,.78,.78),gold=(1.05,.95,.78),green=(1.0,1.3,1.3))      # the halls were repainted with the traditional deep vermilion: redder than the orange of the torii; gilding a little warmer
 def finish(m,wear=.35):
     """last coat: colour of the paint; plaster below the eaves stays clean"""
@@ -301,8 +308,8 @@ def gable_roof(m,x0,x1,D,prof,thick=.22,lift=.08,run=1.6,verge=(1,1),inner=.30,s
     p=np.array(prof,float); f=I(p[:,0],p[:,1]); rng=np.random.default_rng(seed); li=lambda x:lift*(verge[0]*np.maximum(0,1-(x-x0)/run)**2.5+verge[1]*np.maximum(0,1-(x1-x)/run)**2.5); F=lambda t,x:f(np.clip(t,0,D))+li(x)
     xs=dense(x0,x1,step); ts=np.unique(np.r_[0,.006,.02,.05,np.arange(.10,D-.03,step),D])
     for s in (-1,1):
-        X,T=np.meshgrid(xs,ts); Z=F(T,X); q=G(rng.normal(0,1,X.shape),1.1); w=G(rng.normal(0,1,X.shape),6); q=.004*(q/q.std()*.45+w/w.std()); q[:,[0,-1]]=0; q[-1]=0; Z=Z+q; Z[0]-=.010; Z[1]-=.004; P=np.stack([X,s*(D-T),Z],-1); L=np.r_[0,np.cumsum(np.hypot(np.diff(ts),np.diff(f(ts))))]; skin(m,P,slope,uv=np.stack([X,np.broadcast_to(L[:,None],X.shape)],-1),flip=s>0,size=np.stack([np.interp(T,[0,D],[.8,.25])*moss,np.ones(T.shape)],-1).reshape(-1,2))
-        zt=F(0*xs,xs)-.010; rr=rag(len(xs),.003,seed+s); rows=[np.c_[np.where(xs<x0+1e-9,x0+verge[0]*b0*a,np.where(xs>x1-1e-9,x1-verge[1]*b0*a,xs)),s*(D-b0*a+rr*(1-a)*(a>0)*1.1),zt-thick*v] for a,v in ((1,1.),(.68,.86),(.34,.62),(.10,.30),(0,0))]; P=np.stack(rows); skin(m,P,cut,uv=np.stack([P[...,0],P[...,2]-P[0,:,2]],-1),flip=s>0); lo=rows[0]; In=lo.copy(); In[:,1]-=s*inner; In[:,2]+=.03; skin(m,np.stack([In,lo]),soffit,flip=s>0,tint=(1.3,1.1,1.))
+        X,T=np.meshgrid(xs,ts); Z=F(T,X); q=G(rng.normal(0,1,X.shape),1.1); w=G(rng.normal(0,1,X.shape),6); q=.004*(q/q.std()*.45+w/w.std()); q[:,[0,-1]]=0; q[[0,1,2,-1]]=0; Z=Z+q; Z[0]-=.010; Z[1]-=.004; P=np.stack([X,s*(D-T),Z],-1); L=np.r_[0,np.cumsum(np.hypot(np.diff(ts),np.diff(f(ts))))]; skin(m,P,slope,uv=np.stack([X,np.broadcast_to(L[:,None],X.shape)],-1),flip=s>0,size=np.stack([np.interp(T,[0,D],[.8,.25])*moss,np.ones(T.shape)],-1).reshape(-1,2))
+        zt=F(0*xs,xs)-.010; rr=rag(len(xs),.003,seed+s); rows=[np.c_[np.where(xs<x0+1e-9,x0+verge[0]*b0*a,np.where(xs>x1-1e-9,x1-verge[1]*b0*a,xs)),s*(D-b0*a+rr*(1-a)*(a>0)*1.1),zt-thick*v] for a,v in ((1,1.),(.68,.86),(.34,.62),(.10,.30),(0,0))]; rows.append(np.c_[xs,np.full(len(xs),s*(D-.035)),zt-.004]); P=np.stack(rows); skin(m,P,cut,uv=np.stack([P[...,0],P[...,2]-P[0,:,2]],-1),flip=s>0); lo=rows[0]; In=lo.copy(); In[:,1]-=s*inner; In[:,2]+=.03; skin(m,np.stack([In,lo]),soffit,flip=s>0,tint=(1.3,1.1,1.))
         for e,(xx,v) in enumerate(((x0,verge[0]),(x1,verge[1]))):
             if not v: continue
             sg=-1 if e==0 else 1; t=np.r_[np.linspace(0,D-.6,20)[:-1],np.linspace(D-.6,D-.001,16)]; z=F(t,np.full(len(t),xx))-.006; d=np.gradient(z)/np.gradient(t); nl=np.hypot(1,d); y=s*(D-t); lim=np.minimum(1,np.abs(y)/np.maximum(np.abs(d/nl*thick),1e-6)); rows=[]

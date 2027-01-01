@@ -33,7 +33,7 @@ def tail(m,M,o0,z0,o1,sl,w=.19,h=.265):
     """tail rafter: underside passes o0 at height z0, falls by sl, ends at o1; gilt shoe with a notched edge"""
     a=-.10; z=lambda o:z0-sl*(o-o0); P,Q=A(0,-a,z(a)),A(0,-o1,z(o1)); bar(m,P,Q,w,h,RED,M=M); d=unit(Q-P); cap(m,Q,d,w,h,.155,M=M,mark='rim'); u=unit(A(0,0,1)-d*d[2])
     g=Polygon([(.15,0),(.15,h),(.235,h),(.185,h*.5),(.235,0)])      # swallow tail on both faces
-    for s in (-1,1): N=A(s,0,0); F=frame(Q+u*0+N*(w/2),-d,u,np.cross(-d,u)); off=F if np.cross(-d,u)[0]*s>0 else F; q=Mesh(); plate(q,g,.003,GILT,0,1,None); B=F if np.cross(-d,u)[0]*s>0 else F@np.diag([1,1,-1,1.]); m.join(q,M@B)
+    for s in (-1,1): N=A(s,0,0); F=frame(Q+u*0+N*(w/2),-d,u,np.cross(-d,u)); off=F if np.cross(-d,u)[0]*s>0 else F; q=Mesh(); plate(q,g,PROUD,GILT,.001,1,None); B=F if np.cross(-d,u)[0]*s>0 else F@np.diag([1,1,-1,1.]); m.join(q,M@B)
 def up_wall(m,k,M=I4):
     m.join(k.D,M@move(0,0,k.bottom)); hijiki(m,k.l(),k.Z[0],k.a,k.h,M=M); many(m,k.M0,[M@move(x,0,k.Z[i]+k.h-.001) for i in (0,1,2) for x in (-k.sp,0,k.sp) if i or x])
 def out_up(m,M=I4,f=1.):
@@ -74,8 +74,8 @@ def lower(m,q=1.):
         o2=2*k.step; bar(m,(-H-o2-.30,-o2,k.Z[3]),(H+o2+.30,-o2,k.Z[3]),.165,k.h,M=M)
         o3=3*k.step; e=H+o3+.55; bar(m,(-e,-o3,k.Z[3]),(e,-o3,k.Z[3]),.17,FL-.135-k.Z[3],b=.008,M=M); [cap(m,(s*e,-o3,k.Z[3]),(s,0,0),.17,FL-.135-k.Z[3],.12,M=M,mark='rim') for s in (-1,1)]
 def balcony(m,q=1.):
-    o,t=1.13,.13; tip=Mesh(); plate(tip,rect(-.079,-.061,.079,.061),.004,GILT,.0015,1,upright(),back=False); g=part(lathe,[(.036,0),(.036,.003),(.026,.0045),(.022,.002),(.014,.002),(.013,.005),(0,.007)],GILT,n=12); tip.join(g,upright((0,-.003,0))@np.diag([1.25,.9,1,1]))
-    for s in (-1,1): plate(tip,Polygon([(s*.062,0),(s*.048,.022),(s*.044,0),(s*.048,-.022)]),.002,GILT,0,1,upright((0,-.0035,0)),back=False)
+    o,t=1.13,.13; tip=Mesh(); plate(tip,rect(-.079,-.061,.079,.061),.008,GILT,.002,1,upright(),back=False); g=part(lathe,[(.036,0),(.036,.003),(.026,.0045),(.022,.002),(.014,.002),(.013,.005),(0,.007)],GILT,n=12); tip.join(g,upright((0,-.007,0))@np.diag([1.25,.9,1,1]))
+    for s in (-1,1): plate(tip,Polygon([(s*.062,0),(s*.048,.022),(s*.044,0),(s*.048,-.022)]),.003,GILT,0,1,upright((0,-.0075,0)),back=False)
     for i_,(M,H,_) in enumerate(LOW):
         M=M@move(0,0,.004*(i_%2))      # crossing timbers of two sides never share a face
         n=int(round((2*(H+o))/.1695)); w=2*(H+o)/n; at=[]
@@ -170,10 +170,10 @@ def inside(m,q=1.):
         for y,t in ((-fr,0),(fr,math.pi)): L,P=lantern(); M=place((s*X2,y,2.52),t)@move(0,-R1-.002,0); m.join(L,M); LAMP.join(P,M)
     for x in (-X1,X1):      # small gilt plates on the corner posts
         for z in (1.45,3.45):
-            for y,t in ((-fr,0),(fr,math.pi)): wrap(m,rect(-.055,-.085,.055,.085),R1,.006,GILT,place((x,y,z),t),n=48)
+            for y,t in ((-fr,0),(fr,math.pi)): wrap(m,rect(-.055,-.085,.055,.085),R1,.010,GILT,place((x,y,z),t),n=48)
 LAMP=Mesh()
 def shoe_jamb(m,w=.29,d=.26):
-    for t,a,b in ((0,w,d),(math.pi/2,d,w),(math.pi,w,d),(-math.pi/2,d,w)): g=shoe_shape(4*a/(2*np.pi),.42,.72).intersection(rect(-a/2,0,a/2,2)); plate(m,g,.008,'sumi',.003,1,turn('z',math.degrees(t))@upright((0,-b/2+.001,0)),back=False)
+    for t,a,b in ((0,w,d),(math.pi/2,d,w),(math.pi,w,d),(-math.pi/2,d,w)): g=shoe_shape(4*a/(2*np.pi),.42,.72).intersection(rect(-a/2,0,a/2,2)); plate(m,g,.010,'sumi_old',.003,1,turn('z',math.degrees(t))@upright((0,-b/2+.001,0)),back=False,tint=(.8,.8,.85))
 def upper_walls(m):
     """between balcony floor and the long gilt-studded beam: windows with green slats, a wide door, white strips beside the posts"""
     z0,z1=FL,6.72; h=z1-z0
@@ -190,7 +190,7 @@ def upper_walls(m):
                 for j in range(4):
                     x0=c-e+.0+j*(2*e)/4; x1=x0+2*e/4; q=Mesh(); plate(q,rect(x0+.004,z0+.16,x1-.004,z1-.10),.05,RED,.004,1,upright((0,-.02,0)),tint=tone()); plate(q,rect(x0+.004,z0+.16,x1-.004,z1-.10).difference(rect(x0+.09,z0+.26,x1-.09,z1-.2)),.02,RED,.004,1,upright((0,-.069,0)),back=False)
                     for s,x in ((1,x0+.012),(-1,x1-.012)):
-                        for zz,v in ((z0+.17,1),(z1-.11,-1)): plate(q,Polygon([(x,zz),(x+s*.30,zz),(x+s*.25,zz+v*.05),(x+s*.12,zz+v*.06),(x+s*.06,zz+v*.12),(x+s*.05,zz+v*.25),(x,zz+v*.30)][::1]).buffer(0),.006,GILT,.002,1,upright((0,-.0885,0)),back=False)
+                        for zz,v in ((z0+.17,1),(z1-.11,-1)): plate(q,Polygon([(x,zz),(x+s*.30,zz),(x+s*.25,zz+v*.05),(x+s*.12,zz+v*.06),(x+s*.06,zz+v*.12),(x+s*.05,zz+v*.25),(x,zz+v*.30)][::1]).buffer(0),.009,GILT,.002,1,upright((0,-.0880,0)),back=False)
                     m.join(q,M)
 def gable(m):
     """under both verges: barge boards that follow the roof, pendant, gilt fittings, white field with red bars, tie beam"""
@@ -201,21 +201,22 @@ def gable(m):
     for s in (-1,1):
         x=R.xv-.60; M=place((s*x,0,0),s*math.pi/2); top=band(.33,.36+.36); up=rect(-9,low(x)+.02,9,20); B=top.intersection(up)
         for g in getattr(B,'geoms',[B]): plate(m,g,.09,RED,.008,1,M@upright((0,.045,0)))
-        e=band(.36+.30,.36+.335).intersection(up); plate(m,e,.10,RED,.004,1,M@upright((0,.045,0))); gl=band(.345,.375).intersection(up); plate(m,gl,.006,GILT,.002,1,M@upright((0,-.044,0)),back=False)
+        e=band(.36+.30,.36+.335).intersection(up); plate(m,e,.10,RED,.004,1,M@upright((0,.045,0))); gl=band(.345,.375).intersection(up); plate(m,gl,.009,GILT,.002,1,M@upright((0,-.044,0)),back=False)
         # gilt: apex, middle, foot of the boards
         mid=band(.40,.64); zt=float(R.f(R.Yc))
         for a,b in ((zt-1.62,zt+.1),(11.02,11.40),(low(x)+.10,low(x)+.42)):
             g=mid.intersection(rect(-9,a,9,b))
             for p in getattr(g,'geoms',[g]):
                 if p.area<1e-3: continue
-                c=p.representative_point(); H=[Point(c.x+u,c.y+v).buffer(.020) for u,v in ((0,.09),(0,-.09),(.05,0),(-.05,0))]; plate(m,p.buffer(-.012).difference(unary_union(H)),.006,GILT,.002,1,M@upright((0,-.044,0)),back=False); m.join(nail_cover(.07),M@move(c.x,-.050,c.y))
+                c=p.representative_point(); H=[Point(c.x+u,c.y+v).buffer(.020) for u,v in ((0,.09),(0,-.09),(.05,0),(-.05,0))]; plate(m,p.buffer(-.012).difference(unary_union(H)),.010,GILT,.002,1,M@upright((0,-.044,0)),back=False); m.join(nail_cover(.07),M@move(c.x,-.053,c.y))
         m.join(pendant(1.02),M@move(0,-.075,zt-.98))
         xf=R.xg-.02; N=place((s*xf,0,0),s*math.pi/2); F=band(.30,9.).intersection(rect(-3.4,low(xf)-.05,3.4,20)); F=unary_union([F,Polygon([(-.5,zt-.6),(.5,zt-.6),(1.3,low(xf)),(-1.3,low(xf))])]); plate(m,F,.03,WHITE,0,1,N@upright((0,.03,0)),back=False,tint=(.95,.93,.9))
         for i in range(-17,18):
             y0=i*.155; h=F.intersection(rect(y0-.001,0,y0+.001,20))
             if h.is_empty: continue
-            b0,b1=h.bounds[1],h.bounds[3]; bar(m,(y0,-.03,b0),(y0,-.03,b1),.075,.05,up=(0,1,0),mid=True,M=N)
-        for zz,w in ((low(xf)+.02,.26),(low(xf)+.85,.16)):
+            b0,b1=max(h.bounds[1],low(xf)+.15),h.bounds[3]
+            if b1-b0>.03: bar(m,(y0,-.03,b0),(y0,-.03,b1),.075,.05,up=(0,1,0),mid=True,M=N)
+        for zz,w in ((low(xf)-.04,.32),(low(xf)+.85,.16)):
             h=F.intersection(rect(-9,zz+w*.5-.001,9,zz+w*.5+.001)); bar(m,(h.bounds[0],-.06,zz),(h.bounds[2],-.06,zz),.14,w,M=N)
         # purlin ends that carry the boards
         for yy,zz in ((0,zt-.98),(1.05,float(R.f(R.Yc-1.05))-.95),(-1.05,float(R.f(R.Yc-1.05))-.95)): bar(m,(s*(xf-.1),yy,zz),(s*(x-.02),yy,zz),.20,.24)
@@ -223,9 +224,9 @@ def gable(m):
 def Xv_t(): return ROOF.Xc-ROOF.xv
 def eaves(m,q=1.):
     fn=eave_frame(m,ROOF,U1,V1,OG,ZG); hip_rafters(m,ROOF,U1,V1,fn,OG,(2.45,3.32))
-    for (M,H,_),L in zip(UPP,(8.20,3.35,7.25,3.35)): o=(ROOF.Yc-V1)-.12; gutter(m,L,o,8.56 if H==U1 else 8.48,M,zs=8.53)
+    for (M,H,_),L in zip(UPP,(8.20,3.35,7.25,3.35)): o=(ROOF.Yc-V1)-.12; gutter(m,L,o,8.56 if H==U1 else 8.46,M,drop=.14 if H==U1 else .04,zs=8.53)
 def roof(m,q=1.):
-    bark_roof(m,ROOF); ridge_box(m,-5.95,5.95,13.02,lift=.20,bosses=[(i-1.5)*2.92 for i in range(4)])
+    bark_roof(m,ROOF); ridge_box(m,-5.95,5.95,13.02,lift=.20,bosses=[(i-1.5)*2.55 for i in range(4)])
 def old_front():
     """the middle bay as it looked until the repair of 2010-11: bowed beam with drawn scrolls and green edge, white board with a green frog-leg strut, two small struts in the side bays. Stands a hand's breadth in front of the present beam"""
     m=Mesh(); y=-Y1-.100; U=lambda d:upright((0,y-d,0)); a=X2-R1+.01; x=np.linspace(-a,a,61); q=np.abs(x)/a
@@ -253,6 +254,6 @@ def frog(w,h,boss=False):
             for x,z,r in ((.34,.84,.055),(.80,.26,.045)): t=np.linspace(0,3*np.pi,30); k=r*(1-t/t[-1]*.8); tube(m,np.c_[s*(x*a+k*np.cos(t)),np.full(30,-.052),z*h+k*np.sin(t)],np.linspace(.007,.004,30),'sumi',8)
     return m
 def build(q=1.):
-    m=Mesh(); lower(m,q); balcony(m,q); upper(m,q); upper_walls(m); m.join(plaque(),place((0,-3.20,7.60))@turn('x',-11)); eaves(m,q); roof(m,q); gable(m); inside(m,q); return m
+    m=Mesh(); lower(m,q); balcony(m,q); upper(m,q); upper_walls(m); m.join(plaque(),place((0,-3.20,7.60))@turn('x',11)); eaves(m,q); roof(m,q); gable(m); inside(m,q); return m
 if __name__=='__main__':
     import time; t=time.time(); m=build(); finish(m); print('healed',heal(m)); check(m,'gate'); save('halls/gate',m,height=14.0,eaves=[16.58,12.4]); save('halls/gate_lamps',LAMP,note='lit panes of the four lanterns, for yoi'); o=old_front(); finish(o); heal(o); check(o,'old'); save('halls/gate_old_front',o,note='optional: the middle bay before the repair of 2010-11, to be placed with the gate'); print('%.0f s'%(time.time()-t))

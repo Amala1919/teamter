@@ -19,9 +19,9 @@ def frond(rs,F,tw,o,az,L,rise,arch,pairs,near=True,wide=.34,mat='fern',ti=(1,1,1
     t=np.linspace(.20,.985,pairs); i=t*(k-1); i0=np.clip(i.astype(int),0,k-2); f=(i-i0)[:,None]; p=P[i0]*(1-f)+P[i0+1]*f; dd=unit(d[i0]*(1-f)+d[i0+1]*f); x=unit(np.cross(dd,UP+.001*e)); n=np.cross(x,dd); ln=L*wide*np.clip(np.sin(np.pi*np.clip((t-.20)/.80*.86+.14,0,1))**.75*(1-.25*t)+.03,0,1)*rs.uniform(.90,1.08,pairs)
     for s in (-1,1): an=np.radians(74-22*t)+rs.normal(0,.06,pairs); q=unit(x*s*np.sin(an)[:,None]+dd*np.cos(an)[:,None]-UP*.16); m=rs.random(pairs)>.02; F.add(mat,PIN if near else PIN2,p[m],q[m],n[m],ln[m],np.array(ti)*tone(rs,pairs,.06,.03)[m])
 def fern(v,near=True):
-    rs=RNG(800+v); m=Mesh(); F=Foliage(); tw=[]; n=(12,11,11,6)[v]; L0=(.66,.47,.58,.30)[v]; q=(20,17,18,12)[v] if near else (12,10,11,8)[v]
+    rs=RNG(800+v); m=Mesh(); F=Foliage(); tw=[]; n=(10,9,10,5)[v]; L0=(.66,.47,.58,.30)[v]; q=(20,17,18,12)[v] if near else (12,10,11,8)[v]
     for i in range(n):
-        az=i*2.39996+rs.uniform(-.3,.3) if v!=2 else -np.pi/2+rs.uniform(-1.15,1.15); L=L0*rs.uniform(.68,1.15); old=rs.random()<.14; yo=rs.random()<.2; rise=np.radians(rs.uniform(48,80) if not old else rs.uniform(12,30)) if v!=2 else np.radians(rs.uniform(5,55)); arch=rs.uniform(1.0,1.75) if v!=2 else rs.uniform(1.3,2.0); ti=A(1.25,1.15,.9) if yo else A(1,1,1)*rs.uniform(.82,1.1); frond(rs,F,tw,A(rs.normal(0,.018),rs.normal(0,.018),-.01),az,L,rise,arch,q,near,(.37,.38,.34,.42)[v],'fern_old' if old else 'fern',ti,roll=rs.uniform(-.35,.35))
+        az=i*2.39996+rs.uniform(-.3,.3) if v!=2 else -np.pi/2+rs.uniform(-1.15,1.15); L=L0*rs.uniform(.68,1.15); old=rs.random()<.24; yo=rs.random()<.2; half=not old and rs.random()<.30; rise=np.radians(rs.uniform(38,78) if not old else rs.uniform(2,26)) if v!=2 else np.radians(rs.uniform(5,55)); arch=rs.uniform(1.0,1.75) if v!=2 else rs.uniform(1.3,2.0); ti=A(1.25,1.15,.9) if yo else A(1,1,1)*rs.uniform(.82,1.1); frond(rs,F,tw,A(rs.normal(0,.018),rs.normal(0,.018),-.01),az,L,rise,arch,q,near,(.37,.38,.34,.42)[v],'fern_old' if old else 'fern_mid' if half else 'fern',ti,roll=rs.uniform(-.35,.35))
     F.build(m,rs); rods(m,tw,'stalk',4 if near else 3,(.9,.95,.45),bucket='leaf'); keep('fern_'+'abcd'[v]+('' if near else '_mid'),m,kind='fern',r=L0)
 # ---------------------------------------------------------------- sasa, ivy, grass, weeds, seedlings
 SASA=[blade(.19,[(.10,.72),(.30,1.),(.62,.82),(.85,.42)],stalk=.03,edge=1.0,droop=d,fold=f,twist=t) for d,f,t in ((.25,.10,.1),(.55,.08,-.2),(.10,.14,.2),(.80,.10,.1))]
@@ -108,7 +108,7 @@ def scatter(rs,F,tw,LIB,mix,P,z,tilt,near=True,dark=None):
 def fallen():
     """single leaves, lying, each about its own middle"""
     L=library(); rs=RNG(990)
-    for nm,lf,mat,i in (('maple_red','maple','momiji_red',0),('maple_orange','maple','momiji_orange',1),('maple_gold','maple','momiji_gold',2),('maple_wine','maple','momiji_wine',3),('camphor','camphor','kusu_old',0),('camphor_b','camphor','ever_old',1),('oak','oak','lit_brown',0),('shii','shii','lit_brown',1),('long_a','long','lit_brown',0),('long_b','long','lit_red',1),('long_c','long','lit_brown',2),('long_d','long','lit_red',3),('long_e','long','lit_grey',4),('long_f','long','lit_dark',5)):
+    for nm,lf,mat,i in (('maple_red','maple','momiji_red',0),('maple_orange','maple','momiji_orange',1),('maple_gold','maple','momiji_gold',2),('maple_wine','maple','momiji_wine',3),('camphor','camphor','kusu_old',0),('camphor_b','camphor','ever_old',1),('oak','oak','dry_tan',0),('shii','shii','dry_brown',1),('long_a','long','dry_tan',0),('long_b','long','dry_red',1),('long_c','long','dry_brown',2),('long_d','long','dry_pale',3),('long_e','long','dry_grey',4),('long_f','long','dry_brown',5)):
         m=Mesh(); F=Foliage(); F.add(mat,[L[lf][i]],np.array([(0,0,.0012)]),A(0,1,0)[None],UP[None],np.mean(SZ[lf]),np.ones((1,3))); F.build(m,rs); keep('fallen_'+nm,m,kind='fallen')
     m=Mesh(); F=Foliage(); tw=[]; cedar_twig(rs,F,tw,A(-.08,0,0),0.,.17,'sugi_dead'); F.build(m,rs); rods(m,tw,'stalk',4,bucket='leaf'); keep('fallen_cedar',m,kind='fallen')
 def strips():

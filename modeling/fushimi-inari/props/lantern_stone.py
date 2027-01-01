@@ -29,7 +29,7 @@ def field(o):
         for z0,r,w in D['rings']: q=np.hypot(R-(r-w),z-z0)-w; d=smin(d,np.maximum(q,-9),.006+er)
         if 'up' in D: d=lotus(D['up'],D['petals'],.016,d,1)
         for c,z0,w in D.get('signs',()): 
-            m=(np.abs(z-z0)<w)&(np.abs(x)<w*.8)&(y<0); g=sign(c,w)(a[m]*D['rs'],z[m]-z0); d[m]+=.0055*sst(.0012,-.0030,g)
+            m=(np.abs(z-z0)<w)&(np.abs(x)<w*.8)&(y<0); g=sign(c,w)(a[m]*D['rs'],z[m]-z0); d[m]+=.0070*sst(.0006,-.0026,g)
         ap,z0,z1=D['mid']; d=smin(d,hexa(ap,z0,z1,.006),.006+er)
         if o['n']==6: v=np.abs(z-(z0+z1)/2-.014*np.sin(Y*sgn*2*np.pi/.095)); d=d+.0035*np.exp(-(v/.005)**2)*(X>ap-.02)*(Y<ap*.5)
         ap,z0,z1,t=D['box']; w=hexa(ap,z0-.004,z1+.02,.004); inn=hexa(ap-t,z0+.012,z1-.006,.01); kk=k.astype(int)%N; front=(kk==0)|(kk==N//2); ww,wz=D['win']; zc=(z0+z1)/2; op=np.where(front,np.maximum(np.abs(z-zc)-wz,Y-ww),9.)
@@ -64,5 +64,5 @@ def make(name,o,cell,target):
         lathe(m,[(0,0),(.018,.001),(.022,.006),(.020,.050),(.008,.066),(0,.070)],'paper',at=(0,0,z0+.014),n=18,glow=3. if on else 0.,tint=WARM if on else (.9,.87,.8)); done('%s_%s'%(name,s),m,height=top,light_z=zc)
 if __name__=='__main__':
     W=sys.argv[1:]
-    if not W or 'tall' in W: make('lantern_stone',TALL,.0045,150000)
+    if not W or 'tall' in W: make('lantern_stone',TALL,.0035,190000)
     if not W or 'old' in W: make('lantern_stone_old',OLD,.0045,110000)

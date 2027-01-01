@@ -50,9 +50,9 @@ def make(name,S,yaw,gape,hold,mat,pl=0.,q=1.,cells=(270,720),tg=(140000,165000),
 JOBS=dict(
  fox_bronze_key=dict(S=1.33,yaw=-54,gape=13.,hold='key',mat='bronze',pl=.44,seed=1),
  fox_bronze_jewel=dict(S=1.33,yaw=52,gape=21.,hold='jewel',mat='bronze',pl=.44,seed=2),
- fox_stone_scroll=dict(S=.75,yaw=-16,gape=19.,hold='scroll',mat='granite_smooth',seed=3,cells=(250,600),cl=(1.1,1.9,2.0),hem=(.9,.9,.7)),
- fox_stone_jewel=dict(S=.75,yaw=14,gape=21.,hold='jewel',mat='granite_smooth',seed=4,cells=(250,600)),
- fox_stone_rice=dict(S=.75,yaw=-6,gape=14.,hold='rice',mat='granite_smooth',seed=5,cells=(250,600),cl=(1.08,1.3,1.3)))
+ fox_stone_scroll=dict(S=.75,yaw=-32,gape=19.,hold='scroll',mat='granite_smooth',seed=3,cells=(250,600),cl=(1.1,1.9,2.0),hem=(.9,.9,.7)),
+ fox_stone_jewel=dict(S=.75,yaw=30,gape=21.,hold='jewel',mat='granite_smooth',seed=4,cells=(250,600)),
+ fox_stone_rice=dict(S=.75,yaw=-10,gape=14.,hold='rice',mat='granite_smooth',seed=5,cells=(250,600),cl=(1.08,1.3,1.3)))
 if __name__=='__main__':
     q=1.; W=[]
     for a in sys.argv[1:]:

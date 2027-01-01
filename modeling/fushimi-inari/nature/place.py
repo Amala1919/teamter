@@ -29,7 +29,7 @@ def photo():
 PX,PY,WOOD,YEL,DARK=photo()
 def pick(G,q): q=np.atleast_2d(q); return G[np.clip((q[:,1]-Y0).astype(int),0,G.shape[0]-1),np.clip((q[:,0]-X0).astype(int),0,G.shape[1]-1)]
 def slope(q): e=.6; return np.hypot(ground(q+A(e,0))-ground(q-A(e,0)),ground(q+A(0,e))-ground(q-A(0,e)))/(2*e)
-POOL=dict(sugi='a',hinoki='a',kusu='a',shii='ab',kashi='a',bamboo='a',momiji_red='c',momiji_orange='a')      # shapes used in the fine version: memory (0.65 GB for a million triangles) forbids more in one picture; all together below 3.5 million
+POOL=dict(sugi='a',hinoki='a',kusu='a',shii='ab',kashi='a',bamboo='a',momiji_red='c',momiji_orange='a',young='ab')      # shapes used in the fine version: memory (0.65 GB for a million triangles) forbids more in one picture; all together below 3.5 million
 T_,U_,L_=[],[],[]
 def put(L,geo,x,y,yaw=None,s=1.,sink=0.,M=None,**k):
     yaw=rs.uniform(0,6.283) if yaw is None else yaw; z=float(ground([(x,y)])[0])-sink; m=place((x,y,z),yaw,s) if M is None else M; L.append(dict(geo='plants/'+geo,m=[round(float(v),4) for v in m[:3].ravel()],**k))
@@ -48,10 +48,10 @@ def stone_top(x,y):
     g=float(ground([(x,y)])[0]); i=_st[0].query(shapely.Point(x,y),predicate='intersects'); z=[v for v in _st[1][i][:,:,2].mean(1) if abs(v-g)<.06]; return max(z) if z else g
 def single(g,x,y): M=lying(x,y,rs.uniform(0,6.28),rs.uniform(.85,1.2),0,.05); M[2,3]=stone_top(x,y)+.0012; put(L_,'fallen_'+g,x,y,M=M)
 # ---------------------------------------------------------------- trees
-CROWN=dict(sugi=(.55,1.,2.6,23.),hinoki=(.45,1.,2.3,18.),kusu=(.28,1.,7.2,18.),shii=(.45,1.,4.4,15.5),kashi=(.45,1.,4.1,14.7),momiji=(.25,1.,3.8,7.2),bamboo=(.45,1.,2.4,16.))
-HERO=[      # maples set by hand: x, y, kind, shape, size, lanes of light to keep open (compass, height, width, length)
- (203.2,-14.6,'momiji_red','c',1.0,[(228,19,4.4,46),(125,12,3.2,40)]),(210.6,-32.6,'momiji_orange','a',.92,[(228,19,3.6,44)]),(198.6,-6.5,'momiji_orange','a',1.0,[(228,19,3.6,40)]),(189.5,-7.0,'momiji_orange','a',.9,[(228,19,3.,34)]),(201.,-33.5,'momiji_red','c',.95,[(228,19,3.4,40)]),
+CROWN=dict(sugi=(.55,1.,2.6,23.),hinoki=(.45,1.,2.3,18.),kusu=(.28,1.,7.2,18.),shii=(.45,1.,4.4,15.5),kashi=(.45,1.,4.1,14.7),momiji=(.25,1.,3.8,7.2),bamboo=(.45,1.,2.4,16.),young=(.2,1.,2.,7.))
+HERO=[      # set by hand: x, y, kind, shape, size, lanes of light to keep open (compass, height, width, length)
  (112.5,27.0,'momiji_red','c',1.05,[(228,19,4.,40)]),(108.5,15.6,'momiji_orange','a',1.,[(228,19,3.,30)]),(126.5,9.8,'momiji_red','c',1.,[]),(-41.5,-12.5,'kusu','a',1.12,[]),(-33.5,9.6,'momiji_red','c',1.,[]),(-62.,-17.5,'momiji_orange','a',1.,[])]
+FORK=[(203.2,-14.6,'momiji_red','c',1.0),(210.6,-32.6,'momiji_orange','a',.92),(198.6,-6.5,'momiji_orange','a',1.0),(201.,-33.5,'momiji_red','c',.95)]      # only for pictures that want red at the fork: out/place_maple.json
 def trees():
     N=[]; grid={}; cell=8.
     def near(x,y,r):
@@ -92,9 +92,16 @@ def trees():
             for _ in range(rs.integers(1,3)):
                 a=rs.uniform(0,6.28); q=A(x+np.cos(a)*r*.62,y+np.sin(a)*r*.62); 
                 if d_path(q[None])[0]>.8 and d_bld(q)[0]>1.5 and ground([q],'kind')[0]==0 and not near(*q,1.3) and not len(lanes): add(*q,1.3,k,'abc'[rs.integers(0,3)],s*rs.uniform(.7,.95))
+    Y=[]; G=cKDTree(np.array([(a[0],a[1]) for a in N])); yd=noise(Q,8,51); pr=dict(zip(range(len(Q)),G.query(Q)[0]))
+    for i,(x,y) in enumerate(Q):      # young evergreens: a green wall at 4 to 14 m from the way, loose, with openings
+        w=dt[i] if x>190 else dw[i]; lim=(.95 if w<15 else .45)*(yd[i]>.24)*(w>3.2)*(w<34)
+        if rs.random()>lim or dp[i]<1.5 or ob[i]<1.2 or pr[i]<.9 or kd[ok][i]!=0: continue
+        if any((a[0]-x)**2+(a[1]-y)**2<(2.7+2.2*(1-yd[i]))**2 for a in Y): continue
+        if len(lanes) and ((lambda t,l:(t>1)&(t<12)&(l<1.5))((x-lanes[:,0])*lanes[:,3]+(y-lanes[:,1])*lanes[:,4],np.abs(-(x-lanes[:,0])*lanes[:,4]+(y-lanes[:,1])*lanes[:,3]))).any(): continue
+        Y.append((x,y)); N.append((x,y,'young','ab'[int(rs.random()<.45)],rs.uniform(.62,1.15)))
     P=np.array([(a[0],a[1]) for a in N]); dw=d_walk(P); sl=slope(P); cnt={}
     for (x,y,k,v,s),w,q in zip(N,dw,sl):
-        lv='near' if w<(25 if k!='bamboo' else 12) else 'mid' if w<70 else 'far'; v=POOL[k][int(x*7+y*3)%len(POOL[k])] if lv=='near' else 'ab'[int(x*5+y*3)%2] if lv=='mid' and k!='bamboo' else 'a' if lv=='mid' else v; cnt[(k,lv)]=cnt.get((k,lv),0)+1; r=.5 if k=='kusu' else .3 if k in('sugi','hinoki','shii') else .15; put(T_,'%s_%s_%s'%(k,v,lv),x,y,s=s,sink=.06+min(q,.8)*r*s*.8)
+        lv='near' if w<(25 if k!='bamboo' else 12) else 'mid' if w<70 else 'far'; v=POOL[k][int(x*7+y*3)%len(POOL[k])] if lv=='near' else 'ab'[int(x*5+y*3)%2] if lv=='mid' and k!='bamboo' else 'a' if lv=='mid' else v; cnt[(k,lv)]=cnt.get((k,lv),0)+1; r=.06 if k=='young' else .5 if k=='kusu' else .3 if k in('sugi','hinoki','shii') else .15; put(T_,'%s_%s_%s'%(k,v,lv),x,y,s=s,sink=.06+min(q,.8)*r*s*.8)
     print('trees',len(N),cnt); return P,[a[2] for a in N],np.array([a[4] for a in N])
 # ---------------------------------------------------------------- undergrowth
 def under(P,K):
@@ -108,8 +115,8 @@ def under(P,K):
                     if (u-x)**2+(v-y)**2<(max(r,w)*.85)**2: return False
         done.setdefault((i,j),[]).append((x,y,r)); return True
     for i,(x,y) in enumerate(q):
-        edge=np.exp(-max(dp[i],0)/2.2); foot=np.exp(-dtr[i]/.7); far=dp[i]>9; pf=(f1[i]>.55)*(.05+.34*edge+.26*foot+.30*min(sl[i],.8)); ps=(f2[i]>.80)*(dt[i]>14)*.45; pu=(f3[i]>.46)*(.05+.07*(dp[i]>1.5)); s=rs.uniform(.75,1.25)
-        if c[i]<pf: g,r='fern_'+'abcd'[rs.choice(4,p=(.26,.38,.06,.30))],.56; g+='_mid' if far else ''
+        edge=np.exp(-max(dp[i],0)/2.2); foot=np.exp(-dtr[i]/.7); far=dp[i]>9; pf=(f1[i]>.56)*(.05+.26*edge+.24*foot+.30*min(sl[i],.8))*(.25 if 192<x<204 and y>-27 else 1); ps=(f2[i]>.80)*(dt[i]>14)*.45; pu=(f3[i]>.46)*(.05+.07*(dp[i]>1.5)); s=rs.uniform(.75,1.25)
+        if c[i]<pf: g,r='fern_'+'abcd'[rs.choice(4,p=(.26,.38,.06,.30))],.50; g+='_mid' if far else ''
         elif c[i]<pf+ps and dp[i]>.3: g,r='sasa_'+'abc'[rs.integers(0,3)],.40
         elif c[i]<pf+ps+pu and dp[i]>.35: g,r='under_%s_%s'%('abc'[rs.choice(3,p=(.45,.25,.30))],'near' if dp[i]<12 else 'mid'),1.0; s=rs.uniform(.55,1.1)
         elif c[i]>.975 and not far: g,r='seedling_'+'abc'[rs.integers(0,3)],.15
@@ -129,26 +136,23 @@ def under(P,K):
                 a=rs.uniform(0,6.28); r=(.62 if k=='kusu' else .42)*rs.uniform(.85,1.5); u=A(x+np.cos(a)*r,y+np.sin(a)*r)
                 if d_path(u[None])[0]>.1 and ground([u],'kind')[0]==0: put(U_,*(('moss_'+'abcd'[rs.integers(0,4)],u[0],u[1]) if rs.random()<.6 else ('fern_'+'bd'[rs.integers(0,2)],u[0],u[1])),s=rs.uniform(.7,1.15),sink=.01)
     # set by hand: the bare-stemmed shrub and ferns between the two tunnels at the fork
-    for g,x,y,s,a in (('shrub_a_near',198.75,-20.15,1.,.4),('fern_b',199.35,-20.55,.9,1.),('fern_d',198.45,-19.75,1.,2.),('fern_a',200.6,-22.1,.95,.3),('fern_b',201.5,-23.2,1.1,4.),('under_b_near',202.6,-24.4,.8,2.),('grass_a',198.2,-19.3,1.,1.),('seedling_b',199.05,-19.9,1.1,0.)): put(U_,g,x,y,a,s,.01)
+    for g,s_,d,s,a in (('shrub_a_near',1.15,0.,1.,.4),('seedling_b',1.9,.1,1.2,0.),('under_c_near',3.0,-.1,.55,1.),('fern_d',2.3,.35,1.,2.),('under_b_near',4.3,.25,.75,2.),('under_a_near',5.9,-.2,.55,.6),('seedling_a',3.6,.4,1.3,1.),('under_b_near',7.4,.1,.85,4.),('under_c_near',9.2,-.5,.8,2.5),('under_a_near',11.,.6,.75,3.),('fern_b',8.3,.8,.9,.2)):      # s_ metres up between the two rows, d to the left of their middle
+        p=(LEFT.at(s_)[0][0]+RIGHT.at(s_)[0][0])/2; n=LEFT.at(s_)[0][0]-RIGHT.at(s_)[0][0]; q_=p+unit(n)*d; put(U_,g,q_[0],q_[1],a,s,.01)
     print('under',len(U_),cnt)
 # ---------------------------------------------------------------- fallen leaves
 def leaves(P,K):
     mp=np.array([p for p,k in zip(P,K) if 'momiji' in k]); mk=[k.split('_')[1] for k in K if 'momiji' in k]; MT=cKDTree(mp); cnt=0
     def mix(x,y):
         d,i=MT.query((x,y)); p=np.exp(-(d/3.6)**2); return ('gold' if mk[i] in('gold','green') else 'maple') if rs.random()<p else 'forest'
-    for l in (LEFT,RIGHT):      # on the pebbles between paving and posts: 15 to 40 long leaves a metre
-        for sd in (-1,1):
-            s=.2
-            while s<l.len-.2:
-                p,d=l.at(s,sd*.785); x,y=p[0]; yaw=np.arctan2(d[0,1],d[0,0])+(np.pi if rs.random()<.5 else 0); w=noise([(x,y)],2.5,31+sd)[0]; M=lying(x,y,yaw,1.,0,.3); M[2,3]=ground([(x,y)])[0]+.002; put(L_,'strip_'+'abcd'[int(np.clip(w*4.4-.3+rs.normal(0,.5),0,3.99))],x,y,M=M); s+=rs.uniform(.92,1.04)
-        for s in rs.uniform(0,l.len,int(l.len*2.8)):      # single ones on the stone, mostly along its edges
+    for l in (LEFT,RIGHT):      # what lies between paving and posts is made by strips.py (place_strip.json)
+        for s in rs.uniform(0,l.len,int(l.len*1.2)):      # single ones on the stone, mostly along its edges
             d=rs.choice([-1,1])*(.53-min(abs(rs.normal(0,.10 if rs.random()<.72 else .34)),.5)); p,_=l.at(s,d); x,y=p[0]; m=mix(x,y); g=['long_a','long_b','long_c','long_d','long_e','long_f','oak','camphor'] if m=='forest' or rs.random()<.5 else ['maple_red','maple_orange','maple_wine']; single(g[rs.integers(0,len(g))],x,y)
     for s in rs.uniform(55,HILL.len,150): d=rs.choice([-1,1])*(1.15-abs(rs.normal(0,.35))); p,_=HILL.at(s,d); x,y=p[0]; g=['long_a','long_b','long_d','oak','camphor','maple_red'] if mix(x,y)=='forest' else ['maple_red','maple_orange','maple_gold','maple_wine']; single(g[rs.integers(0,len(g))],x,y)
-    n=15000; q=np.concatenate([p[rs.integers(0,len(p),n//len(LN))]+rs.uniform(-9,9,(n//len(LN),2)) for p,h in LN]); kd=ground(q,'kind'); dp,dt=d_path(q),d_tun(q); dh=cKDTree(HILL.p).query(q)[0]; ok=((kd==0)|(kd==5))&(d_bld(q)>.3)&(dt>1.65)&((dp>.45)|(dt<9)&(dp>.15)|(dh>1.75)&(dh<2.9)); q=q[ok]; dp=dp[ok]; f=noise(q,3.,41); done=[]; c=rs.random(len(q)); g=set()
-    for i,(x,y) in enumerate(q):
-        m=mix(x,y); want=(.75 if m!='forest' else .25+.6*(f[i]>.45))*np.exp(-max(dp[i]-3,0)/5)*(1 if dp[i]>.2 else .55); cell=(int(x/.75),int(y/.75))
-        if c[i]>want or cell in g: continue
-        g.add(cell); put(L_,'litter_%s_%s'%(m,'ab'[int(rs.random()<.6)]),x,y,M=lying(x,y,rs.uniform(0,6.28),rs.uniform(.85,1.1),.004))
+    n=30000; q=np.concatenate([p[rs.integers(0,len(p),n//len(LN))]+rs.uniform(-9,9,(n//len(LN),2)) for p,h in LN]); kd=ground(q,'kind'); dp,dt=d_path(q),d_tun(q); dh=cKDTree(HILL.p).query(q)[0]; ok=((kd==0)|(kd==5))&(d_bld(q)>.3)&(dt>1.45)&((dt<9)|(dp>.3)|(dh>1.45)); q,dt,dh=q[ok],dt[ok],dh[ok]; f=noise(q,3.2,41); w=np.minimum(dt,dh); c=rs.random(len(q)); g=set()
+    for i,(x,y) in enumerate(q):      # pieces of a square metre, close together near the ways, sorted into thick and thin by a slow noise
+        st=.72 if w[i]<3.6 else .95; cell=(int(x/st),int(y/st),st)
+        if cell in g or c[i]>np.exp(-max(w[i]-4.5,0)/3.5): continue
+        g.add(cell); m=mix(x,y); v=f[i]+rs.normal(0,.10)+(.10 if dt[i]<4 else 0)-(.28 if dh[i]<2.1 and dt[i]>3 else 0); k='floor_'+('full' if v>.50 else 'mid' if v>.30 else 'thin')+'_'+'abc'[rs.integers(0,3)] if m=='forest' or rs.random()<.35 else 'litter_%s_%s'%(m,'ab'[int(rs.random()<.6)]); put(L_,k,x,y,M=lying(x,y,rs.uniform(0,6.28),rs.uniform(.9,1.1),.004))
     for n in ('hill','back1','back2','inner'):      # blown together on the steps, in the corners against the next riser
         q=STAIRS[n]; p,e=np.array(q['foot'][0],float),np.array(q['foot'][1],float); r=unit(e-p); g=A(-r[1],r[0]); W=np.linalg.norm(e-p); rise=(q['z1']-q['z0'])/q['n']; yaw=np.arctan2(-g[0],g[1])
         for k in range(1,q['n']):
@@ -158,11 +162,12 @@ def leaves(P,K):
     print('leaves',len(L_))
 def picture(f,P,K):
     from PIL import Image,ImageDraw
-    k=4; im=Image.fromarray((np.clip(WOOD,0,1)[::-1]*90+150).astype('u1')).resize((int((X1-X0)*k),int((Y1-Y0)*k))).convert('RGB'); d=ImageDraw.Draw(im); C=dict(sugi=(20,60,40),hinoki=(40,90,60),kusu=(60,120,30),shii=(110,130,30),kashi=(80,140,60),bamboo=(170,200,60),momiji=(210,40,20)); R=dict(sugi=2.6,hinoki=2.3,kusu=7,shii=4.3,kashi=4.2,bamboo=2.,momiji=3.8); g=lambda x,y:((x-X0)*k,(Y1-y)*k)
+    k=4; im=Image.fromarray((np.clip(WOOD,0,1)[::-1]*90+150).astype('u1')).resize((int((X1-X0)*k),int((Y1-Y0)*k))).convert('RGB'); d=ImageDraw.Draw(im); C=dict(sugi=(20,60,40),hinoki=(40,90,60),kusu=(60,120,30),shii=(110,130,30),kashi=(80,140,60),bamboo=(170,200,60),momiji=(210,40,20),young=(0,160,90)); R=dict(young=1.4,sugi=2.6,hinoki=2.3,kusu=7,shii=4.3,kashi=4.2,bamboo=2.,momiji=3.8); g=lambda x,y:((x-X0)*k,(Y1-y)*k)
     for (x,y),n in sorted(zip(map(tuple,P),K),key=lambda a:-R[a[1].split('_')[0]]): n=n.split('_')[0]; a,b=g(x,y); r=R[n]*k; d.ellipse((a-r,b-r,a+r,b+r),outline=C[n],fill=None); d.ellipse((a-2,b-2,a+2,b+2),fill=C[n])
     for p,_ in LN: d.line([g(*q) for q in p],fill=(255,80,0),width=3)
     im.save(f)
 if __name__=='__main__':
+    M_=[]; [put(M_,'%s_%s_near'%(k,v),x,y,s=s_,sink=.08) for x,y,k,v,s_ in FORK]; json.dump(M_,open(OUT+'/place_maple.json','w'))
     P,K,S=trees(); under(P,K); leaves(P,K)
     for n,L in (('trees',T_),('under',U_),('leaves',L_)): f=OUT+'/place_%s.json'%n; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); print(n,len(L),'%.1f MB'%(os.path.getsize(f)/1e6))
     miss={e['geo'] for L in (T_,U_,L_) for e in L if not os.path.exists(GEO+'/%s.npz'%e['geo'])}; print('missing',miss)

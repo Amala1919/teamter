@@ -18,7 +18,7 @@ def sheets(m,s,seed):
             if b-a<.05: continue
             nx=max(3,int((b-a)/.13)); x=np.linspace(a+.0012,b-.0012,nx+1); v=np.linspace(0,1,4); dz=R.normal(0,.0012); wv=R.uniform(0,6.28,2); P=np.zeros((5,nx+1,3)); lap=.0075
             for j,t in enumerate(v): y=y0+(y1-y0)*t; P[j+1]=np.stack([x,np.full(nx+1,s*y),zr(x,y)+lap*(1-t)+.002+dz*(1-t)+.0011*np.sin(x*9+wv[0])*np.sin(t*3+wv[1])],-1)
-            P[0]=P[1]-(0,0,.0085); P[0,:,1]-=s*.001; tone=R.uniform(.90,1.10)*(1+R.normal(0,.02,3)); tint=A(1.62,1.62,1.40)*tone*(1+.10*(i/nr-.5)); skin(q,P[:,::-1] if s>0 else P,'copper_green',tint=tint,size=(.6,1.3))
+            P[0]=P[1]-(0,0,.0085); P[0,:,1]-=s*.001; tone=R.uniform(.90,1.10)*(1+R.normal(0,.02,3)); tint=A(1.92,1.72,1.50)*tone*(1+.10*(i/nr-.5)); skin(q,P[:,::-1] if s>0 else P,'copper_green',tint=tint,size=(.6,1.3))
     m.join(q)
 def roof(m):
     for s in (-1,1): sheets(m,s,5+s)
@@ -26,12 +26,13 @@ def roof(m):
     eave=[(0,0),(.012,-.022),(.004,-.10),(-.03,-.115),(-.035,-.17),(-.30,-.19),(-.30,0)][::-1]; red=[(-.05,-.17),(-.055,-.245),(-.09,-.25),(-.16,-.262),(-.16,-.17)][::-1]
     for s in (-1,1):      # thick edge of the eaves: dark copper over red boards
         p=np.stack([xs,np.full(33,s*YE),zr(xs,YE)+.004],-1); p=p if s<0 else p[::-1]; sweep(m,eave,p,(0,0,1),'copper_green',tint=DK,caps=True,size=(.5,1.5)); sweep(m,red,p,(0,0,1),RED,caps=True)
-        v=np.stack([np.full(41,s*XE),ys,zr(np.full(41,s*XE),ys)+.004],-1); v=v if s>0 else v[::-1]; nn=np.gradient(v,axis=0); u=unit(np.cross(A(s,0,0)[None],nn)*(1 if s<0 else 1)); u=u*np.sign(u[:,2:]); sweep(m,eave,v,u,'copper_green',tint=DK,caps=True,size=(.5,1.5)); sweep(m,red,v,u,RED,caps=True)
+        yv=ys[(np.abs(ys)>.40)|(np.abs(ys)<1e-9)]; nv=len(yv); v=np.stack([np.full(nv,s*XE),yv,zr(np.full(nv,s*XE),yv)+.004],-1); v=v if s>0 else v[::-1]; nn=np.gradient(v,axis=0); ic=nv//2; ct=math.hypot(1,(v[ic,2]-v[ic+1,2])/abs(v[ic+1,1])); sc=np.ones((nv,2)); sc[ic,1]=ct      
+        u=unit(np.cross(A(s,0,0)[None],nn)*(1 if s<0 else 1)); u=u*np.sign(u[:,2:]); sweep(m,eave,v,u,'copper_green',scale=sc,tint=DK,caps=True,size=(.5,1.5)); sweep(m,red,v,u,RED,scale=sc,caps=True)
         # bargeboard below the edge, white line, gilt shoes
-        w=v.copy(); w[:,0]=s*(XE-.26); w-=u*.262; board=lambda a,b,t,top=0.:[(-t/2,-b),(t/2,-b),(t/2,-a),(-t/2,-a)]
-        k=np.abs(w[:,1])<YE-.06; w=w[k]; uu=u[k]; sweep(m,board(.05,.31,.05),w,uu,RED,crease=10); sweep(m,board(0,.055,.07),w,uu,'plaster',crease=10,tint=(.95,.95,.92)); sweep(m,board(.298,.318,.062),w,uu,'sumi',crease=10)
-        n=len(w); g=lambda a,b,c0=.045,c1=.325,t=.060:sweep(m,board(c0,c1,t),w[a:b],uu[a:b],GILT,crease=10)
-        g(0,4); g(n-4,n); g(n//2-3,n//2+4); g(9,12); g(n-12,n-9)
+        w=v.copy(); w[:,0]=s*(XE-.26); w-=u*.262*sc[:,1:]; board=lambda a,b,t,top=0.:[(-t/2,-b),(t/2,-b),(t/2,-a),(-t/2,-a)]
+        k=np.abs(w[:,1])<YE-.06; w=w[k]; uu=u[k]; sw=sc[k]; sweep(m,board(.05,.31,.05),w,uu,RED,scale=sw,crease=10); sweep(m,board(0,.055,.07),w,uu,'plaster',scale=sw,crease=10,tint=(.95,.95,.92)); sweep(m,board(.298,.318,.062),w,uu,'sumi',scale=sw,crease=10)
+        n=len(w); g=lambda a,b,c0=.045,c1=.325,t=.060:sweep(m,board(c0,c1,t),w[a:b],uu[a:b],GILT,scale=sw[a:b],crease=10)
+        g(0,4); g(n-4,n); g(n//2-1,n//2+2); g(9,12); g(n-12,n-9)
         zt=float(zr(s*XE,0))-.262-.30; pend=unary_union([Point(0,-.16).buffer(.15,16),Point(-.13,-.06).buffer(.10,12),Point(.13,-.06).buffer(.10,12),Polygon([(-.05,-.28),(.05,-.28),(0,-.42)]),rect(-.10,-.10,.10,.10)]).difference(unary_union([Point(-.08,-.19).buffer(.032,8),Point(.08,-.19).buffer(.032,8),Point(0,-.28).buffer(.026,8)])); M=frame((s*(XE-.222),0,zt),(0,s,0),(0,0,1),(s,0,0)); plate(m,pend,.045,RED,.006,2,M); plate(m,pend.buffer(.014).difference(pend.buffer(-.012)),.052,GILT,.003,1,M); lathe(m,[(.05,0),(.045,.012),(.02,.02),(0,.024)],GILT,M=M@move(0,-.10,.052),n=18)
         for y0 in (-1.72,1.72):      # small pendants over the purlins
             z0=float(zr(s*XE,y0))-.262-.28; pz=unary_union([Point(0,-.07).buffer(.085,12),Polygon([(-.06,-.10),(.06,-.10),(0,-.22)]),rect(-.07,-.06,.07,.06)]); plate(m,pz,.04,RED,.005,2,frame((s*(XE-.222),y0,z0),(0,s,0),(0,0,1),(s,0,0))); plate(m,pz.buffer(.010).difference(pz.buffer(-.009)),.046,GILT,.003,1,frame((s*(XE-.222),y0,z0),(0,s,0),(0,0,1),(s,0,0)))

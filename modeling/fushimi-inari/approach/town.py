@@ -64,14 +64,14 @@ def town(L,seed,q=.3,at=(0.,0.)):
 def parking():
     """ground of the car park in the south and of the cleared plots in the north, its rail fence"""
     m=Mesh(); R=RNG(5)
-    def field(u0,u1,v0,v1,mat,tint,dz=.035,st=1.,skipf=None):
+    def field(u0,u1,v0,v1,mat,tint,dz=.09,st=1.,skipf=None):
         u=np.arange(u0,u1+.01,st); v=np.arange(v0,v1+.01,st); U,V=np.meshgrid(u,v); Z=ground(np.stack([O[0]+E_[0]*U+N_[0]*V,O[1]+E_[1]*U+N_[1]*V],-1).reshape(-1,2)).reshape(U.shape)-BASE+dz; P=np.stack([-V,U,Z],-1)[::-1]; N=unit(np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0))); 
         if N[...,2].mean()<0: P=P[:,::-1]
         skin(m,P,mat,uv=np.stack([P[...,0],P[...,1]],-1),tint=tint)
-    field(-60,-17.4,-62,-17.4,'concrete_old',(.30,.30,.31)); field(-95,-60,-62,-22,'concrete_old',(.34,.34,.35),st=2.); field(-90,-52,24,62,'gravel_white',(.85,.84,.8),st=2.); field(-20,48,23,33.5,'concrete_old',(.62,.60,.56),.05,.5); field(-34,-27.,12.6,27.,'concrete_old',(.60,.58,.54),.030,.5); field(-34,-20,26.9,33.,'concrete_old',(.60,.58,.54),.045,.5); field(-27.,-14.4,19.4,27.,'concrete_old',(.60,.58,.54),.05,.5)
+    field(-60,-17.4,-62,-17.4,'concrete_old',(.30,.30,.31)); field(-95,-60,-62,-22,'concrete_old',(.34,.34,.35),st=2.); field(-90,-52,24,62,'gravel_white',(.85,.84,.8),st=2.); field(-20,48,23,33.5,'concrete_old',(.62,.60,.56),.10,.5); field(-36,-26.6,12.45,27.,'concrete_old',(.60,.58,.54),.10,.5); field(-34,-20,26.9,33.,'concrete_old',(.60,.58,.54),.11,.5); field(-26.7,-14.35,19.85,27.,'concrete_old',(.60,.58,.54),.105,.5)
     W=(3.2,3.2,3.1)
     for a in range(2):      # white lines of the places
-        for i in range(15): u=-58+i*2.6; v=-27-a*17.; p=[(-v,u),(-v+5.,u),(-v+5.,u+.11),(-v,u+.11)]; z=[gz(y,-x)-BASE+.041 for x,y in p]; f=A(*[(x,y,zz) for (x,y),zz in zip(p,z)]); m.quad('solid',f,'plaster',tint=(.8,.8,.78),size=(0,1.5))
+        for i in range(15): u=-58+i*2.6; v=-27-a*17.; p=[(-v,u),(-v+5.,u),(-v+5.,u+.11),(-v,u+.11)]; z=[gz(y,-x)-BASE+.096 for x,y in p]; f=A(*[(x,y,zz) for (x,y),zz in zip(p,z)]); m.quad('solid',f,'plaster',tint=(.8,.8,.78),size=(0,1.5))
     return m
 if __name__=='__main__':
     T=dict(storehouse=storehouse,garden_wall=garden_wall,wall_white=lambda:garden_wall(3.6,5,1.95,stone=.78),base_south=base_south,parking=parking,town_west=lambda:town(WEST,300,at=WEST_O),town_north=lambda:town(NORTH,400),town_south=lambda:town(SOUTH,500),**{'shop_'+k:(lambda k=k:shop_row(k)) for k in 'abcde'})

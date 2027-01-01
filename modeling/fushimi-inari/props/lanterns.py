@@ -1,6 +1,6 @@
 """Lanterns with a frame: the red standing lantern of the gate (4 m with its stone base), the small black one of the tunnels, the tall paper lantern. Each in two versions: _off and _on."""
 from pc import *
-GREEN=dict(tint=(.30,.62,.44)); WARM=(1.,.74,.42)
+GREEN=dict(tint=(.30,.62,.44)); WARM=(1.,.62,.28)
 def pane(m,F,w,h,item,on,glow=.28,**k): decal(m,F,w,h,item,nu=2,nv=2,out=0.,tint=WARM if on else (1,1,1),glow=glow if on else 0.,**k)
 def halves(q): o=Mesh(); o.join(q); o.join(q,np.diag([-1.,1,1,1])); return o
 def scroll(r0,r1,turns,c,a0,s=1,n=40):

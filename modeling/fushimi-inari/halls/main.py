@@ -6,7 +6,7 @@ SIDE_LINE=[(-7.05,4.94),(-6.35,4.97),(-5.36,5.08),(-4.07,5.28),(-2.77,5.53),(-1.
 MID_LINE=[(-7.05,5.02),(-5.9,5.34),(-4.4,5.76),(-3.02,6.24),(-1.65,6.77),(-.40,7.34),(.57,7.94),(1.27,8.52),(1.75,8.98),(2.2,9.42),(2.75,9.92),(3.25,9.42),(3.74,8.92),(4.14,8.28),(4.75,7.52),(5.36,6.96),(6.14,6.40),(7.05,5.80)]
 MAIN=dict(name='main',F=Flow(SIDE_LINE,8.52,2.75,mid=MID_LINE,th=.33),xs=[-5.5,-3.3,-1.1,1.1,3.3,5.5],ys=[4.87,2.77,.66,-1.40],yp=-5.12,r=.165,zf=1.95,zn=4.29,ve=(1.45,1.62,1.35),front='open',fit=dict(flowers=(.66,-1.38,-3.67,4.58),hang=(.66,-1.36,-4.91,4.70),s=1.),ridge=dict(x=7.75,z=9.86,bosses=(-6,-3,0,3,6),h=(.10,.28,.15),w=.46),fence=1.75)
 def nagare(m,C,red=RED):
-    F=C['F']; xs,ys,yp=C['xs'],C['ys'],C['yp']; X=xs[-1]; yb,yc=ys[0],ys[-1]; yr=F.yr; zf,zn=C['zf'],C['zn']; r=C['r']; fs=C['fit']['s']; RT=.53*fs+.02; XV=F.XV      # RT: depth of the undersides of the rafters below the bark surface
+    F=C['F']; xs,ys,yp=C['xs'],C['ys'],C['yp']; X=xs[-1]; yb,yc=ys[0],ys[-1]; yr=F.yr; zf,zn=C['zf'],C['zn']; r=C['r']; fs=C['fit']['s']; RT=max(.53*fs+.02,F.th+.175); XV=F.XV      # RT: depth of the undersides of the rafters below the bark surface
     k_=.5 if C['name']!='main' else 1.; top=lambda y:float(F.edge(y))
     flow_roof(m,F,moss=C.get('moss',.35))
     c=F.curve(); nd=normals_down(c); under=lambda y,d:np.interp(y,(c+nd*d)[:,0][np.argsort((c+nd*d)[:,0])],(c+nd*d)[:,1][np.argsort((c+nd*d)[:,0])])
@@ -29,9 +29,9 @@ def nagare(m,C,red=RED):
     for s in (-1,1):
         M=place((0,0,0),s*math.pi/2); q=c if s>0 else np.c_[-c[::-1,0],c[::-1,1]]; yrs=yr*s; ok=rect(min(s*(F.y0+.20),s*(F.y1-.20)),0,max(s*(F.y0+.20),s*(F.y1-.20)),30); B=lambda a,b,k=ok:board_(q,yrs,a,b,k)
         plate(m,B(a0-.10,a0),.03,'sumi_old',.002,1,M@upright((0,d0+.04,0)),tint=(1.3,1.2,1.1)); plate(m,B(a0-.01,a0+w1),.05,WHITE,.004,1,M@upright((0,d0+.01,0))); plate(m,B(a0+w1-.01,a0+w1+w2),.085,red,.006,2,M@upright((0,d0+.03,0))); plate(m,B(a0+w1+w2-.003,a0+w1+w2+.022),.06,'sumi',.004,1,M@upright((0,d0+.03,0)))
-        AG=Along(q); mid=a0+(w1+w2)/2; hh=w1+w2+.04; yp_=d0-.052; qq=np.c_[q[:,0]-yrs,q[:,1]]; N=M@move(yrs,0,0); m.join(apex_plate(qq,a0-.01,a0+w1+w2+.015,1.0*fs,N,yp_+.002,r=.135*fs)); za=Along(qq).at(0,a0+w1+w2)[1]; zz=min(za,float(F.edge(yr))-(a0+w1+w2)*2.5); m.join(gegyo(.98*fs,OLD,neck=.5),M@move(yrs,d0-.01,zz-.02))
+        AG=Along(q); mid=a0+(w1+w2)/2; hh=w1+w2+.04; yp_=d0-.060; qq=np.c_[q[:,0]-yrs,q[:,1]]; N=M@move(yrs,0,0); m.join(apex_plate(qq,a0-.01,a0+w1+w2+.015,1.0*fs,N,yp_+.002,r=.135*fs)); za=Along(qq).at(0,a0+w1+w2)[1]; zz=min(za,float(F.edge(yr))-(a0+w1+w2)*2.5); m.join(gegyo(.98*fs,OLD,neck=.5),M@move(yrs,d0+.045,zz-.02))
         for t in C['fit']['flowers']: AG.put(m,foliage_plate(1.02*fs,hh*1.10,res=.0075),AG.find(s*t,mid),mid,M,yp_)
-        for t in C['fit']['hang']: x_,z_,_=AG.at(AG.find(s*t,a0+w1+w2),a0+w1+w2); k=(.78 if t!=C['fit']['hang'][2] else .62)*fs; m.join(gegyo(k,OLD,neck=.25),M@move(x_,d0-.01,z_-.03))
+        for t in C['fit']['hang']: x_,z_,_=AG.at(AG.find(s*t,a0+w1+w2),a0+w1+w2); k=(.78 if t!=C['fit']['hang'][2] else .62)*fs; m.join(gegyo(k,OLD,neck=.12),M@move(x_,d0+.045,z_-.03))
         for t,e in ((F.y0+.62*fs,1),(F.y1-.62*fs,-1)): AG.put(m,mouth_plate(1.0*fs,hh,1 if s*e>0 else 0,0 if s*e>0 else 1,crest=False,res=.0075),s*t,mid,M,yp_)
     # ---- posts, beams and the bearing blocks
     yk={y:low(y)-.005 for y in (*ys,yp)}; zc=lambda y:yk[y]-.24      # underside of the purlins
@@ -47,12 +47,12 @@ def nagare(m,C,red=RED):
         for dx in (-.40*fs,0,.40*fs): m.join(part(masu,.21,.075+(.0)),move(x+dx,yp,zt+.335))
         # curved tie beam from the porch post to the body
         t=np.linspace(0,1,17); y0_,y1_=yp+a/2,yc-r+.02; zz0,zz1=zt-.02+.10,max(zn+.12,zt+.05); P=np.c_[0*t+x,y0_+(y1_-y0_)*t,zz0+(zz1-zz0)*t+.04*np.sin(np.pi*t)]; bow(m,P,.17,.27*fs,red,b=.015)
-    for y in (ys[0],ys[2],ys[3],yp): bar(m,(-XV+.47,y,zc(y)),(XV-.47,y,zc(y)),.19,.24,red); [bar(m,(s*(XV-.475),y,zc(y)-.002),(s*(XV-.45),y,zc(y)-.002),.195,.245,GILT,b=.003,tint=(.95,.82,.6)) for s in (-1,1)]
+    for y in (ys[0],ys[2],ys[3],yp): bar(m,(-XV+.47,y,zc(y)),(XV-.47,y,zc(y)),.19,.24,red); [bar(m,(s*(XV-.475),y,zc(y)-.008),(s*(XV-.45),y,zc(y)-.008),.206,.256,GILT,b=.003,tint=(.95,.82,.6)) for s in (-1,1)]
     bar(m,(-XV+.47,yr,low(yr,RT*1.02)-.62),(XV-.47,yr,low(yr,RT*1.02)-.62),.22,.26,red)
     # ---- side walls
     zb=zc(ys[1]); zb=min(zb,zc(ys[0])+.05)
     for s in (-1,1):
-        M=place((0,0,0),s*math.pi/2); d=-X; hb=lambda ya,yb_,z,h,w:bar(m,(min(s*ya,s*yb_),d,z),(max(s*ya,s*yb_),d,z),w,h,red,M=M)
+        M=place((0,0,.005),s*math.pi/2); d=-X; hb=lambda ya,yb_,z,h,w:bar(m,(min(s*ya,s*yb_),d,z),(max(s*ya,s*yb_),d,z),w,h,red,M=M)
         hb(yb+.22,yc-.22,zn,.20,.34+.08); hb(yb+.18,yc-.18,zf+.02,.16,.36); hb(yb,yc,zn-.86*fs,.10,.13); hb(yb,ys[2],zn-.13,.14,.14)
         zm=zc(yc)-.02; hb(ys[2],yc,zn+.20+(zm-zn-.20)*.46,.13,.13); hb(ys[2]+.1,yc-.1,zm-.02,.22,.17); z5=zn+.20+(zb-zn-.20)*.58; hb(yb,ys[2],z5,.17,.13); hb(yb+.45,ys[2]-.45,zb,.24,.20)
         q=Mesh(); ar=sorted((s*(yb),s*(yc))); cc=c if s>0 else np.c_[-c[::-1,0],c[::-1,1]]; g=Polygon(np.r_[cc,[[cc[-1,0],0],[cc[0,0],0]]]).buffer(0).difference(board_(cc,yr*s,-.2,RT-.13)).intersection(rect(ar[0],zf,ar[1],30)); [q.add('solid',np.c_[t,np.zeros(3)],[(0,1,2)],t,WHITE,nrm=(0,0,1)) for t in tris(g)]; m.join(q,M@upright((0,d-.02,0)))
@@ -80,7 +80,7 @@ def nagare(m,C,red=RED):
     # white rounded base below the veranda
     if zf>1: 
         for M,H,o in ((place((0,0,0)),X,-yc),(place((0,0,0),math.pi/2),None,X),(place((0,0,0),math.pi),X,yb),(place((0,0,0),-math.pi/2),None,X)):
-            h0,h1=(-X,X) if H else ((yc,yb) if M[1,0]>0 else (-yb,-yc)); z=np.linspace(0,1,9); ext=.85*np.sqrt(1-np.minimum(z,.999)**2.2); zz=.08+(zf-.75)*z; G=np.stack([np.stack([np.array([a-e if a==h0 else a+e,-(o+e),q]) for a in (h0,h1)]) for e,q in zip(ext,zz)]); G=np.concatenate([G[:,:1]*(1-t)+G[:,1:]*t for t in np.linspace(0,1,9)[:,None,None]],1) if False else G; q=Mesh(); skin(q,G,WHITE,size=(1.4,1.)); m.join(q,M); panel(m,h0,h1,zf-.70,zf-.03,-(o+.03),M)
+            h0,h1=(-X,X) if H else ((yc,yb) if M[1,0]>0 else (-yb,-yc)); z=np.linspace(0,1,9); ext=(.85 if C['name']=='main' else .42)*np.sqrt(1-np.minimum(z,.999)**2.2); zz=.08+(zf-.75)*z; G=np.stack([np.stack([np.array([a-e if a==h0 else a+e,-(o+e),q]) for a in (h0,h1)]) for e,q in zip(ext,zz)]); G=np.concatenate([G[:,:1]*(1-t)+G[:,1:]*t for t in np.linspace(0,1,9)[:,None,None]],1) if False else G; q=Mesh(); skin(q,G,WHITE,size=(1.4,1.)); m.join(q,M); panel(m,h0,h1,zf-.70,zf-.03,-(o+.03),M)
     return dict(low=low,zc=zc,X=X,nc=nc,c=c)
 def board_(curve,x0,a,b,clip=None):
     """like board(), for a gable whose ridge stands at x0"""
@@ -92,15 +92,15 @@ def veranda(m,C,rail=True,steps=True):
         k=int(round((b-a)/w)); ww=(b-a)/k; [block(m,(a+i*ww+.0015,y_0,zf-.05),(a+(i+1)*ww-.0015,y_1,zf),'wood_floor',.004,tint=T()) for i in range(k)]
     for s in (-1,1):
         k=int(round((yb-yc-.2)/w)); ww=(yb-yc-.2)/k; [block(m,(min(s*(X-.1),s*x1),yc+.1+i*ww+.0015,zf-.05),(max(s*(X-.1),s*x1),yc+.1+(i+1)*ww-.0015,zf),'wood_floor',.004,tint=T()) for i in range(k)]
-    en=Mesh(); block(en,(-.095,-.006,zf-.048),(.095,.05,zf-.004),GILT,.003,tint=(.92,.80,.58))
+    en=Mesh(); block(en,(-.095,-.0095,zf-.048),(.095,.05,zf-.004),GILT,.003,tint=(.92,.80,.58))
     for M,L,o in ((I4,x1,y0),(place((0,0,0),math.pi),x1,-y1)): many(m,en,[M@move(x,o,0) for x in np.arange(-L+.105,L,.21)],tint=(1,1,1))
     for s in (-1,1): M=place((0,0,0),s*math.pi/2); many(m,en,[M@move(s*y,-x1,0) for y in np.arange(y0+.105,y1,.21)],tint=(1,1,1))
     o=.14
     for s in (-1,1): bar(m,(s*(x1-o),y0+o-.07,zf-.23),(s*(x1-o),y1-o+.07,zf-.23),.14,.18); [(sqpost(m,s*(x1-o),y,.10,zf-.22,.15,.012),block(m,(s*(x1-o)-.15,y-.15,-.04),(s*(x1-o)+.15,y+.15,.11),'granite_rough',.02)) for y in np.linspace(y0+o,y1-o,7)]
-    for y in (y0+o,y1-o): bar(m,(-x1+o-.07,y,zf-.23),(x1-o+.07,y,zf-.23),.14,.18); [(sqpost(m,x,y,.10,zf-.22,.15,.012),block(m,(x-.15,y-.15,-.04),(x+.15,y+.15,.11),'granite_rough',.02)) for x in np.linspace(-x1+o,x1-o,8)[1:-1]]
+    for y in (y0+o,y1-o): bar(m,(-x1+o-.06,y,zf-.236),(x1-o+.06,y,zf-.236),.13,.18); [(sqpost(m,x,y,.10,zf-.22,.15,.012),block(m,(x-.15,y-.15,-.04),(x+.15,y+.15,.11),'granite_rough',.02)) for x in np.linspace(-x1+o,x1-o,8)[1:-1]]
     if not rail: return
     o=.10; hh=.44
-    for s in (-1,1): L=(y1-y0)/2-o; railing(m,L,0,zf,np.linspace(-L,L,6),place((s*(x1-o),(y0+y1)/2,0),s*math.pi/2),hh=hh)
+    for s in (-1,1): L=(y1-y0)/2-o; railing(m,L,0,zf,np.linspace(-L,L,6)[1:-1],place((s*(x1-o),(y0+y1)/2,.004),s*math.pi/2),hh=hh)
     L=x1-o; railing(m,L,0,zf,np.linspace(-L,L,7),place((0,y1-o,0),math.pi),hh=hh)
     g=(C['xs'][3]+.05 if steps else None)
     if steps:
@@ -113,7 +113,7 @@ def gilt_lamp(on=0,H=.40,w=.155):
     """square gilt hanging lantern: curved roof with swept corners, white panes behind a fine gilt lattice, pierced apron and four feet. Origin in the middle of the panes"""
     m=Mesh(); z0,z1=-.125,.125; G=dict(tint=(.98,.92,.8))
     for a in range(4):
-        Q=turn('z',90*a)@move(0,-w,0); q=Mesh(); q.quad('solid',[(-w+.012,.010,z0),(w-.012,.010,z0),(w-.012,.010,z1),(-w+.012,.010,z1)],'paper',**(dict(glow=1.2,tint=(1,.72,.42)) if on else dict(tint=(1.1,1.08,1.02)))); m.join(q,Q)
+        Q=turn('z',90*a)@move(0,-w,0); q=Mesh(); q.quad('solid',[(-w+.012,.010,z0),(w-.012,.010,z0),(w-.012,.010,z1),(-w+.012,.010,z1)],'paper',**(dict(glow=.12,tint=(1,.66,.34)) if on else dict(tint=(1.1,1.08,1.02)))); m.join(q,Q)
         for z in (z0-.012,z1+.012): bar(m,(-w-.008,0,z),(w+.008,0,z),.022,.026,GILT,b=.003,mid=True,M=Q,**G)
         for x in np.linspace(-w,w,7)[1:-1]: bar(m,(x,0,z0),(x,0,z1),.005,.007,GILT,b=.001,up=(0,1,0),mid=True,M=Q,**G)
         for z in np.linspace(z0,z1,5)[1:-1]: bar(m,(-w,0,z),(w,0,z),.007,.005,GILT,b=.001,mid=True,M=Q,**G)
@@ -140,7 +140,7 @@ if __name__=='__main__':
     for s in (-1,1):
         N=place((s*(X+.16),yb,0),0 if s>0 else math.pi)@place((0,0,0),math.pi); w=1.15
         for x_ in (-.03,-w): bar(m,(x_,0,zf),(x_,0,zf+1.75),.12,.12,up=(0,1,0),mid=True,M=N)
-        block(m,(-w,-.025,zf+.08),(-.03,.025,zf+1.62),RED,.005,M=N); bar(m,(-w-.16,0,zf+1.62),(.02,0,zf+1.62),.15,.13,M=N); bar(m,(-w-.20,0,zf+1.615),(-w-.14,0,zf+1.615),.156,.136,GILT,M=N)
+        block(m,(-w,-.025,zf+.08),(-.03,.025,zf+1.62),RED,.005,M=N); bar(m,(-w-.16,0,zf+1.62),(.02,0,zf+1.62),.15,.13,M=N); bar(m,(-w-.20,0,zf+1.612),(-w-.14,0,zf+1.612),.165,.146,GILT,M=N)
         for f in (1,-1):
             for x0,sx in ((-.09,-1),(-w+.06,1)):
                 for z,k in ((zf+1.60,1),(zf+.12,-1)): m.join(corner_gilt(.17),N@np.diag([1,f,1,1.])@move(x0,-.0255,z)@np.diag([sx,1,k,1.]))
@@ -156,6 +156,16 @@ if __name__=='__main__':
     block(m,(-6.6,-6.1,-.05),(6.6,-4.1,.03),'granite_pave',.01)
     # chains of the gilt lanterns (the lanterns are files of their own, see PLACES_MAIN)
     for x,y,z in PLACES_MAIN: tube(m,[(x,y,z+.26),(x,y,I['low'](y)+.02)],.005,GILT,6)
+    # sakaki poles with silk strips on both sides of the porch
+    R0=np.random.default_rng(8); lf=Mesh(); g=Polygon([(0,0),(.016,.025),(.018,.05),(.010,.078),(0,.092),(-.010,.078),(-.018,.05),(-.016,.025)]); plate(lf,g,.0015,'green',0,1,upright(),tint=(.55,.50,.35)); SK=Mesh(); tube(SK,[(0,0,0),(0,0,2.95)],.026,'wood_hinoki',12); Ms=[]
+    for i in range(26):
+        a,b=R0.uniform(0,2*np.pi),R0.uniform(15,75); L=R0.uniform(.18,.34); z0=2.72+R0.uniform(0,.28); d=A(np.cos(a)*np.sin(np.radians(b)),np.sin(a)*np.sin(np.radians(b)),np.cos(np.radians(b))); tube(SK,[(0,0,z0),tuple(A(0,0,z0)+d*L)],[.005,.002],'bark_shii',5)
+        for k in range(9): p=A(0,0,z0)+d*L*(.25+.75*k/8); Ms.append(move(*p)@turn('z',R0.uniform(0,360))@turn('x',R0.uniform(20,100)))
+    many(SK,lf,Ms); lathe(SK,[(.0,-.012),(.11,-.010),(.125,0),(.11,.010),(0,.012)],'rope',M=move(0,-.05,2.52)@turn('x',90),n=28,tint=(1.3,.7,.45)); lathe(SK,[(0,-.014),(.07,-.014),(.075,0),(0,.0)],GILT,M=move(0,-.064,2.52)@turn('x',90),n=24)
+    for j,(c_,w_) in enumerate((('green',.10),('cloth_white',.085),('cloth_red',.07),('cloth_purple',.055))):
+        z=np.linspace(.55+.12*j,2.45,20); x=.05*np.sin(z*1.7+j)+(j-1.5)*.035; y=-.045-.012*j-.02*np.sin(z*2.3+j*2); G=np.stack([np.c_[x-w_/2,y,z],np.c_[x+w_/2,y+.01*np.sin(z*5),z]],1); skin(SK,G,c_,tint=(1,1,1) if c_!='cloth_purple' else (.5,.8,1.)); skin(SK,G+[0,.002,0],c_,flip=True)
+    block(SK,(-.16,-.16,0),(.16,.16,.10),'wood_dark',.01)
+    for s in (-1,1): m.join(SK,move(s*6.35,-4.75,0))
     # high fence on a black sill; lower one beside the porch
     h=C['fence']; x2=X+2.30; y2=7.45; y3=-2.75
     for s in (-1,1):
