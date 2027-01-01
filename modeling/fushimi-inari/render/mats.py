@@ -1,0 +1,116 @@
+"""Layered surfaces for the pictures. tex/materials.json describes a layer, this file builds the Cycles nodes from it.
+Per vertex: tint (colour factor), glow (light given off), size = (moss, wear): 1 = normal amount, 0 = none. Per object: ['dry'] 1 = under a roof, ['ins'] = number of the inscription."""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import bpy; from fi import *
+def js(f): return json.load(open(f)) if os.path.exists(f) else {}
+MAT,SIGNS,LEAVES=js(TEX+'/materials.json'),js(TEX+'/signs.json'),js(TEX+'/leaves.json')
+FALL=dict(shu=(.60,.070,.016),black=(.018,.018,.02),granite=(.27,.255,.235),wood=(.20,.13,.08),moss=(.05,.07,.016),soil=(.05,.034,.02),hiwada=(.10,.075,.055),copper=(.16,.34,.28),plaster=(.75,.73,.68),gold=(.9,.6,.22),bark=(.12,.09,.065),leaf=(.045,.09,.02))
+WET=dict(v=0.)      # how wet the world is, 0..1; set before the materials are made
+def image(f,data=False):
+    i=bpy.data.images.load(f,check_existing=True)
+    if data: i.colorspace_settings.name='Non-Color'
+    return i
+class Net:
+    """short hand for shader nodes"""
+    def __init__(s,nt): s.nt=nt; s.N=nt.nodes; s.L=nt.links
+    def n(s,t,**k):
+        x=s.N.new('ShaderNode'+t)
+        for a,b in k.items(): setattr(x,a,b)
+        return x
+    def put(s,v,sock):
+        if v is None: return
+        if hasattr(v,'is_output') or isinstance(v,bpy.types.NodeSocket): s.L.new(v,sock)
+        else: sock.default_value=v
+    def math(s,op,a,b=None,c=None,clamp=False):
+        x=s.n('Math',operation=op,use_clamp=clamp); s.put(a,x.inputs[0]); s.put(b,x.inputs[1]); s.put(c,x.inputs[2]); return x.outputs[0]
+    def ramp(s,v,a,b,lo=0.,hi=1.,smooth=True):
+        x=s.n('MapRange',interpolation_type='SMOOTHSTEP' if smooth else 'LINEAR'); s.put(v,x.inputs[0]); [s.put(q,x.inputs[i]) for i,q in zip((1,2,3,4),(a,b,lo,hi))]; return x.outputs[0]
+    def mix(s,f,a,b,mode='MIX'):
+        x=s.n('Mix',data_type='RGBA',blend_type=mode,clamp_factor=True); s.put(f,x.inputs[0]); s.put((*a,1) if isinstance(a,tuple) and len(a)==3 else a,x.inputs[6]); s.put((*b,1) if isinstance(b,tuple) and len(b)==3 else b,x.inputs[7]); return x.outputs[2]
+    def lerp(s,f,a,b): x=s.n('Mix',data_type='FLOAT'); s.put(f,x.inputs[0]); s.put(a,x.inputs[2]); s.put(b,x.inputs[3]); return x.outputs[0]
+    def noise(s,co,scale,detail=4,rough=.55,dist=0.,kind='NoiseTexture'): x=s.n('TexNoise'); s.put(co,x.inputs['Vector']); x.inputs['Scale'].default_value=scale; x.inputs['Detail'].default_value=detail; x.inputs['Roughness'].default_value=rough; x.inputs['Distortion'].default_value=dist; return x.outputs[0]
+    def attr(s,name,kind='GEOMETRY',out='Color'): return s.n('Attribute',attribute_name=name,attribute_type=kind).outputs[out]
+    def sep(s,v): x=s.n('SeparateXYZ'); s.put(v,x.inputs[0]); return x.outputs
+    def scale(s,col,v): x=s.n('VectorMath',operation='SCALE'); s.put(col,x.inputs[0]); s.put(v,x.inputs['Scale']); return x.outputs[0]
+    def tex(s,f,co,data=False): x=s.n('TexImage'); x.image=image(f,data); x.interpolation='Cubic' if data else 'Linear'; s.put(co,x.inputs[0]); return x
+def surface(name,glow=False):
+    q=MAT.get(name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
+    tile=q.get('tile',[1.,1.]); tile=[tile,tile] if not isinstance(tile,list) else tile; uv=g.n('UVMap',uv_map='UVMap').outputs[0]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/tile[0],1/tile[1],1); co=mp.outputs[0]; geo=g.n('NewGeometry'); pos=geo.outputs['Position']; nz=g.sep(geo.outputs['Normal'])[2]; oi=g.n('ObjectInfo'); rnd=oi.outputs['Random']
+    big=g.noise(pos,.55,3); mid=g.noise(pos,3.1,5,.6); fine=g.noise(pos,23.,6,.62); size=g.sep(g.attr('size',out='Vector')); moss_k,wear_k=size[0],size[1]; dry=g.attr('dry','OBJECT','Fac')
+    f=TEX+'/'+name
+    if q.get('a') and os.path.exists(TEX+'/'+q['a']):
+        mp2=None
+        if q.get('iso'):      # second look at the picture, turned and shrunk, mixed in by large noise: no visible repeat
+            mp2=g.n('Mapping'); g.put(uv,mp2.inputs[0]); mp2.inputs[3].default_value=(.83/tile[0],.83/tile[1],1); mp2.inputs[2].default_value=(0,0,1.9); mp2.inputs[1].default_value=(.37,.61,0); k=g.ramp(g.noise(pos,1.3,2),.46,.54)
+        def pick(key,data=False):
+            a=g.tex(TEX+'/'+q[key],co,data).outputs[0]; return g.mix(k,a,g.tex(TEX+'/'+q[key],mp2.outputs[0],data).outputs[0]) if mp2 and key!='n' else a
+        col=pick('a'); rough=g.sep(pick('r',True))[0] if q.get('r') else q.get('rough',.6); hgt=g.sep(pick('h',True))[0] if q.get('h') else None; nmap=g.tex(TEX+'/'+q['n'],co,True).outputs[0] if q.get('n') else None
+    else: key=name.split('_')[0]; col=g.mix(1.,(*FALL.get(key,(.3,.3,.3)),1),(1,1,1,1),'MULTIPLY'); rough=q.get('rough',.55); hgt=fine; nmap=None
+    col=g.mix(1.,col,g.attr('tint'),'MULTIPLY')
+    v=g.math('ADD',g.ramp(big,.3,.7,-.10,.10,False),g.ramp(mid,.25,.75,-.07,.07,False)); hs=g.n('HueSaturation'); g.put(col,hs.inputs['Color']); g.put(g.math('ADD',1.,g.math('MULTIPLY',v,q.get('macro',1.))),hs.inputs['Value']); g.put(g.ramp(rnd,0,1,.5-.006*q.get('vary',1.),.5+.006*q.get('vary',1.),False),hs.inputs['Hue']); col=hs.outputs[0]; rough=g.math('ADD',rough,g.ramp(mid,.25,.75,-.07,.09,False),clamp=True)
+    # wear: dust and rain marks; run down upright faces, gather low
+    if q.get('dirt',.35)>0: st=g.n('Mapping'); g.put(pos,st.inputs[0]); st.inputs[3].default_value=(7.,7.,.55); run=g.ramp(g.noise(st.outputs[0],1.6,5,.6),.5,.78); up=g.math('ABSOLUTE',nz); d=g.math('MULTIPLY',g.math('MULTIPLY',run,g.ramp(up,.9,.3)),g.math('MULTIPLY',wear_k,q.get('dirt',.35))); col=g.mix(d,col,tuple(q.get('dirt_col',(.055,.048,.038)))); rough=g.lerp(d,rough,.85)
+    # moss: on what looks up or stays damp, grows from the joints
+    if q.get('moss',0)>0:
+        t=g.math('ADD',g.math('ADD',g.ramp(nz,-.2,.9,0,.55,False),g.math('MULTIPLY',mid,.75)),g.math('MULTIPLY',big,.55)); 
+        if hgt is not None: t=g.math('SUBTRACT',t,g.math('MULTIPLY',hgt,.35))
+        mk=g.math('MULTIPLY',g.ramp(t,1.02,1.28),g.math('MULTIPLY',moss_k,q['moss']),clamp=True); mc=g.mix(g.ramp(fine,.3,.7),(.030,.045,.010),(.095,.125,.026)); col=g.mix(mk,col,mc); rough=g.lerp(mk,rough,.95)
+    else: mk=None
+    # wet: dark where it soaks in, smooth where a film stands (formula of guide/30_materials.md)
+    if WET['v']>0:
+        w=g.math('MULTIPLY',g.math('MULTIPLY',g.ramp(nz,-.35,.55),WET['v']),g.math('SUBTRACT',1.,dry),clamp=True); por=q.get('porous',.5)
+        den=g.n('VectorMath',operation='MULTIPLY_ADD'); g.put(col,den.inputs[0]); den.inputs[1].default_value=(-.475,)*3; den.inputs[2].default_value=(1,)*3; dv=g.n('VectorMath',operation='DIVIDE'); dv.inputs[0].default_value=(.49,)*3; g.put(den.outputs[0],dv.inputs[1]); wc=g.mix(1.,col,dv.outputs[0],'MULTIPLY'); col=g.mix(g.math('MULTIPLY',w,por),col,wc); film=g.math('MULTIPLY',w,g.ramp(g.math('ADD',mid,0.),.30,.62,.45,1.)); rough=g.lerp(film,rough,g.math('ADD',.07,g.math('MULTIPLY',rough,.30*por)))
+    # relief
+    nrm=None
+    if nmap is not None: x=g.n('NormalMap',uv_map='UVMap'); g.put(nmap,x.inputs['Color']); x.inputs['Strength'].default_value=q.get('n_gain',1.); nrm=x.outputs[0]
+    bp=q.get('micro',.4)
+    if bp: x=g.n('Bump'); x.inputs['Strength'].default_value=.5; x.inputs['Distance'].default_value=bp/1000; g.put(fine,x.inputs['Height']); g.put(nrm,x.inputs['Normal']) if nrm is not None else None; nrm=x.outputs[0]
+    if mk is not None: x=g.n('Bump'); x.inputs['Strength'].default_value=1.; x.inputs['Distance'].default_value=.006; g.put(g.math('MULTIPLY',mk,g.math('ADD',.5,fine)),x.inputs['Height']); g.put(nrm,x.inputs['Normal']); nrm=x.outputs[0]
+    g.put(col,p.inputs['Base Color']); g.put(rough,p.inputs['Roughness']); g.put(nrm,p.inputs['Normal']); g.put(nrm,p.inputs['Coat Normal']) if nrm is not None else None; p.inputs['Metallic'].default_value=q.get('metal',0.); p.inputs['Coat Weight'].default_value=q.get('coat',0.); p.inputs['Coat Roughness'].default_value=q.get('coat_rough',.15); p.inputs['IOR'].default_value=q.get('ior',1.5)
+    if glow: g.put(col,p.inputs['Emission Color']); g.put(g.attr('glow',out='Fac'),p.inputs['Emission Strength'])
+    return m
+def picture(name,glow=False):
+    """printed sheet (signs.json): the letters may be cut out (alpha) and lie on another surface"""
+    q=SIGNS.get(name,{}); m=bpy.data.materials.new('sign:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); m.cycles.emission_sampling='FRONT' if glow else 'NONE'; uv=g.n('UVMap',uv_map='UVMap').outputs[0]
+    if q.get('strips'):      # one text per object: ['ins'] chooses the strip
+        k=g.attr('ins','OBJECT','Fac'); nc,nr=q['strips']; x,y,_=g.sep(uv); c=g.math('FLOORED_MODULO',k,nc); r=g.math('FLOOR',g.math('DIVIDE',g.math('ADD',k,.01),nc)); cb=g.n('CombineXYZ'); g.put(g.math('DIVIDE',g.math('ADD',x,c),nc),cb.inputs[0]); g.put(g.math('DIVIDE',g.math('ADD',y,r),nr),cb.inputs[1]); uv=cb.outputs[0]
+    if q and os.path.exists(TEX+'/'+q['file']): t=g.tex(TEX+'/'+q['file'],uv); col,al=t.outputs[0],t.outputs[1]
+    else: col,al=(.5,.45,.4,1),1.
+    col=g.mix(1.,col,g.attr('tint'),'MULTIPLY'); g.put(col,p.inputs['Base Color']); p.inputs['Roughness'].default_value=q.get('rough',.6)
+    if q.get('n') and os.path.exists(TEX+'/'+q['n']): x=g.n('NormalMap',uv_map='UVMap'); g.put(g.tex(TEX+'/'+q['n'],uv,True).outputs[0],x.inputs['Color']); x.inputs['Strength'].default_value=1.; g.put(x.outputs[0],p.inputs['Normal'])
+    if glow: g.put(col,p.inputs['Emission Color']); g.put(g.attr('glow',out='Fac'),p.inputs['Emission Strength'])
+    if q.get('alpha'): tr=g.n('BsdfTransparent'); mx=g.n('MixShader'); g.put(al,mx.inputs[0]); g.L.new(tr.outputs[0],mx.inputs[1]); g.L.new(p.outputs[0],mx.inputs[2]); g.L.new(mx.outputs[0],out.inputs[0])
+    else: g.L.new(p.outputs[0],out.inputs[0])
+    return m
+def foliage(name):
+    """leaves: glossy above, letting light through; cards are cut out by alpha, leaves of real shape carry no picture ('plain')"""
+    q=LEAVES.get(name,{}); m=bpy.data.materials.new('leaf:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); tl=g.n('BsdfTranslucent'); mx=g.n('MixShader'); uv=g.n('UVMap',uv_map='UVMap').outputs[0]; oi=g.n('ObjectInfo'); al=None
+    if q.get('file') and os.path.exists(TEX+'/'+q['file']): t=g.tex(TEX+'/'+q['file'],uv); col,al=t.outputs[0],t.outputs[1]
+    else: col=(*q.get('color',FALL['leaf']),1)
+    col=g.mix(1.,col,g.attr('tint'),'MULTIPLY'); hs=g.n('HueSaturation'); g.put(col,hs.inputs['Color']); g.put(g.ramp(oi.outputs['Random'],0,1,.5-.018*q.get('vary',1.),.5+.018*q.get('vary',1.),False),hs.inputs['Hue']); g.put(g.ramp(g.math('FRACT',g.math('MULTIPLY',oi.outputs['Random'],7.3)),0,1,.8,1.2,False),hs.inputs['Value']); col=hs.outputs[0]
+    g.put(col,p.inputs['Base Color']); p.inputs['Roughness'].default_value=q.get('rough',.42); tc=g.mix(1.,col,(*q.get('through',(1.5,1.45,.55)),1),'MULTIPLY'); g.put(tc,tl.inputs[0]); mx.inputs[0].default_value=q.get('trans',.42); g.L.new(p.outputs[0],mx.inputs[1]); g.L.new(tl.outputs[0],mx.inputs[2]); last=mx
+    if al is not None: tr=g.n('BsdfTransparent'); m2=g.n('MixShader'); g.put(g.math('GREATER_THAN',al,.45),m2.inputs[0]); g.L.new(tr.outputs[0],m2.inputs[1]); g.L.new(mx.outputs[0],m2.inputs[2]); last=m2
+    g.L.new(last.outputs[0],out.inputs[0]); return m
+_mt={}
+def material(bucket,name,glow=False):
+    k=(bucket,name,glow)
+    if k not in _mt: _mt[k]=picture(name,glow) if bucket=='sign' else foliage(name) if bucket=='leaf' else surface(name,glow)
+    return _mt[k]
+def earth(layers):
+    """forest floor: 'mix:litter+soil+moss'. tint = weights of the three (r, g, b); the heights of the pictures decide who wins at the border"""
+    m=bpy.data.materials.new('mix'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); uv=g.n('UVMap',uv_map='UVMap').outputs[0]; pos=g.n('NewGeometry').outputs['Position']; W=g.sep(g.attr('tint')); mid=g.noise(pos,2.2,5,.62); big=g.noise(pos,.35,3); C=R=N_=H=None; best=None
+    for i,l in enumerate(layers):
+        q=MAT.get(l,{}); t=q.get('tile',[2,2]); t=t if isinstance(t,list) else [t,t]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/t[0],1/t[1],1); mp.inputs[2].default_value=(0,0,.5*i); co=mp.outputs[0]
+        if q.get('a') and os.path.exists(TEX+'/'+q['a']): c=g.tex(TEX+'/'+q['a'],co).outputs[0]; r=g.sep(g.tex(TEX+'/'+q['r'],co,True).outputs[0])[0] if q.get('r') else .9; h=g.sep(g.tex(TEX+'/'+q['h'],co,True).outputs[0])[0] if q.get('h') else mid; n=g.tex(TEX+'/'+q['n'],co,True).outputs[0] if q.get('n') else (.5,.5,1,1)
+        else: c=(*FALL.get(l,(.05,.04,.03)),1); r=.9; h=mid; n=(.5,.5,1,1)
+        v=g.math('ADD',g.math('ADD',g.math('MULTIPLY',W[i],1.6),g.math('MULTIPLY',h,.5)),g.math('MULTIPLY',mid if i!=1 else big,.55))
+        if C is None: C,R,N_,best=c,r,n,v
+        else: k=g.ramp(g.math('SUBTRACT',v,best),-.07,.07); C=g.mix(k,C,c); R=g.lerp(k,R,r); N_=g.mix(k,N_,n); best=g.math('MAXIMUM',best,v)
+    hs=g.n('HueSaturation'); g.put(C,hs.inputs['Color']); g.put(g.ramp(big,.3,.7,.78,1.18,False),hs.inputs['Value']); C=hs.outputs[0]
+    if WET['v']>0: d=g.n('HueSaturation'); g.put(C,d.inputs['Color']); d.inputs['Value'].default_value=1-.40*WET['v']; d.inputs['Saturation'].default_value=1+.12*WET['v']; C=d.outputs[0]; R=g.math('MULTIPLY',R,1-.45*WET['v'])
+    x=g.n('NormalMap',uv_map='UVMap'); g.put(N_,x.inputs['Color']); g.put(C,p.inputs['Base Color']); g.put(R,p.inputs['Roughness']); g.put(x.outputs[0],p.inputs['Normal']); return m
+_mat0=material
+def material(bucket,name,glow=False):
+    k=(bucket,name,glow)
+    if name.startswith('mix:') and k not in _mt: _mt[k]=earth(name[4:].split('+'))
+    return _mat0(bucket,name,glow)

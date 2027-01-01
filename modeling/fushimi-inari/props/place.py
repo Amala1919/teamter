@@ -1,0 +1,26 @@
+"""Where the props stand -> out/place_props.json. Lanterns carry "lit": the name of their burning version for the evening. python3 place.py"""
+from pc import *; from plan import *
+P=[]; PF=1.2+.33
+def add(geo,M,**k): P.append(dict(geo='props/'+geo,m=np.asarray(M)[:3].round(5).ravel().tolist(),**k))
+def on(line,s,d=0.,dz=0.,turnz=0.): p,t=line.at(s,d); return place((*p[0],float(ground(p)[0])+dz),math.atan2(t[0,1],t[0,0])-math.pi/2+turnz)
+def hg(u,v): return float(ground(hall(u,v))[0])
+T=[e for e in json.load(open(OUT+'/place_torii.json')) if e['geo'].startswith('torii/s')]; TP=np.array([[e['m'][3],e['m'][7],e['m'][11]] for e in T])
+# ---- the fork
+add('torii_stone',on(HILL,HILL.len-2.35,dz=-.02))
+def inner(line,side): s,d=line.sd(TP[:,:2]); i=np.flatnonzero(np.abs(d)<.25); i=i[np.argmin(s[i])]; M=np.array(T[i]['m']).reshape(3,4); return M[:2,3]+M[:2,0]*side*.86
+a,b=inner(RIGHT,-1),inner(LEFT,1); dr=HILL.at(HILL.len)[1][0]; c=(a+b)/2-dr*.16; add('marker',place((*c,float(ground(c)[0])-.01),math.atan2(dr[1],dr[0])-math.pi/2-math.radians(32)))
+for d in np.arange(-1.5,1.6,1.): add('grate',on(HILL,HILL.len-.15,d,dz=.012))
+# ---- stone foxes on both sides before the stone torii, looking at each other across the path, letters towards those who come
+for s in (1,-1):
+    M=on(HILL,HILL.len-3.75,s*2.95,dz=-.05); add('pedestal_fox',M); add('fox_stone_jewel' if s<0 else 'fox_stone_scroll',M@move(0,0,PF)@turn('z',90*s))
+# ---- small lanterns in the tunnels, hooked to the tie beam nearest to every ninth metre; on the left for those who come down
+for line in (RIGHT,LEFT):
+    s,d=line.sd(TP[:,:2]); ok=np.flatnonzero(np.abs(d)<.25)
+    for w in np.arange(5.5,line.len-1,9.): i=ok[np.argmin(np.abs(s[ok]-w))]; M=np.r_[np.array(T[i]['m']).reshape(3,4),[[0,0,0,1]]]; M[:3,:3]=place((0,0,0),math.atan2(M[1,0],M[0,0]))[:3,:3]; add('lantern_black_off',M@move(.60,0,1.852)@turn('z',45+((i*7)%9-4)*1.5),lit='props/lantern_black_on',dry=0)
+# ---- the gate: red standing lanterns at the foot of the stairs, foxes at the head of them
+for s in (1,-1):
+    v=s*5.3; u=-13.1; add('lantern_red_off',place((*hall(u,v),hg(u,v)-.03),YAW),lit='props/lantern_red_on')
+    v=s*5.65; u=-5.45; z=39.86; add('pedestal_gate',place((*hall(u,v),z),YAW)); add('fox_bronze_key' if s>0 else 'fox_bronze_jewel',place((*hall(u,v),z+2.10),AX if s>0 else AX+math.pi)); print('fox',s,hall(u,v).round(2),'ground round it',[round(hg(u+x,v+y),2) for x in(-1.2,1.2) for y in (-1.2,1.2)])
+# ---- the board beside the stairs
+add('notice_board',place((*hall(-12.5,-8.0),hg(-12.5,-8.0)-.02),YAW+.12))
+if __name__=='__main__': json.dump(P,open(OUT+'/place_props.json','w')); print(len(P),'placed'); import collections; print(collections.Counter(e['geo'] for e in P)); [print('  missing',g) for g in {e['geo'] for e in P} if not os.path.exists(GEO+'/%s.npz'%g)]
