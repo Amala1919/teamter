@@ -125,9 +125,9 @@ def under_mesh(v,lv):
     leafing(rs,F,s,I,[('under',.97),('ever_old',.03)],[(9,T)],N,(9,6,8)[v],(.16,.10,.14)[v],sz,.1,(.55,.1,.2)[v],(62,70,58)[v],.3,.6,up_face(.4),w); F.build(m,rs); small_wood(m,w,'bark_shii',(.5,.75,.35)); keep('under_%s_%s'%('abc'[v],lv),m,height=H,crown=(.75,.75,.65)[v],kind='under')
 def make(name):
     k,v=name.rsplit('_',1); v='abc'.index(v); K0=lambda c:(*items(c),)
-    if k=='kusu': s,rs,H=kusu(v); K=(*items('kusu'),9500,.30,720,.98,0.); finish_all(name,k,s,lambda m,lv:kusu_leaves(s,RNG(7),m,lv,K),rs,'bark_kusu','kusu',(.56,.52,.45),(1.35,.40,6),0,0)
-    elif k in('shii','kashi'): s,rs,H=shii(v,k); K=(*items(k),8000,.28,600,.80,.1); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,k),rs,'bark_shii','shii',(.42,.39,.33) if k=='shii' else (.36,.35,.31),(.6,.35,5),0,0)
-    elif k=='young': s,rs,H=young(v); K=(*items('kashi'),3000,.28,160,.62,.5); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,'kashi',True),rs,'bark_shii','shii',(.38,.37,.32),(.4,.2,4),0,0)
+    if k=='kusu': s,rs,H=kusu(v); K=(*items('kusu'),9500,.30,720,.98,0.); finish_all(name,k,s,lambda m,lv:kusu_leaves(s,RNG(7),m,lv,K),rs,'bark_kusu','kusu',(.46,.41,.33),(1.35,.40,6),0,0)
+    elif k in('shii','kashi'): s,rs,H=shii(v,k); K=(*items(k),8000,.28,600,.80,.1); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,k),rs,'bark_shii','shii',(.32,.285,.225) if k=='shii' else (.28,.255,.205),(.6,.35,5),0,0)
+    elif k=='young': s,rs,H=young(v); K=(*items('kashi'),3000,.28,160,.62,.5); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,'kashi',True),rs,'bark_shii','shii',(.30,.27,.215),(.4,.2,4),0,0)
     elif k.startswith('momiji'): s,rs,H=momiji(v); K=(*items(k),6500,.20,560,.78,.75); finish_all(name,k,s,lambda m,lv:momiji_leaves(s,RNG(9),m,lv,K,k.split('_')[1],H),rs,'bark_momiji','momiji',(.50,.45,.39),(.55,.22,5),0,0)
     elif k=='under': [under_mesh(v,lv) for lv in('near','mid','far')]
 if __name__=='__main__':

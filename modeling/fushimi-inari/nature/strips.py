@@ -21,7 +21,7 @@ def leaf_kinds(fine=True):
         k=('oak','shii','oak','shii','broad','oak')[i%6]; w={'oak':.42,'shii':.37,'broad':.54}[k]*rs.uniform(.85,1.15); L.append(dry(rs,w,ST[k],cup=rs.choice([1,1,-1])*abs(rs.normal(.75,.50)),arc=rs.normal(.25,.75),twist=rs.normal(0,.75),wave=rs.uniform(.05,.30),cut=rs.uniform(.40,.85) if i%4==3 else None,fine=fine))
     return L
 # colour of dead leaves, measured against photographs: far less orange than one thinks
-DRY=dict(dry_pale=((.54,.43,.30),.62,.20),dry_tan=((.345,.220,.115),.56,.20),dry_grey=((.240,.182,.128),.66,.14),dry_brown=((.225,.112,.044),.50,.18),dry_dark=((.070,.046,.030),.50,.08),dry_red=((.235,.100,.045),.48,.20),dry_ochre=((.40,.255,.080),.55,.28))
+DRY=dict(dry_pale=((.60,.43,.235),.82,.20),dry_tan=((.410,.215,.075),.80,.20),dry_grey=((.275,.182,.100),.86,.14),dry_brown=((.285,.110,.026),.78,.18),dry_dark=((.088,.044,.020),.74,.08),dry_red=((.310,.098,.024),.76,.20),dry_ochre=((.45,.255,.050),.80,.28))      # the gloss of the surface adds grey, so the colours are more saturated than what one sees
 def colours():
     from veins import blade_pic,Image; A_={}
     for i,(k,(c,r,t)) in enumerate(DRY.items()):
@@ -32,8 +32,8 @@ class Bed:
     """a ground of heights on which things are laid one after another, each resting on what is there"""
     def __init__(s,rs): s.rs=rs; s.m=Mesh(); s.H=np.zeros((NY,NX)); s.F=Foliage(); s.tw=[]
     def soil(s,top=-.034):
-        rs=s.rs; yy=np.linspace(GY0,GY1,NY)[:,None]; n=gaussian_filter(rs.normal(0,1,(NY,NX)),9); n/=n.std(); n2=gaussian_filter(rs.normal(0,1,(NY,NX)),3); n2/=n2.std(); z=top+.006*n+.0022*n2-.10*np.clip((yy-.27)/.09,0,1)**2; s.H=np.where(yy<PAVE,0.,z)
-        x=np.linspace(-.285,.285,24); y=np.linspace(-.25,.36,26); Y,X=np.meshgrid(y,x,indexing='ij'); Z=s.H[cell(X,np.maximum(Y,PAVE+.006))]; Z=np.where(Y<PAVE,Z,Z); t=.44*(1+.16*n[cell(X,np.maximum(Y,PAVE+.006))]); skin(s.m,np.stack([X,Y,Z],-1),'soil',uv=np.stack([X+rs.uniform(0,9),Y],-1),tint=(t[...,None]*A(1.,.98,.95)).reshape(-1,3),size=(.25,0))
+        rs=s.rs; yy=np.linspace(GY0,GY1,NY)[:,None]; n=gaussian_filter(rs.normal(0,1,(NY,NX)),9); n/=n.std(); n2=gaussian_filter(rs.normal(0,1,(NY,NX)),3); n2/=n2.std(); n3=gaussian_filter(rs.normal(0,1,(NY,NX)),1.4); n3/=n3.std(); z=top+.006*n+.0030*n2+.0016*n3-.10*np.clip((yy-.27)/.09,0,1)**2; s.H=np.where(yy<PAVE,0.,z)
+        x=np.linspace(-.285,.285,47); y=np.linspace(-.25,.36,50); Y,X=np.meshgrid(y,x,indexing='ij'); Z=s.H[cell(X,np.maximum(Y,PAVE+.006))]; Z=np.where(Y<PAVE,Z,Z); t=1.25*(1+.16*n[cell(X,np.maximum(Y,PAVE+.006))]); skin(s.m,np.stack([X,Y,Z],-1),'soil',uv=np.stack([X+rs.uniform(0,9),Y],-1),tint=(t[...,None]*A(1.,.98,.95)).reshape(-1,3),size=(.25,0))
     def pebbles(s,n,ylo,yhi,mean=.0265,level=-.010,clump=None):
         """flat river stones, 1.2 to 4.5 cm long, blue grey; only the upper half is built"""
         rs=s.rs; a=np.clip(mean*np.exp(rs.normal(0,.33,n)),.011,.050); a=np.sort(a)[::-1]; a=a[np.argsort(np.arange(n)+rs.uniform(-n*.5,n*.5,n))]; V,T,N,C,U=[],[],[],[],[]; o=0
@@ -76,17 +76,18 @@ class Bed:
             for j in (-1,0,1): c_=cell(x+r[:,0]*.004*j+r[:,0]*.015*lean,y+r[:,1]*.004*j+r[:,1]*.015*lean); s.H[c_]=np.maximum(s.H[c_],z+.0155)
     def seedling(s,x,y):
         rs=s.rs; n=rs.integers(3,7); a=np.arange(n)*2.4+rs.uniform(0,6); h=rs.uniform(.015,.05); z=s.H[cell(A(x),A(y))][0]; O=np.c_[np.full(n,x),np.full(n,y),z+h*rs.uniform(.6,1,n)]; s.tw.append((np.array([(x,y,z-.01),(x+.004,y,z+h*.5),(x,y,z+h)]),A(.0009,.0008,.0006))); s.F.add('fern',[blade(.42,[(.22,.6),(.5,1.),(.8,.62)],stalk=.1,droop=.3,fold=.12)],O,np.c_[np.cos(a),np.sin(a),rs.uniform(.1,.7,n)],UP[None]+.2*ball(rs,n),rs.uniform(.018,.042,n),tone(rs,n,.1,.1)*1.25)
-    def done(s,name,damp=.37,**k):      # damp = factor on all colours: in photograph 10 leaves and pebbles are half as bright as the paving, and that is damp stone (0.077)
-        s.F.build(s.m,s.rs); rods(s.m,s.tw,'dry_dark',3,(1.5,1.4,1.3),bucket='leaf'); [B.__setitem__('tint',[t*damp for t in B['tint']]) for B in s.m.b.values()]; check(s.m,name); keep(name,s.m,kind='strip',**k)
-KIND=dict(open=(7,0.,55),bare=(10,0.,60),thin=(24,.30,70),mid=(120,.65,120),full=(960,1.,360))      # leaves per piece, share of a closed carpet, crumbs
+    def done(s,name,damp=.21,**k):      # damp = factor on all colours: in photograph 10 leaves and pebbles are half as bright as the paving, and that is damp stone (0.077)
+        s.F.build(s.m,s.rs); rods(s.m,s.tw,'dry_dark',3,(1.5,1.4,1.3),bucket='leaf'); [B.__setitem__('tint',[t*damp*(.82 if n=='solid' else 1.) for t in B['tint']]) for n,B in s.m.b.items()]; check(s.m,name); keep(name,s.m,kind='strip',**k)
+KIND=dict(open=(7,0.,55),bare=(11,0.,60),thin=(26,.30,70),mid=(120,.65,120),full=(960,1.,360))      # leaves per piece, share of a closed carpet, crumbs
 def piece(kind,v):
     rs=RNG(1600+10*list(KIND).index(kind)+v); b=Bed(rs); n,cl,nc=KIND[kind]; LF,LC=leaf_kinds(True),leaf_kinds(False); b.soil(-.034); edge=kind=='bare' or kind=='thin' and v<3 or kind=='mid' and v==0; cx=rs.uniform(-EX,EX,3); cy=rs.normal(.02,.09,3); wx=rs.uniform(0,6,2)
     wob=lambda x:.5+.5*np.sin(x*9.1+wx[0])*np.sin(x*5.3+wx[1]); U=lambda k,lo,hi:np.c_[rs.uniform(-EX,EX,k),rs.uniform(lo,hi,k)]
     if kind in('open','bare','thin'): b.pebbles(640 if edge else 1050,PAVE+.008,-.082 if edge else .11,level=-.006 if edge else -.012); edge and b.pebbles(30,-.06,.10,level=-.020)
     elif kind=='mid': b.pebbles(540,PAVE+.010,.06,level=-.011,clump=lambda x,y:np.clip(1.25*wob(x)+.25-2.2*np.maximum(y,0),.05,1))
     else: b.pebbles(190,PAVE+.010,.10,level=-.014,clump=lambda x,y:np.clip(1.5*wob(x)-.35,.05,1)*(y<.05))
-    if edge: b.edging(True)
+    if edge: b.edging(True); b.crumbs(210,lambda k:U(k,-.060,.16),(.004,.020)); b.leaves(5,lambda k:U(k,-.05,.06),LC,size=(.035,.08),press=.6)      # earth, bits and a few leaves between edging and posts
     def heap(k):      # thick against the posts and in hollows, thin next to the stone
+        if cl<.5: return U(k,PAVE+.01,.06)
         q=U(4*k,PAVE-.004,.24)
         if kind=='full': w=np.where(q[:,1]<PAVE+.045,1.5,1.)*(.55+.45*(1-wob(q[:,0])*(q[:,1]<-.05)))
         else: w=np.clip(.30+1.1*(q[:,1]-PAVE)/.30,0,1.15)*(.35+.65*np.exp(-(((q[:,0]-cx[:,None])/.16)**2+((q[:,1]-cy[:,None])/.12)**2)).sum(0).clip(0,1))*(.45+.55*(1-wob(q[:,0])))
@@ -102,15 +103,15 @@ def crumb_sheet(v):
     rs=RNG(1700+v); b=Bed(rs); b.H[:]=0; global GY0,GY1; n=(26,46,80)[v]; y=lambda k:np.where(rs.random(k)<.45,rs.choice([-.385,.385,-.5,.5],k)+rs.normal(0,.030,k),rs.uniform(-.54,.54,k)); at=lambda k:np.c_[rs.uniform(-.5,.5,k),y(k)]; b.crumbs(n,at,(.003,.014)); b.leaves((2,4,8)[v],at,leaf_kinds(True),size=(.040,.085),press=.92,tilt=.04); b.done('crumbs_'+'abc'[v])
 def make():
     colours(); [piece(k,v) for k in KIND for v in range(6)]; [crumb_sheet(v) for v in range(3)]; [floor(k,v) for k in FLOOR for v in range(3)]
-FLOOR=dict(thin=(150,120),mid=(420,220),full=(900,320))      # leaves and crumbs on a square metre
+FLOOR=dict(small=(230,90),thin=(150,120),mid=(420,220),full=(900,320))      # leaves and crumbs on a square metre
 def floor(kind,v):
     """leaves on the forest floor: about 1 m across with a ragged edge, lies on the soil of the land"""
-    global GX0,GX1,GY0,GY1,NX,NY; old=(GX0,GX1,GY0,GY1,NX,NY); GX0,GX1,GY0,GY1=-.70,.70,-.70,.70; NX=NY=int(round(1.4/RES))+1; rs=RNG(1750+10*list(FLOOR).index(kind)+v); b=Bed(rs); n,nc=FLOOR[kind]; g=gaussian_filter(rs.normal(0,1,(NY,NX)),12); b.H=.004*g/g.std(); cx=rs.uniform(-.45,.45,(5,2))
-    def at(k): q=rs.uniform(-.62,.62,(4*k,2)); r=np.linalg.norm(q,axis=1); w=np.clip((.63-r)/.16,0,1)*(.30+.70*np.exp(-((q[:,None]-cx[None])**2).sum(2)/.045).sum(1).clip(0,1)); return q[rs.choice(len(q),k,replace=False,p=w/w.sum())]
-    k1=int(n*.70); b.crumbs(nc,at); b.leaves(k1,at,leaf_kinds(False),size=(.035,.085),press=.60,tilt=.10); b.twig(dict(thin=3,mid=6,full=8)[kind],at); b.leaves(n-k1,at,leaf_kinds(True),size=(.040,.095),press=.72); b.done('floor_%s_%s'%(kind,'abc'[v]),damp=.50,leaves=n); GX0,GX1,GY0,GY1,NX,NY=old
+    global GX0,GX1,GY0,GY1,NX,NY; old=(GX0,GX1,GY0,GY1,NX,NY); GX0,GX1,GY0,GY1=-.70,.70,-.70,.70; NX=NY=int(round(1.4/RES))+1; rs=RNG(1750+10*list(FLOOR).index(kind)+v); b=Bed(rs); n,nc=FLOOR[kind]; g=gaussian_filter(rs.normal(0,1,(NY,NX)),12); b.H=.004*g/g.std(); Rd=.36 if kind=='small' else .63; cx=rs.uniform(-.7,.7,(5,2))*Rd
+    def at(k): q=rs.uniform(-Rd,Rd,(5*k,2)); r=np.linalg.norm(q,axis=1); w=np.clip((Rd-r)/(.25*Rd),0,1)*(.30+.70*np.exp(-((q[:,None]-cx[None])**2).sum(2)/.045).sum(1).clip(0,1)); return q[rs.choice(len(q),k,replace=False,p=w/w.sum())]
+    k1=int(n*.70); b.crumbs(nc,at); b.leaves(k1,at,leaf_kinds(False),size=(.035,.085),press=.60,tilt=.10); b.twig(dict(small=2,thin=3,mid=6,full=8)[kind],at); b.leaves(n-k1,at,leaf_kinds(True),size=(.040,.095),press=.72); b.done('floor_%s_%s'%(kind,'abc'[v]),damp=A(.36,.40,.52),leaves=n); GX0,GX1,GY0,GY1,NX,NY=old
 # ---------------------------------------------------------------- where: both tunnels
 # what the photographs show: (tunnel, side +1 left going up, from, to, kind); elsewhere a slow noise decides
-SEEN=[('right',1,52,72,'full'),('right',-1,52,72,'full'),('right',1,0,8,'mid'),('right',-1,0,8,'full'),('left',1,0,9,'thin'),('left',-1,0,6,'full'),('left',-1,71.5,82,'bare'),('left',1,71.5,82,'bare'),('left',-1,60,71.5,'open'),('left',1,60,71.5,'open')]
+SEEN=[('right',1,52,72,'full'),('right',-1,52,72,'full'),('right',1,0,8,'mid'),('right',-1,0,8,'full'),('left',1,0,9,'thin'),('left',-1,0,6,'full'),('left',-1,71.24,82,'bare'),('left',1,71.24,82,'bare'),('left',-1,59.74,71.24,'open'),('left',1,59.74,71.24,'open')]
 def place():
     sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/site'); from plan import LEFT,RIGHT
     rs=RNG(1800); L=[]
@@ -119,7 +120,7 @@ def place():
     for name,line in (('right',RIGHT),('left',LEFT)):
         t=np.arange(0,line.len,.02)
         for sd in (1,-1):
-            o,_=line.at(t,np.full(len(t),sd*.785)); u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(o,axis=0),axis=1))]; S_=np.interp(np.arange(.38,u[-1]-.1,.5),u,t); n=gaussian_filter(rs.normal(0,1,len(S_)+1),6); n/=n.std(); wet=gaussian_filter(rs.normal(0,1,len(S_)+1),9); last=''; K_=('bare','thin','mid','full')
+            o,_=line.at(t,np.full(len(t),sd*.785)); u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(o,axis=0),axis=1))]; S_=np.interp(np.arange(.88,u[-1]-.1,.5),u,t); n=gaussian_filter(rs.normal(0,1,len(S_)+1),6); n/=n.std(); wet=gaussian_filter(rs.normal(0,1,len(S_)+1),9); last=''; K_=('bare','thin','mid','full')
             for i,s in enumerate(S_):      # steps of half a metre along the strip itself: close together on the inside of a bend
                 k=next((q for a,b,u_,v_,q in SEEN if a==name and b==sd and u_<=s<v_),None)
                 if k is None: k=K_[int(np.digitize(n[i],(-.75,.05,.75)))]; k='open' if k=='bare' and wet[i]>0 else k

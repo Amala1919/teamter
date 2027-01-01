@@ -48,7 +48,7 @@ def torii7(w,lean,hn,r=.0715,sl=(.5,.5),post=('shu_mid','shu_mid'),beam='shu_bea
     thick=lambda x:.75*np.clip((np.abs(x)-xt-.12)/.40,0,1.2)**1.3
     lift=lambda x:.030*np.clip((np.abs(x)-xt+.10)/.60,0,1.2)**1.8
     ub=(-.046,.033) if beam[:2]=='q7' else (0.,.028); v=0. if front else v; beam_(-xn-over[0],xn+over[0],.025,hn,hn+HN,beam,ub[0],size=(.6,1)); beam_(-.055,.055,.021,hn+HN+.0004,hs+.006,post[0],.3,ks=3) if False else block(m,(-.055,-.021,hn+HN),(.055,.021,hs+.006),post[0],bev=.004,tint=bt)
-    beam_(-xt-over[1],xt+over[1],.045,hs,hs+HS,beam,ub[1],bow=lambda x:lift(x)*.45,slant=.20,size=(1,1)); beam_(-xt-over[2],xt+over[2],RD,hs+HS+.0015,hs+HS+HR,'sumi_old',0.,cap,.006,lambda x:lift(x),.55,ks=61,size=(1.4,1))
+    beam_(-xt-over[1],xt+over[1],.045,hs,hs+HS,beam,ub[1],bow=lambda x:lift(x)*.45,slant=.20,size=(1,1)); beam_(-xt-over[2],xt+over[2],RD,hs+HS+.0015,hs+HS+HR,'sumi_old',0.,(.50,.50,.52),.006,lambda x:lift(x),.55,ks=61,size=(1.4,1))
     for q,(s,e) in enumerate(((-1,-1),(-1,1),(1,-1),(1,1))):      # wedges: thin end in, thick end out
         if wedge[q]: x0=s*xn+e*rz(hn)*.97; a=.105*wedge[q]; g=Polygon([(x0,0),(x0+e*a,0),(x0+e*a*1.03,.047),(x0,.022)]); plate(m,g if g.exterior.is_ccw else Polygon(list(g.exterior.coords)[::-1]),.036,post[0],bev=.002,M=move(0,.018,hn+HN+.0005)@turn('x',90),tint=bt)
     if front:
@@ -89,14 +89,14 @@ def rows():
 NAME='夕月山五郎左衛門'
 def columns():
     for key,sd,txt in (('a',1,((-.060,'大正|八年|六月吉日|'+NAME),(.048,'{壬戌二月　建之}'))),('b',-1,((.0,'{十二代目}|'+NAME),))):
-        x,y,r,le,Rr,t=ROWS['stone_'+key]; m=Mesh(); N=96; st=2*np.pi*r/N; zg=float(zz(x,y)); a0=dict(a=.0,b=0.)[key]; mat='q7_column' if os.path.exists(TEX+'/q7_column_a.jpg') else 'granite_old'
+        x,y,r,le,Rr,t=ROWS['stone_'+key]; m=Mesh(); N=96; st=2*np.pi*r/N; zg=float(zz(x,y)); a0=dict(a=.0,b=0.)[key]; mat=have('q7_column_'+key,'granite_old')
         face=math.atan2(-y,-x)      # towards the camera
         def F(p): r_=r*(1-.028*p[...,1])+.0011*pc.wave(np.stack([p[...,0]*1.,p[...,1]*.6,0*p[...,0]],-1),3+ord(key),.34); a=face+p[...,0]/r; c=np.stack([x+sd*le*p[...,1],np.full(p.shape[:-1],y),zg+p[...,1]],-1); return c+np.stack([(r_+p[...,2])*np.cos(a),(r_+p[...,2])*np.sin(a),0*a],-1)
         zq=np.linspace(.1,3.1,400); hz=lambda y:float(np.interp(-y,-CAM.see(F(np.c_[0*zq,zq,0*zq]))[0][:,1],zq)); cols=[]
         for (x0,word,size,y0,y1) in COLT[key]:      # place round the column, text, size, from and to which row of the photograph
-            n_=len(word.replace('{','').replace('}','')); H_=hz(y0)-hz(y1); g,hh=pc.text(word,size,top=hz(y0),pitch=H_/n_/size,font=pc.SYUKU,rough=1.6); g=g.buffer(size*.016).buffer(-size*.004); cols.append(shapely.affinity.translate(g,x0,0))
+            n_=len(word.replace('{','').replace('}','')); H_=hz(y0)-hz(y1); g,hh=pc.text(word,size,top=hz(y0),pitch=H_/n_/size,font=pc.SYUKU,rough=1.6); g=g.buffer(size*.042); cols.append(shapely.affinity.translate(g,x0,0))
         g=unary_union(cols); k=30; lo,hi=.25,3.05
-        pc.carve(m,g,(-k*st,lo,k*st,hi),mat,F=F,strips=st,depth=.0085,slope=.95,levels=4,size=(.5,1.),fill_tint=(.52,.50,.45)); xs=np.arange(k,N-k+1)*st; pc.surf(m,F,xs,np.linspace(lo,hi,22),mat,size=(.5,1.)); xa=np.arange(-k,N-k+1)*st; pc.surf(m,F,xa,np.linspace(-.15,lo,8),mat,size=(.7,1.)); pc.surf(m,F,xa,np.linspace(hi,3.3,4),mat)
+        pc.carve(m,g,(-k*st,lo,k*st,hi),mat,F=F,strips=st,depth=.0125,slope=1.05,levels=5,size=(.5,1.),fill=have('q7_collar','granite_old'),fill_tint=(.62,.60,.52)); xs=np.arange(k,N-k+1)*st; pc.surf(m,F,xs,np.linspace(lo,hi,22),mat,size=(.5,1.)); xa=np.arange(-k,N-k+1)*st; pc.surf(m,F,xa,np.linspace(-.15,lo,8),mat,size=(.7,1.)); pc.surf(m,F,xa,np.linspace(hi,3.3,4),mat)
         R=np.random.default_rng(ord(key)); tt=np.linspace(0,2*np.pi,97); pr=pc_curve([(Rr*1.01,-.2),(Rr*1.01,.012),(Rr*1.0,.045),(Rr*.965,.078),(Rr*.89,t*.93),(Rr*.78,t),(r*1.04,t*1.02),(r*.97,t*.96)]); ph=R.uniform(0,6,4); kk=1+.010*np.sin(2*tt+ph[0])+.006*np.sin(5*tt+ph[1]); kk[-1]=kk[0]
         P=np.stack([np.stack([x+a*(kk if a>r*1.1 else 1)*np.cos(tt),y+a*(kk if a>r*1.1 else 1)*np.sin(tt),zg+z+.003*np.sin(3*tt+ph[2])*(z>.03)],-1) for a,z in pr]); P[:,-1]=P[:,0]; skin(m,P,'q7_collar' if os.path.exists(TEX+'/q7_collar_a.jpg') else 'granite_old',uv=np.stack([np.broadcast_to(tt*Rr*.85,(len(pr),97)),np.repeat(np.r_[0,np.cumsum(np.linalg.norm(np.diff(pr,axis=0),axis=1))][:,None],97,1)],-1),size=(.8,1.)); out('column_'+key,m)
     # what is above the picture still takes light away: tie beam and lintel of the stone torii
@@ -249,19 +249,20 @@ def forest():
     R=np.random.default_rng(41); P_=lambda x,D:(lambda d:(CAM.p+d*(D/d[1]))[:2])(CAM.ray(x,200))
     def tree(g,x,y,sc=1.,rot=None,lean=(0,0)): z=float(G(x,y)); thing('plants/'+g,move(float(x),float(y),z-.05)@turn('x',lean[0])@turn('y',lean[1])@turn('z',R.uniform(0,360) if rot is None else rot)@np.diag([sc,sc,sc*R.uniform(.95,1.08),1.]))
     spots=[]
+    for g,x,D,sc in (('young_a_near',655,10.5,.9),('young_b_near',676,13.,1.),('young_b_near',640,16.,1.2),('under_a_near',662,8.6,.8),('under_b_near',684,9.6,.8),('young_a_mid',690,18.,1.1)): p=P_(x,D); tree(g,*p,sc)      # green behind the sapling, between the two rows
     for g,x,D,sc,le in FIXED: p=P_(x,D); tree(g,*p,sc,lean=le); spots.append(p)
     kinds=('kashi_a','kashi_b','kashi_c','shii_a','shii_b','shii_c','kusu_a','kusu_b','sugi_a','hinoki_a','young_a','young_b','kashi_a','shii_b'); n=0
     for _ in range(5000):
         r=R.uniform(9,46); a=R.uniform(-70,70); x,y=r*math.sin(math.radians(a)),r*math.cos(math.radians(a)); sl,dl,_=near(LW,x,y); sr,dr,_=near(RW,x,y)
-        if abs(dl)<1.9 and sl<29.5 or abs(dr)<1.9 and sr<43 or y<5: continue
-        if any(np.hypot(x-u[0],y-u[1])<(2.5 if r<26 else 3.1) for u in spots): continue
-        spots.append((x,y)); k=kinds[int(R.integers(len(kinds)))]; tree(k+('_mid' if r<30 else '_far'),x,y,R.uniform(.8,1.1)); n+=1
-        if n>=120: break
+        if abs(dl)<4.2 and sl<29.5 or abs(dr)<4.2 and sr<43 or y<5: continue
+        if any(np.hypot(x-u[0],y-u[1])<(3.6 if r<26 else 3.8) for u in spots): continue
+        spots.append((x,y)); k=kinds[int(R.integers(len(kinds)))]; tree(k+('_mid' if r<24 else '_far'),x,y,R.uniform(.8,1.1)); n+=1
+        if n>=62: break
     for _ in range(900):      # behind the camera and to the sides: they only take light away
-        r=R.uniform(5,26); a=R.uniform(75,285); x,y=r*math.sin(math.radians(a)),r*math.cos(math.radians(a))
-        if abs(x)<2.9 and y<0 or any(np.hypot(x-u[0],y-u[1])<3.4 for u in spots): continue
+        r=R.uniform(11,28); a=R.uniform(75,285); x,y=r*math.sin(math.radians(a)),r*math.cos(math.radians(a))
+        if abs(x)<2.9 and y<0 or any(np.hypot(x-u[0],y-u[1])<4.2 for u in spots): continue
         spots.append((x,y)); tree(kinds[int(R.integers(len(kinds)))]+'_far',x,y,R.uniform(.85,1.1)); n+=1
-        if n>=165: break
+        if n>=82: break
     print('trees',n); u=0
     for _ in range(4000):      # green below
         x,y=R.uniform(-9,10),R.uniform(5.2,30); sl,dl,_=near(LW,x,y); sr,dr,_=near(RW,x,y); w=dl<0 and dr>0
@@ -269,14 +270,25 @@ def forest():
         k=R.choice(['fern_a','fern_b','fern_c','fern_d','grass_a','grass_b','grass_c','weed_a','weed_b','weed_c','seedling_a','seedling_b','seedling_c','sasa_a']) if R.random()<.93 else R.choice(['under_a_near','under_b_near','under_c_near']); k=k if y<14 or not k.startswith('fern') else k+'_mid'; tree(str(k),x,y,R.uniform(.7,1.15) if 'under' not in k else R.uniform(.45,.9)); u+=1
         if u>=520: break
     print('undergrowth',u)
-FIXED=[('kusu_a_near',250,12.5,.95,(0,-3)),('shii_a_near',177,15.,.95,(0,1)),('kashi_c_near',192,10.5,.55,(0,14)),('kashi_b_near',612,25.,.9,(0,2)),('shii_b_near',742,13.5,.62,(0,-3)),('shii_c_near',889,33.,1.2,(0,0)),('kashi_a_near',925,25.,.6,(0,4)),('hinoki_b_mid',1057,18.,.62,(0,2)),('kashi_a_near',480,23.,1.,(0,0)),('shii_a_near',330,19.,.9,(0,0)),('kashi_b_near',820,40.,1.1,(0,0)),('shii_b_near',1000,31.,1.,(0,0)),('kashi_c_near',1120,22.,.9,(0,0))]
+FIXED=[('kusu_a_near',250,12.5,.95,(0,-3)),('shii_a_near',177,15.,.95,(0,1)),('kashi_c_near',192,10.5,.55,(0,14)),('kashi_b_mid',612,25.,.9,(0,2)),('shii_b_near',742,13.5,.62,(0,-3)),('shii_c_mid',889,33.,1.2,(0,0)),('kashi_a_mid',925,25.,.6,(0,4)),('hinoki_b_mid',1057,18.,.62,(0,2)),('kashi_a_mid',480,23.,1.,(0,0)),('shii_a_near',330,19.,.9,(0,0)),('kashi_b_mid',820,40.,1.1,(0,0)),('shii_b_near',1000,31.,1.,(0,0)),('kashi_c_near',1120,22.,.9,(0,0))]
 def roofs():
     """what lies on the black boards: cushions of moss on the left front roof, leaves and needles in the joint"""
     m=Mesh(); R=np.random.default_rng(51); f=ROWS['L']['front']; K=Torii(LW,f[0],f[1],f[2],f[3],w=f[4],lean=f[5]); M=MT(K); zt=f[8]+HS+HR+.0015; xt=f[4]-f[5]*f[8]; from scipy.ndimage import gaussian_filter as gf
     x=np.linspace(-xt-.48,xt+.10,420); y=np.linspace(-RD-.003,RD+.003,26); X,Y=np.meshgrid(x,y); n=gf(R.normal(0,1,X.shape),(1.6,2.6)); n/=n.std(); w=gf(R.normal(0,1,X.shape),(5,16)); w/=w.std(); env=np.interp(x,[-xt-.5,-xt+.1,-xt+.5,-xt+.9,0,.35,xt-.35,xt-.12,xt+.05,xt+.1],[.9,1.15,1.0,.55,.30,.25,.35,1.1,.9,.1]); h=.0085*env*(1+.75*n+.9*w)-.0060; edge=(np.minimum(np.linspace(0,1,26),np.linspace(1,0,26))*13)[:,None]; h=h*np.clip(edge,0,1)**.5-.004*(edge<.5); h=h.T if False else h; lift=.030*np.clip((np.abs(X)-xt+.10)/.60,0,1.2)**1.8; skin(m,np.stack([X,Y*1.03,zt+lift+h],-1),'moss',uv=np.stack([X,Y],-1),tint=(.75,.72,.55)); q=Mesh(); q.join(m,M); out('roofmoss',q)
     for i in range(70):
         u=R.choice([R.uniform(-xt-.4,-xt+1.,),R.uniform(xt-.5,xt+.1)],p=(.6,.4)); p=(M@np.array([u,R.uniform(-.055,.03),zt+.004,1.]))[:3]; thing('plants/moss_'+'abcde'[int(R.integers(5))],move(*p)@turn('z',R.uniform(0,360))@np.diag([.42,.42,.30,1.]))
+LEAFS=[(219,695,13,20,'y'),(222,808,14,70,'y'),(893,677,13,160,'y'),(907,679,10,20,'y'),(1256,779,15,10,'y'),(580,772,11,5,'o'),(557,828,13,10,'o'),(1004,788,18,-15,'o'),(1000,695,7,10,'b'),(755,732,13,10,'t'),(1012,725,15,0,'t'),(317,703,18,-4,'p'),(140,700,12,20,'p'),(650,672,9,35,'y'),(675,669,9,80,'y'),(595,702,10,10,'t'),(985,640,9,80,'r'),(385,573,8,60,'o'),(430,686,9,0,'t'),(790,664,12,0,'o'),(848,704,9,0,'o'),(310,842,10,15,'b'),(715,834,9,0,'o'),(246,742,8,70,'t'),(183,697,13,10,'t'),(700,652,14,30,'t'),(630,662,11,0,'p'),(470,652,8,5,'t'),(1075,720,9,10,'t'),(1130,795,14,30,'p'),(1118,818,15,10,'t'),(1150,815,17,20,'t'),(1085,752,14,-50,'p'),(1092,764,12,60,'t'),(170,786,21,35,'p'),(166,797,10,0,'p'),(162,808,18,10,'t'),(155,838,12,15,'t'),(120,848,15,30,'o'),(95,836,10,60,'t'),(150,735,15,15,'t'),(172,745,17,20,'o'),(178,758,16,35,'t'),(188,738,13,0,'b'),(1145,838,13,-20,'o'),(1160,832,15,10,'t'),(1098,742,13,15,'t'),(1120,740,12,60,'b')]
+STONE_=[(246,842,9),(263,845,8),(272,835,7),(130,809,7),(262,752,8),(140,758,6),(1128,834,10),(1125,808,9),(1163,840,8),(1158,836,6),(1246,841,11),(1235,845,7),(1107,754,8),(1142,800,6),(1180,843,6),(60,849,14),(1055,677,9),(1104,676,13),(178,750,6),(192,750,7)]
+def litter():
+    """the single leaves and pebbles that one sees in the photograph, at their places"""
+    R=np.random.default_rng(61); m=Mesh(); col=dict(y=('dry_ochre',(2.1,2.0,.55)),o=('dry_ochre',(1.7,.95,.55)),t=('dry_tan',(1.25,1.2,1.15)),p=('dry_pale',(1.15,1.15,1.15)),b=('dry_brown',(1.1,1.1,1.1)),r=('dry_red',(1.6,.9,.9))); soil=lambda x,y:(y>728 and (x<205 or x>1062))
+    for x,y,px,an,c in LEAFS:
+        p=on(x,y); d=float((p-CAM.p)@CAM.f); l=px*d/CAM.F*1.15; w=l*R.uniform(.36,.50); a=math.radians(an+R.uniform(-15,15)+180*(R.random()<.5)); v=np.linspace(0,1,9); u=np.array([-1,-.5,0,.5,1.]); hw=np.interp(v,[0,.08,.25,.48,.72,.9,1],[.04,.35,.80,1.,.78,.35,.0])*w/2; cu=R.uniform(.15,.6)*R.choice([-1,1],p=(.3,.7)); ar=R.uniform(-.2,.5); X=u[None]*hw[:,None]; Y=np.broadcast_to((v[:,None]-.5)*l,X.shape); Z=cu*np.abs(u)[None]*hw[:,None]+ar*((v[:,None]-.5)**2)*l*1.2+.0008*np.sin(v[:,None]*17+u[None]*2); Z=Z-Z.min()+.0012; P=np.stack([X*math.cos(a)-Y*math.sin(a)+p[0],X*math.sin(a)+Y*math.cos(a)+p[1],Z],-1); g=zz(P[...,0],P[...,1])-(.040 if soil(x,y) else .001); P[...,2]+=g; mt,tn=col[c]; skin(m,P,mt,bucket='leaf',uv=np.stack([np.broadcast_to(u*.5+.5,X.shape),np.broadcast_to(v[:,None],X.shape)],-1),tint=tuple(np.array(tn)*R.uniform(.85,1.1)))
+    for x,y,px in STONE_:
+        p=on(x,y); d=float((p-CAM.p)@CAM.f); r=px*d/CAM.F*.62; n,k=9,16; th=np.linspace(-.5*np.pi,.5*np.pi,n); ph=np.linspace(0,2*np.pi,k+1); e=R.uniform(.62,.85); h=R.uniform(.42,.6); a=R.uniform(0,3.1); lump=1+.05*np.sin(3*ph+a)+.04*np.sin(2*ph+2*a); lump[-1]=lump[0]; Q=np.stack([np.cos(th)[:,None]*np.cos(ph)*lump*r,np.cos(th)[:,None]*np.sin(ph)*lump*r*e,np.sin(th)[:,None]*np.ones(k+1)*r*h],-1); c,q=math.cos(a),math.sin(a); Q=np.stack([Q[...,0]*c-Q[...,1]*q,Q[...,0]*q+Q[...,1]*c,Q[...,2]],-1)+A(p[0],p[1],float(zz(p[0],p[1]))-(.044 if soil(x,y) else .03)+r*h*.55); skin(m,Q,'pebble',tint=tuple(A(.92,1.,1.12)*R.uniform(.55,1.5)))
+    pc_heal(m); out('litter',m)
 def main(w):
+    if 'litter' in w: litter()
     if 'forest' in w: forest()
     if 'roofs' in w: roofs()
     if 'marker' in w: marker()
@@ -289,7 +301,7 @@ def main(w):
     if 'paving' in w: paving()
     if 'drain' in w: drain()
     if 'land' in w: land()
-ALL=['rows','columns','paving','drain','land','marker','board','sapling','beds','lanterns','forest','roofs']
+ALL=['rows','columns','paving','drain','land','marker','board','sapling','beds','lanterns','forest','roofs','litter']
 if __name__=='__main__':
     w=sys.argv[1:] or ALL; main(w); f=OUT+'/fk_things.json'; old=json.load(open(f)) if os.path.exists(f) else []; new={t['geo'] for t in THINGS}
     if 'rows' in w: old=[t for t in old if 'fk_row' not in t['geo']]

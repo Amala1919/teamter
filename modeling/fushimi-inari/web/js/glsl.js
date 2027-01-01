@@ -207,7 +207,7 @@ void main(){
   vec3 N = normalize(vN), D = -vQ; float dist = length(D); vec3 V = D/dist, alb = t.rgb*vT.rgb; float age = vS.y; alb *= mix(.82, 1.18, fract(age*7.3))*(1.+vec3(.14, 0., -.1)*(age-.5)); float tr = k0.z;
   float sh = sunAt(vP, N, vS.x, 1.)*uDay, nl = dot(N, uSunD), into = sat(dot(-V, uSunD)); vec3 S = uSun*sh, thru = alb*k1.rgb;
   vec3 col = alb*(1.-tr)*(S*sat((nl+.25)/1.25)+vE)/PI+thru*tr*(S*(sat(.35-.65*nl)+.9*pow(into, 5.))+vE*.8)/PI; float nv = abs(dot(N, V)), wet = mix(uWet.x, uWet.y, smoothstep(62., 104., vP.x))*(1.-vX.z), rough = mix(k0.y, .3, wet*.5);
-  col += refl(reflect(-V, N*sign(dot(N, V))), rough, vX.w, vE)*(.015+.22*pow(1.-nv, 5.))*sat(1.2-rough); if (nl > 0.) col += sunSpec(N, V, max(rough, .25), vec3(.04))*sh*.6;
+  col += refl(reflect(-V, N*sign(dot(N, V))), rough, vX.w, vE)*(.015+.22*pow(1.-nv, 5.))*sat(1.2-rough); if (nl > 0.) col += k0.w > .5 ? sunSpec(N, V, max(rough, .60), vec3(.04))*sh*.30*(.4+1.2*smoothstep(.05, .2, lum(t.rgb)*3.)) : sunSpec(N, V, max(rough, .30), vec3(.04))*sh*.6;      // the normals of twig pictures are those of the whole crown: their gloss is spread over many leaves
   oC = vec4(min(veil(col, vP), vec3(200.)), a);
 }`;
 

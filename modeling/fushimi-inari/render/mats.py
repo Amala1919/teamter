@@ -6,7 +6,7 @@ def js(f): return json.load(open(f)) if os.path.exists(f) else {}
 MAT,SIGNS,LEAVES=js(TEX+'/materials.json'),js(TEX+'/signs.json'),js(TEX+'/leaves.json')
 FALL=dict(shu=(.60,.070,.016),black=(.018,.018,.02),granite=(.27,.255,.235),wood=(.20,.13,.08),moss=(.05,.07,.016),soil=(.05,.034,.02),hiwada=(.10,.075,.055),copper=(.16,.34,.28),plaster=(.75,.73,.68),gold=(.9,.6,.22),bark=(.12,.09,.065),leaf=(.045,.09,.02))
 GLOSS=dict(coat=None,rough=.14)      # fresh varnish on all posts of a picture
-FLOOR=dict(tint=1.,relief=1.)      # the paving of the tunnels: dry and pale or damp and dark, set per picture
+FLOOR=dict(tint=1.,relief=1.)      # the paving of the tunnels: damp and dark as it is, or dry=1 for the dry pale stone, set per picture
 WET=dict(v=0.)      # how wet the world is, 0..1; set before the materials are made
 def image(f,data=False):
     i=bpy.data.images.load(f,check_existing=True)
@@ -36,7 +36,7 @@ class Net:
     def scale(s,col,v): x=s.n('VectorMath',operation='SCALE'); s.put(col,x.inputs[0]); s.put(v,x.inputs['Scale']); return x.outputs[0]
     def tex(s,f,co,data=False): x=s.n('TexImage'); x.image=image(f,data); x.interpolation='Cubic' if data else 'Linear'; s.put(co,x.inputs[0]); return x
 def surface(name,glow=False):
-    q=MAT.get(name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
+    q=MAT.get('granite_dry' if name=='granite_pave' and FLOOR.get('dry') else name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
     tile=q.get('tile',[1.,1.]); tile=[tile,tile] if not isinstance(tile,list) else tile; uv=g.n('UVMap',uv_map='UVMap').outputs[0]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/tile[0],1/tile[1],1); co=mp.outputs[0]; geo=g.n('NewGeometry'); pos=geo.outputs['Position']; nz=g.sep(geo.outputs['Normal'])[2]; oi=g.n('ObjectInfo'); rnd=oi.outputs['Random']
     if name[:4]=='shu_': sh=g.n('CombineXYZ'); g.put(g.math('MULTIPLY',rnd,7.31),sh.inputs[0]) if name!='shu_beam' else None; g.put(g.math('MULTIPLY',rnd,23.7),sh.inputs[1]); g.put(sh.outputs[0],mp.inputs[1])      # every torii shows another part of the picture
     big=g.noise(pos,.55,3); mid=g.noise(pos,3.1,5,.6); fine=g.noise(pos,23.,6,.62); size=g.sep(g.attr('size',out='Vector')); moss_k,wear_k=size[0],size[1]; dry=g.attr('dry','OBJECT','Fac')
@@ -102,6 +102,7 @@ def material(bucket,name,glow=False):
     k=(bucket,name,glow)
     if k not in _mt: _mt[k]=picture(name,glow) if bucket=='sign' else foliage(name) if bucket=='leaf' else surface(name,glow)
     return _mt[k]
+EARTH=dict(litter=(.35,.50,.92),soil=(.43,.45,.51),moss=(.62,.62,.62))      # measured beside photograph 07: the floor of the real wood is darker and far less orange
 def earth(layers):
     """forest floor: 'mix:litter+soil+moss'. tint = weights of the three (r, g, b); the heights of the pictures decide who wins at the border"""
     m=bpy.data.materials.new('mix'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); uv=g.n('UVMap',uv_map='UVMap').outputs[0]; pos=g.n('NewGeometry').outputs['Position']; W=g.sep(g.attr('tint')); mid=g.noise(pos,2.2,5,.62); big=g.noise(pos,.35,3); C=R=N_=H=None; best=None
@@ -109,6 +110,7 @@ def earth(layers):
         q=MAT.get(l,{}); t=q.get('tile',[2,2]); t=t if isinstance(t,list) else [t,t]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/t[0],1/t[1],1); mp.inputs[2].default_value=(0,0,.5*i); co=mp.outputs[0]
         if q.get('a') and os.path.exists(TEX+'/'+q['a']): c=g.tex(TEX+'/'+q['a'],co).outputs[0]; r=g.sep(g.tex(TEX+'/'+q['r'],co,True).outputs[0])[0] if q.get('r') else .9; h=g.sep(g.tex(TEX+'/'+q['h'],co,True).outputs[0])[0] if q.get('h') else mid; n=g.tex(TEX+'/'+q['n'],co,True).outputs[0] if q.get('n') else (.5,.5,1,1)
         else: c=(*FALL.get(l,(.05,.04,.03)),1); r=.9; h=mid; n=(.5,.5,1,1)
+        if l in EARTH: c=g.mix(1.,c,EARTH[l],'MULTIPLY')
         v=g.math('ADD',g.math('ADD',g.math('MULTIPLY',W[i],1.6),g.math('MULTIPLY',h,.5)),g.math('MULTIPLY',mid if i!=1 else big,.55))
         if C is None: C,R,N_,best=c,r,n,v
         else: k=g.ramp(g.math('SUBTRACT',v,best),-.07,.07); C=g.mix(k,C,c); R=g.lerp(k,R,r); N_=g.mix(k,N_,n); best=g.math('MAXIMUM',best,v)

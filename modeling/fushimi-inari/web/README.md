@@ -24,6 +24,8 @@ Needs `simp.cjs` -> meshoptimizer 1.x for node (`MOPT`), Playwright, a local cop
 - **Order of baking:** shapes, then `bake.py points`, then `run`. After any change of shapes the light must be baked again; `pack.py` stops when numbers do not fit.
 - **Lanterns** are always the `_on` version; their glow is switched on at dusk by `uLamp`.
 
+**State:** `bake.py` has not been run yet (neither trial nor full); the page shows the stand-in light of `light.py`. First run: `./all.sh light page` after the shapes are final, then `./all.sh dusk page`.
+
 ## Formats of the data set (for Unity)
 `mesh/*.npz`: per bucket (`solid`, `land`, `leaf`, `sign`) `pos nrm uv tint glow size(moss, wear) mat(name) t0 t1 t2 ..` (triangles per level, all on the same points); metres, x east, y north, z up, counter-clockwise outside. uv in metres for `solid`, 0..1 in the rect of `leaf.json` for `leaf`, 0..1 of the sheet for `sign`. `shapes_s/b.npz`: places of the points for each of the 16 / 12 torii shapes; `strips`: post axis and the four strips of letters. `scene.npz`: `<model>.m` 3x4 matrices, `<model>.f` text number, shape, dry, throws shadow.
 

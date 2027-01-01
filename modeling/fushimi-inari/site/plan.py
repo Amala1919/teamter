@@ -15,14 +15,15 @@ END=Line([(249.5,-70.7),(254,-70.4),(262,-69.8)])
 # ---- level ground: polygon (x, y) and height, or (height at the first corner edge, height at the far edge, direction)
 def rect(u0,u1,v0,v1): return [tuple(hall(u,v)) for u,v in ((u0,v0),(u1,v0),(u1,v1),(u0,v1))]
 FLAT=dict(
- podium=dict(poly=rect(-6.6,6.6,-17,13.5),z=39.86),
+ basin=dict(poly=rect(-13.6,-9.1,5.0,15.6),z=37.62),
+ podium=dict(poly=rect(-7.0,6.6,-17,13.5),z=39.86),
  court=dict(poly=rect(6.6,33.2,-26,29),z=(40.02,40.46)),
  upper=dict(poly=rect(36.0,76.5,-22,31.5),z=42.34),
  terrace=dict(poly=[(92.2,29.8),(104,29.8),(104,51),(83.5,49),(83.5,38.5),(92.2,37.6)],z=46.95),
  square=dict(poly=[(250.2,-60.5),(276,-60.5),(276,-88),(259,-88),(258,-78.5),(250.2,-76.3)],z=60.0))
 # ---- stairs: foot line (two points, left to right seen going up), run direction, steps, tread, heights
 STAIRS=dict(
- gate=dict(foot=(tuple(hall(-13.5,4.25)),tuple(hall(-13.5,-4.25))),n=14,tread=.47,z0=37.33,z1=39.86),
+ gate=dict(foot=(tuple(hall(-13.51,4.6)),tuple(hall(-13.51,-4.35))),n=13,tread=.50,z0=37.567,z1=39.80),      # measured on photographs; the stones are made by approach/front.py
  inner=dict(foot=(tuple(hall(32.9,5.2)),tuple(hall(32.9,-5.2))),n=11,tread=.33,z0=40.46,z1=42.34),
  back1=dict(foot=((72.4,36.6),(72.4,30.0)),n=18,tread=.64,z0=42.50,z1=45.35),
  back2=dict(foot=((88.0,36.6),(88.0,30.0)),n=10,tread=.42,z0=45.45,z1=46.95),

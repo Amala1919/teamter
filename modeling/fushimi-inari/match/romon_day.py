@@ -1,0 +1,46 @@
+"""What was there on one day only, for the picture `q_romon` -> geo/match/rm_*.npz and match/romon_day.json (names and places). The place itself is made by approach/front.py and halls/coat.py"""
+import sys,os; HERE_=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[os.path.dirname(HERE_)+'/approach',HERE_]
+from front import *
+def street():
+    """what people put there: cones with a striped bar, a notice with drawings, bamboo stand"""
+    m=Mesh(); W_='paper'; 
+    for x,y,t in ((-7.86,-13.15,.14),(-5.55,-13.52,-.08)):
+        M=place((x,y,Z0+.005),t); M=M@np.array([[1,0,.02,0],[0,1,0,0],[0,0,1,0],[0,0,0,1.]]); lathe(m,[(.165,.022),(.150,.03),(.033,.70),(.030,.715),(.016,.732),(0,.735)],W_,M=M,n=28,tint=(1.10,1.13,1.18)); plate(m,rect(-.20,-.20,.20,.20).buffer(.01),.022,W_,.005,2,M,tint=(1.05,1.08,1.12)); plate(m,rect(-.215,-.215,.215,.215),.008,'sumi_old',.002,1,M@move(0,0,-.004),tint=(.9,.9,.9))
+        for i,c in enumerate('伏見稲荷大社'):      # lettering of the place, in red, down the front
+            from halls.fittings import letters_gilt; z=.50-i*.062; r=.150-(z-.03)*(.117/.67); g=letters_gilt(c,.050,.050,seed=30+i); q=Mesh(); plate(q,g,.0012,'cloth_red',0,1,frame((0,-r-.001,z),(1,0,0),unit(A(0,.172,.98)),unit(A(0,-.98,.172))),back=False,tint=(1.0,2.2,2.6)); m.join(q,M)
+    a,b=A(-9.6,-13.12,-1.68),A(-5.57,-13.5,-1.655); n=18; L=b-a
+    for i in range(n): p,q=a+L*i/n,a+L*(i+1)/n; s=lambda t:A(0,0,-.012*math.sin(math.pi*t)); tube(m,[p+s(i/n),q+s((i+1)/n)],.0155,W_ if i%2 else 'cloth_red',12,ends=False,tint=(1.1,1.12,1.15) if i%2 else (1.2,1.3,1.3))
+    # notice: how to use the basin, invented drawing of lines only
+    F=frame((-8.95,-12.45,-1.0),(1,0,0),(0,0,1),(0,-1,0)); plate(m,rect(-.60,0,.66,.52),.012,W_,.002,1,F,tint=(.40,.43,.49)); R=RNG(7)
+    from halls.fittings import letters_gilt
+    for i,c in enumerate('つかいかた'): g=letters_gilt(c,.085,.085,seed=50+i); plate(m,affinity.translate(g,.02+i*.105,.43),.003,'sumi',0,1,F@move(0,0,.0115),back=False)
+    for k,(x,y) in enumerate(((-.05,.20),(.22,.18),(.47,.19))):
+        t=np.linspace(0,2*np.pi,24); tube(m,[(F@A(x-.07+.05*math.cos(v),y+.06+.055*math.sin(v),.014,1))[:3] for v in t],.0025,'sumi',5,ends=False); 
+        for j in range(5): p=np.cumsum(R.normal(0,.022,(7,2)),0)+(x+R.uniform(-.06,.06),y+R.uniform(-.14,.05)); tube(m,[(F@A(u_,np.clip(v_,.02,.5),.014,1))[:3] for u_,v_ in p],.002,'sumi',5,ends=False)
+    for x in (-9.3,-8.45): tube(m,[(x,-12.40,-2.3),(x,-12.40,-.9)],.02,'sumi_old',10,tint=(4,4,4.2))
+    for p,q,r in (((-8.50,-13.0,-2.3),(-8.46,-13.0,-1.03),.032),((-8.75,-12.98,-1.24),(-8.28,-13.02,-1.20),.030),((-8.60,-13.06,-1.10),(-8.33,-12.96,-1.06),.026)): tube(m,[A(*p)+(A(*q)-A(*p))*t for t in (0,.3,.31,.32,.66,.67,.68,1)],[r,r,r*1.15,r,r,r*1.15,r,r],'bamboo',14,tint=(2.1,1.35,1.0))
+    return m
+def papers():
+    """small signs and papers: two plates at the posts of the passage, a wooden board behind the hedge, four paper zigzags"""
+    m=Mesh(); R=RNG(17)
+    for u in (561,720):
+        c=on(u,609,1,-3.05); M=frame(c,(1,0,0),(0,0,1),(0,-1,0)); plate(m,rect(-.05,-.15,.05,.12),.02,'paper',.004,1,M,tint=(1.1,1.1,1.1)); plate(m,rect(-.030,-.115,.030,.09),.022,'cloth_red',.002,1,M,back=False,tint=(1.3,2.,2.)); plate(m,rect(-.008,-.09,.008,.07),.024,'paper',0,1,M,back=False)
+    c=on(213,598,1,-7.15); M=frame(c,(1,0,0),(0,0,1),(0,-1,0)); plate(m,Polygon([(-.14,-.30),(.14,-.30),(.14,.20),(0,.27),(-.14,.20)]),.025,'wood_hinoki',.004,1,M,tint=(.95,.80,.52)); plate(m,Point(0,-.14).buffer(.085).difference(Point(0,-.14).buffer(.062)),.028,'sumi',0,1,M,back=False); plate(m,affinity.rotate(rect(-.07,-.15,.07,-.13),40),.028,'sumi',0,1,M,back=False); plate(m,rect(-.018,-.02,.018,.18),.028,'sumi_old',0,1,M,back=False,tint=(2,2,2))
+    for u in (587,622,660,696):
+        c=on(u,537,1,13.3); x=0.; 
+        for i in range(4): w=.11; P=[(c[0]+x-.02-w/2*(1 if i else .5),c[1],c[2]-.14*(i+1)),(c[0]+x-.02+w/2,c[1],c[2]-.14*(i+1)-.03),(c[0]+x+w/2,c[1],c[2]-.14*i+.02),(c[0]+x-w/2,c[1],c[2]-.14*i+.05)]; m.quad('solid',P,'paper',tint=(1.1,1.1,1.1)); x+=(.045 if i%2 else -.045)
+    for _ in range(26):      # crumbs and bits of leaf on the swept stone
+        x,y=R.uniform(-6.5,6.5),R.uniform(-17.5,-13.7); r=R.uniform(.006,.016); a=R.uniform(0,6.28); m.add('solid',[(x+r*k_*math.cos(a+t),y+r*math.sin(a+t),Z0+.004+.004*(t>2)) for t,k_ in ((0,1.6),(1.6,.6),(3.1,1.5),(4.6,.5))],[(0,1,2),(0,2,3)],[(0,0),(.01,0),(.01,.01),(0,.01)],'wood_dark',nrm=(0,0,1),tint=(1.,.8,.6) if _%3 else (2.5,1.8,.9))
+    for i,u in enumerate((612,624,635,648,660,671,682)):
+        c=on(u+R.normal(0,1),571+R.normal(0,2),1,20.5); tube(m,[c+A(.07*math.sin(t),0,.30*math.cos(t)) for t in np.linspace(0,2*np.pi,16)],.035,'paper',6,tint=(.85,.85,.85),ends=False)
+    for u0,u1 in ((577,597),(608,628),(632,655),(660,678),(688,703)): a_,b_=on(u0,589,1,21.),on(u1,589,1,21.); m.quad('solid',[a_-A(0,0,.12),b_-A(0,0,.12),b_+A(0,0,.12),a_+A(0,0,.12)],'paper',tint=(.55,.54,.52))
+    for u in (588,695): c=on(u,584,1,13.6); rbox(m,(c[0]-.16,13.5,c[2]-.9),(c[0]+.16,13.8,c[2]+.05),'q_shu',.01,.3,(0,0,0),skip='z'); rbox(m,(c[0]-.24,13.45,c[2]+.05),(c[0]+.24,13.85,c[2]+.14),'plaster',.01,.3,(0,0,0),skip='z')
+    for u0,u1 in ((571,601),(603,629),(661,684),(686,714)):
+        a_,b_=on(u0,617.5,1,13.45),on(u1,606,1,13.45); w_,h_=b_[0]-a_[0],b_[2]-a_[2]; n_=max(2,int(round(w_/.155))); plate(m,rect(0,0,w_,h_).difference(unary_union([Point((i_+.5)*w_/n_,h_*.55).buffer(.045,8) for i_ in range(n_)])),.03,'q_shu',.004,1,frame(a_,(1,0,0),(0,0,1),(0,-1,0)),tint=(1.1,1.1,1.1))
+    a_,b_=on(631,607,1,12.9),on(657,600,1,12.9); rbox(m,(a_[0],12.9,a_[2]),(b_[0],13.3,b_[2]),'plaster',.02,.3,(0,0,0),skip='z',tint=(.8,.8,.8))
+    return m
+DAY=dict(rm_street=street,rm_papers=papers)
+if __name__=='__main__':
+    for n,f in DAY.items():
+        if len(sys.argv)<2 or n in sys.argv[1:]: keep('match/'+n,f())
+    json.dump([dict(geo='match/'+n,m=G[:3].round(6).ravel().tolist()) for n in DAY],open(HERE+'/match/romon_day.json','w'),indent=0)

@@ -87,39 +87,50 @@ def standing(on=False):
     return m
 def _cove(G,mat): q=Mesh(); N=np.cross(np.gradient(G,axis=1),np.gradient(G,axis=0)); r,c=G.shape[:2]; q.add('solid',G.reshape(-1,3),grid_tri(r,c),np.stack([G[...,0],G[...,2]*1.3],-1).reshape(-1,2),mat,nrm=unit(N).reshape(-1,3)); return q
 def hanging(on=False):
-    """the tunnel lantern: black lacquered frame widening downwards, four panes behind gilt lattices, copper roof with bars that reach past the corners, ball, ring and hook. Origin = top of the hook, foot at z=-.38 (body 17.5 cm, 25 cm over the corners; 46 cm over the tips of the roof)"""
-    m=Mesh(); K='sumi'; z0,zt=.050,.300; a0,a1=.118,.098; sc=lambda p:np.stack([p[...,0]*(1+(a1/a0-1)*(p[...,2]-z0)/(zt-z0)),p[...,1]*(1+(a1/a0-1)*(p[...,2]-z0)/(zt-z0)),p[...,2]],-1); b=Mesh(); t=.016
-    from shapely.geometry import Point,LineString
+    """the tunnel lantern in true size, measured on photographs: black wooden frame widening downwards, greyish panes behind thin gilt lattices, low four-sided roof with a green-grey copper edge, bars that reach past the corners, ball, iron ring and hook, thin wires. 41 cm over the tips of the bars, body 20 cm high. Origin = top of the hook, foot at z=-.352, middle of the panes at z=-.228"""
+    from shapely.geometry import Point,LineString; from sdf import curve; m=Mesh(); K="sumi"; H_=.352; z0,zt=.043,.204; a0,a1=.0835,.0765; t=.0150; b=Mesh()      # a0, a1 = half width of the body below and above
+    sc=lambda p:np.stack([p[...,0]*(1+(a1/a0-1)*(p[...,2]-z0)/(zt-z0)),p[...,1]*(1+(a1/a0-1)*(p[...,2]-z0)/(zt-z0)),p[...,2]],-1); DU=(1.5,1.42,1.30)
     for sx in (-1,1):
-        for sy in (-1,1): x0,x1=sorted((sx*a0,sx*(a0-t))); y0,y1=sorted((sy*a0,sy*(a0-t))); block(b,(x0,y0,0),(x1,y1,zt),K,bev=.0015); block(b,(x0-.003,y0-.003,-.004),(x1+.003,y1+.003,.012),K,bev=.002)
-    w=a0-t; zp0,zp1=z0+.040,zt-.048; zm=(zp0+zp1)/2; pw,ph=2*w-.012,zp1-zp0; el=lambda a,c:shapely.affinity.scale(Point(0,0).buffer(1,24),a,c)
-    lat=[box(-pw/2,-ph/2,pw/2,ph/2).difference(box(-pw/2+.0045,-ph/2+.0045,pw/2-.0045,ph/2-.0045))]; A_,C_=pw*.285,ph*.40
-    lat+=[el(A_,C_).difference(el(A_-.0032,C_-.0032))]+[el(A_*f,C_*f).difference(el(A_*f-.0011,C_*f-.0011)) for f in (.84,.72,.60,.48)]
-    lat+=[LineString([(A_*.36*np.sin(u),C_*.36*np.cos(u)),(A_*.97*np.sin(u),C_*.97*np.cos(u))]).buffer(.0007) for u in np.arange(36)*np.pi/18]
-    for s in (-1,1): lat+=[box(min(s*A_*.98,s*pw/2),d-.0012,max(s*A_*.98,s*pw/2),d+.0012) for d in (-.004,.004)]+[box(d-.0012,min(s*C_*.98,s*ph/2),d+.0012,max(s*C_*.98,s*ph/2)) for d in (-.004,.004)]
-    petals=unary_union([shapely.affinity.rotate(shapely.affinity.translate(el(.0062,.0115),0,.0125),60*i,origin=(0,0)) for i in range(6)]).difference(Point(0,0).buffer(.0035)).union(Point(0,0).buffer(.0024)); lat+=[shapely.affinity.scale(petals,A_*.36/.024,C_*.36/.024*.98,origin=(0,0))]; lattice=unary_union(lat).simplify(.00012)
+        for sy in (-1,1): x0,x1=sorted((sx*a0,sx*(a0-t))); y0,y1=sorted((sy*a0,sy*(a0-t))); block(b,(x0,y0,.004),(x1,y1,zt),K,bev=.0015); block(b,(x0-.0045,y0-.0045,0),(x1+.0045,y1+.0045,.013),K,bev=.002); block(b,(x0-.0025,y0-.0025,.013),(x1+.0025,y1+.0025,.019),K,bev=.0015)
+    w=a0-t; zp0,zp1=.073,.1745; zm=(zp0+zp1)/2; pw,ph=2*w-.004,zp1-zp0; el=lambda a,c:shapely.affinity.scale(Point(0,0).buffer(1,32),a,c); sub=lambda a,c,d:el(a,c).difference(el(a-d,c-d)); A_,C_=.0315,.0365; GO=dict(tint=(.60,.415,.115),size=(.3,1.))
+    L1=[box(-pw/2,-ph/2,pw/2,ph/2).difference(box(-pw/2+.0042,-ph/2+.0042,pw/2-.0042,ph/2-.0042)),sub(A_,C_,.0030)]+[sub(A_*f,C_*f,.0009) for f in (.86,.77,.68,.59,.50)]
+    for s in (-1,1): L1+=[box(min(s*A_*.97,s*pw/2),d-.0013,max(s*A_*.97,s*pw/2),d+.0013) for d in (-.0044,.0044)]+[box(d-.0013,min(s*C_*.97,s*ph/2),d+.0013,max(s*C_*.97,s*ph/2)) for d in (-.0044,.0044)]
+    L1+=[LineString([(A_*.50*np.sin(u),C_*.50*np.cos(u)),(A_*.95*np.sin(u),C_*.95*np.cos(u))]).buffer(.00055) for u in (np.arange(24)+.5)*np.pi/12]; petal=lambda l,wd:shapely.affinity.scale(Point(0,0).buffer(1,10),wd,l)
+    fl=unary_union([shapely.affinity.rotate(shapely.affinity.translate(petal(.0062,.0024),0,.0094),30*i,origin=(0,0)) for i in range(12)]).union(sub(.0036,.0036,.0011)).union(Point(0,0).buffer(.0012)); L1.append(shapely.affinity.scale(fl,A_/C_*1.06,1.06,origin=(0,0))); lattice=unary_union(L1).simplify(.0001)      # our own flower of twelve petals
+    f0,f1=zp1+.0035,zt-.004; fw,fh=2*w,f1-f0; R=np.random.default_rng(5); holes=[]
+    for i in range(13):      # leaves and tendrils cut through the board under the eaves
+        x=-w+.006+i*(fw-.012)/12; y=fh*(.34 if i%2 else .66); holes.append(shapely.affinity.translate(shapely.affinity.rotate(el(.0052,.0022),38 if i%2 else -38),x,y)); holes.append(shapely.affinity.translate(shapely.affinity.rotate(el(.0034,.0015),-30 if i%2 else 30),x+.002,fh-y)); holes.append(Point(x+.0055,fh*.5).buffer(.0011))
+    fret=box(-w,0,w,fh).difference(unary_union(holes).intersection(box(-w+.002,.0016,w-.002,fh-.0016)))
+    from shapely.ops import unary_union as U_; h=.0195      # apron: scallops, a curl at each foot with a round eye, a thin bar that runs through
+    half=Polygon([(0,0),(0,-.0125),(.004,-.0150),(.0085,-.0130),(.0115,-.0085),(.0165,-.0068),(.0225,-.0075),(.0265,-.0110),(.0315,-.0150),(.0375,-.0160),(.0425,-.0130),(.0455,-.0170),(.0500,-h-.004),(w,-h-.006),(w,0)]); ap=U_([half,shapely.affinity.scale(half,-1,1,origin=(0,0))]).buffer(.0012).buffer(-.0012); ap=ap.difference(U_([Point(s*.0520,-.0100).buffer(.0042) for s in (-1,1)]+[shapely.affinity.translate(shapely.affinity.rotate(el(.0050,.0017),s*24),s*.0345,-.0085) for s in (-1,1)]))
     for k in range(4):
-        q=Mesh(); y=-a0+.004; block(q,(-w,y,z0),(w,y+.008,zp0),K,bev=.001); block(q,(-w,y-.002,z0+.004),(w,y+.010,z0+.012),K,bev=.001); block(q,(-w,y-.002,zp0-.008),(w,y+.010,zp0),K,bev=.001); block(q,(-w,y-.002,zp1),(w,y+.010,zp1+.007),K,bev=.001); block(q,(-w,y-.002,zt-.008),(w,y+.010,zt),K,bev=.001)
-        fret=box(-w,0,w,zt-.008-zp1-.007); vines=unary_union([shapely.affinity.translate(shapely.affinity.rotate(el(.0105,.0036),35*(-1)**i),-w+.008+i*.0125,(.011+.008*((i*2)%3)/2)) for i in range(int(2*w/.0125))]); plate(q,fret.difference(vines.intersection(fret.buffer(-.0015))),.005,K,bev=.0005,seg=1,M=move(0,y+.007,zp1+.007)@turn('x',90))
-        ap=Polygon([(-w,0),(-w,-.030),(-w+.018,-.030),(-w+.022,-.020),(-w+.036,-.012),(-.020,-.012),(-.012,-.022),(0,-.030),(.012,-.022),(.020,-.012),(w-.036,-.012),(w-.022,-.020),(w-.018,-.030),(w,-.030),(w,0)]).difference(unary_union([Point(-w+.030,-.008).buffer(.0045),Point(w-.030,-.008).buffer(.0045)])); plate(q,ap,.005,K,bev=.001,seg=1,M=move(0,y+.008,z0)@turn('x',90))
-        plate(q,lattice,.0018,'gold',bev=0,M=move(0,y+.0035,zm)@turn('x',90),back=False); pane(q,flat(0,y+.0055,zm),pw,ph,'pane',on,.30); q.quad('solid',[(pw/2,y+.0062,zm-ph/2),(-pw/2,y+.0062,zm-ph/2),(-pw/2,y+.0062,zm+ph/2),(pw/2,y+.0062,zm+ph/2)],'paper',glow=.3 if on else 0,tint=WARM if on else (.9,.88,.8)); b.join(q,turn('z',90*k))
-    block(b,(-w,-w,z0+.002),(w,w,z0+.008),K,bev=.001); m.join(bend(b,sc))
-    if on: lathe(m,[(0,0),(.016,.008),(.020,.028),(.012,.050),(0,.056)],'paper',at=(0,0,z0+.03),n=16,glow=2.5,tint=WARM)
-    # roof: four slightly hollow faces, each side half `e`, ridge bars out past the corners
-    e=.172; zr=.372; top=lambda s:zt+.004+(zr-zt)*(1-s)**1.25+.0035*s**4; n=14; B=Mesh()
-    for side,mat,tt in ((1,'copper_green',(.50,.56,.52)),(-1,K,(1,1,1))):
-        g=np.linspace(.10,1,n); u=np.linspace(-1,1,13); G=np.stack([np.stack([u*s*e,np.full(13,-s*e),np.full(13,top(s)-(0 if side>0 else .006))+.004*np.abs(u)**3*s**3],-1) for s in g[::-1]]); q=Mesh(); N=unit(np.cross(np.gradient(G,axis=1),np.gradient(G,axis=0))); q.add('solid',G.reshape(-1,3),grid_tri(n,13) if side>0 else grid_tri(n,13)[:,::-1],np.stack([G[...,0],np.broadcast_to(-g[::-1,None]*e,G.shape[:2])],-1).reshape(-1,2),mat,nrm=(N*side).reshape(-1,3),tint=tt)
-        for k in range(4): B.join(q,turn('z',90*k))
-    q=Mesh(); u=np.linspace(-1,1,13); edge=np.stack([np.stack([u*e,np.full(13,-e-.001*(j==1)),np.full(13,top(1)+.001-.008*(1-j))+.004*np.abs(u)**3],-1) for j in (0,1)]); q.add('solid',edge.reshape(-1,3),grid_tri(2,13),np.stack([u*e*np.ones((2,1)),np.repeat([[0.],[.008]],13,1)],-1).reshape(-1,2),'copper_green',nrm=(0,-1,0),tint=(.35,.38,.36)); [B.join(q,turn('z',90*k)) for k in range(4)]
+        q=Mesh(); y=-a0+.0030; block(q,(-w,y,z0),(w,y+.008,zp0),K,bev=.001)
+        for z_,h_ in ((z0,.005),(zp0-.006,.006),(zp1,.0035),(zt-.004,.004)): block(q,(-w,y-.0018,z_),(w,y+.010,z_+h_),K,bev=.0008)
+        plate(q,fret,.004,K,bev=.0004,seg=1,M=move(0,y+.006,f0)@turn('x',90)); plate(q,ap,.0045,K,bev=.0008,seg=1,M=move(0,y+.0065,z0)@turn('x',90)); plate(q,lattice,.0016,'paper',bev=0,M=move(0,y+.0042,zm)@turn('x',90),back=False,**GO)
+        x=np.linspace(-pw/2,pw/2,9); z=np.linspace(zm-ph/2,zm+ph/2,9); P=np.stack(np.meshgrid(x,z),-1); dirt=.92-.30*np.exp(-((ph/2-np.abs(P[...,1]-zm))/.010))-.10*R.random(P.shape[:2]); N=(0,-1,0); q.add('solid',np.stack([P[...,0],np.full(P.shape[:2],y+.0050),P[...,1]],-1).reshape(-1,3),grid_tri(9,9),np.stack([P[...,0]+k*.31,P[...,1]],-1).reshape(-1,2),'paper',nrm=N,tint=np.array(WARM)*np.ones((81,1)) if on else dirt.reshape(-1,1)*A(.60,.575,.57),glow=.42 if on else 0)
+        b.join(q,turn('z',90*k))
+    block(b,(-w,-w,z0+.002),(w,w,z0+.006),'wood_dark',bev=.001,tint=(.8,.7,.55)); m.join(bend(b,sc))
+    if on: lathe(m,[(0,0),(.012,.006),(.016,.022),(.010,.040),(0,.045)],'paper',at=(0,0,z0+.045),n=16,glow=2.5,tint=WARM)
+    # roof: low, hardly hollow; soffit of boards, black eaves, a copper edge, bars on the hips
+    e=.1190; zr=.2540; ze=zt+.0060; top=lambda s:ze+.0130+(zr-ze-.0130)*(1-s)**1.10; lift=lambda u,s:.0065*np.abs(u)**3.2*s**4; n=12; B=Mesh(); u=np.linspace(-1,1,17); DUST=lambda P:(1+.18*wave(P,31,.05)+.12*wave(P,32,.014))[:,None]
+    def sheet_(fn,mat,tt,g,s0=1):
+        G=np.stack([np.stack([u*s*e,np.full(17,-s*e),fn(s)+lift(u,s)],-1) for s in g]); q=Mesh(); N=unit(np.cross(np.gradient(G,axis=1),np.gradient(G,axis=0))); w_=np.sign(N[...,2].mean())*s0; T=grid_tri(len(g),17); q.add('solid',G.reshape(-1,3),T if w_>0 else T[:,::-1],np.stack([G[...,0],G[...,1]*1.05],-1).reshape(-1,2),mat,nrm=(N*w_).reshape(-1,3),tint=DUST(G.reshape(-1,3))*np.array(tt)); return q
+    def edge(z_a,z_b,out,mat,tt):
+        P=np.stack([np.stack([u*(e+out),np.full(17,-e-out),np.full(17,z_)+lift(u,1.)],-1) for z_ in (z_a,z_b)]); q=Mesh(); q.add('solid',P.reshape(-1,3),grid_tri(2,17),np.stack([P[...,0],P[...,2]],-1).reshape(-1,2),mat,nrm=(0,-1,0),tint=DUST(P.reshape(-1,3))*np.array(tt)); return q
+    def lip(z_,o0,o1,mat,tt,s0):
+        P=np.stack([np.stack([u*(e+o),np.full(17,-e-o),np.full(17,z_)+lift(u,1.)],-1) for o in (o1,o0)]); q=Mesh(); T=grid_tri(2,17); q.add('solid',P.reshape(-1,3),T if s0>0 else T[:,::-1],np.stack([P[...,0],P[...,1]],-1).reshape(-1,2),mat,nrm=(0,0,s0),tint=tt); return q
+    CU=(1.28,1.02,1.12); g=np.linspace(.10,1,n); roof=[sheet_(top,'copper_green',(1.02,.84,.92),g),sheet_(lambda s:ze-.002+.010*(1-s),'wood_dark',(.75,.62,.48),np.linspace(.50,1,7),-1),edge(ze-.002,ze+.0035,-.003,K,(1,1,1)),lip(ze+.0035,-.003,.0,'copper_green',(.35,.3,.3),-1),edge(ze+.0035,ze+.0130,.0,'copper_green',CU)]
+    for q in roof: [B.join(q,turn('z',90*k)) for k in range(4)]
     for k in range(4):
-        s=np.linspace(.08,1.30,16); d=s*e*np.sqrt(2); zz=np.where(s<=1,top(np.minimum(s,1))+.004*s**6,0); i=np.searchsorted(s,1.)-1; sl=(zz[i]-zz[i-1])/(d[i]-d[i-1]); zz=np.where(s>1,zz[i]+(d-d[i])*(sl+.06),zz)+.0045; pts=np.c_[d,0*d,zz]; q=Mesh(); sweep(q,[(-.0055,-.007),(.0055,-.007),(.0055,.005),(.003,.007),(-.003,.007),(-.0055,.005)],pts,(0,0,1),K); B.join(q,turn('z',45+90*k))
+        s=np.linspace(.07,1.218,18); d=s*e*np.sqrt(2); z=np.where(s<=1,top(np.minimum(s,1))+lift(1.,np.minimum(s,1)),0); i=np.searchsorted(s,1.)-1; sl=(z[i]-z[i-1])/(d[i]-d[i-1]); z=np.where(s>1,z[i]+(d-d[i])*(sl*.25+.02)+.9*(d-d[i])**2,z)+.0030; P=np.c_[d,0*d,z]; q=Mesh(); sweep(q,[(-.0050,-.0075),(.0050,-.0075),(.0050,.0045),(.0030,.0062),(-.0030,.0062),(-.0050,.0045)],P,(0,0,1),K); block(q,(d[-1]-.0010,-.0062,z[-1]-.0088),(d[-1]+.0035,.0062,z[-1]+.0075),K,bev=.0015); block(q,(d[i]-.004,-.0068,z[i]-.004),(d[i]+.006,.0068,z[i]+.0082),'copper_green',bev=.001,tint=CU); B.join(q,turn('z',45+90*k))      # the last block: copper cap over the corner
     m.join(B); zc=top(.10)
-    block(m,(-.030,-.030,zc-.006),(.030,.030,zc+.004),K,bev=.002); lathe(m,[(.020,0),(.022,.004),(.013,.009),(.011,.013),(.019,.022),(.0225,.032),(.020,.043),(.011,.052),(.004,.058),(0,.060)],'iron',at=(0,0,zc+.004),n=28,tint=(.7,.7,.75))
-    zk=zc+.064; t_=np.linspace(0,2*np.pi,33); ring=np.c_[.0285*np.sin(t_),0*t_,zk+.021-.0285*np.cos(t_)+.000]; tube(m,ring,.0026,'iron',n=10,ends=False); zh=zk+.046; hk=np.r_[np.c_[np.zeros(3),np.zeros(3),[zh+.045,zh+.035,zh+.025]],np.c_[0*t_[:13],.011*np.sin(t_[:13]*.75*1.33)*1.,zh+.011+.0*t_[:13]-.011*(1-np.cos(t_[:13]*1.0))*1.0+.008]]; tube(m,hk,.0028,'iron',n=10)
-    lathe(m,[(.014,-.004),(.014,0),(.0,.0)],'iron',at=(0,0,zh+.045),n=16)
-    wire=np.array([[e*1.20*s_*.71,e*1.20*.71*-1,top(1)+.008] for s_ in (-1,1)])
-    for s_ in (-1,1): p=np.linspace(0,1,9)[:,None]; a_=A(s_*e*1.12,-e*1.12,top(1)+.008); b_=A(s_*a0*1.01,-a0*1.01,.006); q=a_*(1-p)+b_*p; q[:,0]+=s_*.006*np.sin(np.pi*p[:,0]); q[:,1]-=.006*np.sin(np.pi*p[:,0]); tube(m,q,.0007,'iron',n=6); tube(m,q*A(-1,-1,1),.0007,'iron',n=6)
-    k=.74; o=Mesh(); o.join(m,move(0,0,-k*float(zh+.045),k)); o.facts=dict(origin='top of the hook',foot=-round(k*float(zh+.045),3),light_z=round(k*(.18-float(zh+.045)),3)); return o
+    block(m,(-.0330,-.0330,zc-.006),(.0330,.0330,zc+.0035),K,bev=.0015,tint=DU); block(m,(-.0215,-.0215,zc+.0035),(.0215,.0215,zc+.0070),K,bev=.001); ir=dict(tint=(.62,.58,.56)); zb=zc+.0070
+    lathe(m,[(.0150,0),(.0158,.0025),(.0105,.0070),(.0092,.0095),(.0140,.0140),(.0166,.0205),(.0162,.0265),(.0125,.0325),(.0070,.0365),(.0030,.0392),(.0016,.0415),(0,.0420)],'iron',at=(0,0,zb),n=36,**ir)
+    t_=np.linspace(0,2*np.pi,49); rc=zb+.0335+.0195; ring=np.c_[.0200*np.sin(t_),0*t_,rc-.0200*np.cos(t_)]; tube(m,ring@turn('z',28)[:3,:3].T,.0021,'iron',n=12,ends=False,**ir); zh=rc+.0200      # wide ring through the head of the ball
+    block(m,(-.0085,-.0070,zh+.0060),(.0085,.0070,H_),'iron',bev=.0015,**ir); tube(m,curve([(0,0,zh+.0080),(.0035,0,zh+.0030),(.0045,0,zh-.0035),(.0015,0,zh-.0062),(-.0035,0,zh-.0045),(-.0050,0,zh+.0010)],16),.0019,'iron',n=10,**ir); tube(m,curve([(.0045,.001,zh-.001),(.0090,.002,zh-.014),(.0120,.004,zh-.024),(.0205,.006,zh-.032),(.0235,.008,zh-.044),(.0160,.010,zh-.053)],20),.0015,'iron',n=8,**ir)      # hook and the loose end of its wire
+    for k in range(4):      # thin wires from the bars down to the feet, one turn round both
+        q=Mesh(); d0=e*np.sqrt(2)+.010; zw=float(top(1))+.0085; p=np.linspace(0,1,11)[:,None]; a_=A(d0,0,zw-.006); b_=A(a0*np.sqrt(2)+.001,0,.016); c_=a_*(1-p)+b_*p; c_[:,0]-=.0045*np.sin(np.pi*p[:,0]); c_[:,1]+=.0018*np.sin(3*np.pi*p[:,0]); tube(q,c_,.00055,'iron',n=6,tint=(2.2,2.1,2.0)); c=np.linspace(0,2*np.pi,15); tube(q,np.c_[np.full(15,d0),.0062*np.cos(c),zw-.001+.0092*np.sin(c)],.00055,'iron',n=6,ends=False,tint=(2.2,2.1,2.0)); m.join(q,turn('z',45+90*k))
+    o=Mesh(); o.join(m,move(0,0,-H_)); o.facts=dict(origin='top of the hook',foot=-H_,pane_z=round(zm-H_,3),light_z=round(z0+.07-H_,3),width=.41); return o
 def chochin(on=False,seed=0):
     """tall paper lantern on bamboo hoops, black lacquered rims, hung by an iron bow. Origin = top of the ring"""
     m=Mesh(); H=.90; R=.185; z0,z1=.045,H-.045; n=72; hoops=36; zs=np.linspace(0,1,hoops*4+1); base=lambda t:R*(.60+.40*np.sin(np.pi*np.clip(t*.94+.03,0,1))**.42); r=np.array([base(t) for t in zs])-.0032*np.abs(np.sin(np.pi*zs*hoops))**1.; th=np.linspace(0,2*np.pi,n+1); wob=1+.006*np.sin(3*th+seed)+.004*np.sin(7*th+2)

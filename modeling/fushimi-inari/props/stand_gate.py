@@ -24,7 +24,7 @@ def notch(u0,u1,z0,z1,c):
 def panel(m,u0,u1,z0,z1,n):
     """sunk panel with flutes in a doubled frame"""
     o=notch(u0,u1,z0,z1,.020); f=m.fill(o); i=m.fill(notch(u0+.0095,u1-.0095,z0+.0085,z1-.0085,.017)); U,Z=np.meshgrid(m.u,m.z); m.h+=.0026*np.exp(-((f+.003)/.0026)**2)-.0020*np.exp(-((f+.0068)/.0014)**2)-.0016*np.exp(-((f-.0022)/.0018)**2)
-    a,b=u0+.026,u1-.026; w=(b-a)/n; k=np.clip((U-a)/w,0,n-1e-6); c=(np.floor(k)+.5)*w+a; e=np.abs(U-c)/(w/2); zt,zb=z1-.0145,z0+.0125; r=w*.44; end=np.maximum(Z-(zt-r*e**2*.9),(zb+r*e**2*.5)-Z); fl=np.sqrt(np.clip(1-(e/.93)**2,0,1))*sst(.0015,-.0045,end)*(U>a-.001)*(U<b+.001); m.h+=np.where(i<0,-.0062*sst(0,-.004,i)+.0066*fl,0)
+    a,b=u0+.026,u1-.026; w=(b-a)/n; k=np.clip((U-a)/w,0,n-1e-6); c=(np.floor(k)+.5)*w+a; e=np.abs(U-c)/(w/2); zt,zb=z1-.0145,z0+.0125; r=w*.44; end=np.maximum(Z-(zt-r*e**2*.9),(zb+r*e**2*.5)-Z); fl=np.sqrt(np.clip(1-(e/.93)**2,0,1))*sst(.0015,-.0045,end)*(U>a-.001)*(U<b+.001); m.h+=np.where(i<0,-.0085*sst(0,-.004,i)+.0098*fl,0)
 def ribbon(m,line,w,h0): d=m.dist([line]); m.h=np.maximum(m.h,-.0055+h0*sst(w,w*.45,d)*1.)-.0016*np.exp(-((d-w-.0012)/.0014)**2)
 def maps():
     M={}; b=Map(BOX[0],BOX[2],BOX[3]); panel(b,-.149,.149,.357,.467,10); M['bf']=b; b=Map(BOX[1],BOX[2],BOX[3]); panel(b,-.412,-.020,.357,.467,13); panel(b,.020,.412,.357,.467,13); M['bs']=b

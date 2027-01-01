@@ -86,7 +86,7 @@ def main():
     man['leaf']=dict(pages=[give(pictures(GAME+'/tex/leaf_%d.png'%i,'leaf_%d'%i,1024,66),11,False) for i in range(LEAFJ['layers'])],kinds=[dict(name=k,**{a:b for a,b in LEAFJ['kinds'][k].items() if a in('layer','rough','trans','through','cut')}) for k in KN])
     sg=js(TEX+'/signs.json'); man['sheets']=[dict(name=n,alpha=bool(sg[n].get('alpha')),rough=sg[n].get('rough',.6),**give(pictures(TEX+'/'+sg[n]['file'],'sheet_'+n,2048,60,mode='RGBA'),30.5,False)) for n in SH if os.path.exists(TEX+'/'+sg[n]['file'])]
     man['letters']={}
-    for n,k2 in (('donor',2),('honou',2)):      # lettering: only where the ink is
+    for n,k2 in (('donor',1),('honou',2)):      # lettering: only where the ink is
         src=TEX+'/'+sg[n]['file']; size=tuple(x//k2 for x in sg[n]['px']); k=ENC+'/ink_%s_%d.avif'%(n,size[0])
         if not os.path.exists(k) or os.path.getmtime(k)<os.path.getmtime(src): Image.open(src).convert('RGBA').split()[3].resize(size,Image.BOX).save(k,'AVIF',quality=60,speed=6)
         man['letters'][n]=dict(strips=sg[n].get('strips'),px=size,**give(open(k,'rb').read(),30.1,False))

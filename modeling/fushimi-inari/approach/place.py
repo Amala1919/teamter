@@ -3,24 +3,19 @@ from common import *
 P=[]
 def put(geo,M,**k): P.append(dict(geo='approach/'+geo,m=np.asarray(M)[:3].round(5).ravel().tolist(),**k))
 def spot(u,v,z=None,turnz=0.,s=1.): return place((*hall(u,v),gz(u,v) if z is None else z),YAW+math.radians(turnz),s)
-for n in ('terrace_left','terrace_right','stairs_left'): put(n,FRONT)
-put('temizuya',place((*WATER['at'],37.50),YAW))
+put('stairs_left',FRONT); GATE=at('gate')
+for n in ('front_steps','front_sides','front_kerbs','front_walls','front_beds','front_lane','front_setts','front_feet','front_wires','hedge_front','azalea_front','pine_front','temizuya'): put(n,GATE)      # made in the frame of the gate by front.py
 R=RNG(3)
 def row(name,a,b,z=None,step=2.,end=True,flip=False,s=1.,sink=.03,zs=1.):
     """hedge pieces from a to b (u, v): full pieces and a clipped end piece at b (and at a when end='both')"""
     a,b=A(*a),A(*b); L=np.linalg.norm(b-a); d=(b-a)/L; pa,pb=hall(*a),hall(*b); yaw=math.atan2(*(pb-pa)[::-1]); ends=(1 if end else 0)+(1 if end=='both' else 0); n=max(0,int(round((L-ends)/step))); k=L/(n*step+ends) if n or ends else 1.; x=0.
     for i in range(n+ends):
         w=1. if (end=='both' and i==0) or (end and i==n+ends-1) else step; c=a+d*(x+w/2)*k; lo=end=='both' and i==0; z0=(gz(*c) if z is None else z if not callable(z) else z(*c))-sink; M=place((*hall(*c),z0),yaw+(math.pi if lo else math.pi*int(R.integers(2)) if w==step else 0)); put(name+('_end' if w!=step or ends and step==1. else ''),M@np.diag([k,1,zs*R.uniform(.985,1.015),1])); x+=w
-# ---- hedges on the two walls of the left side, on the wall of the right side
-row('hedge_low',(-8.72,14.2),(-8.72,5.05),38.55,end='both'); row('hedge_low',(-7.32,14.2),(-7.32,4.95),39.63,end='both'); row('hedge_low',(-7.02,-4.95),(-7.02,-16.1),39.60,end='both')
-# ---- the garden on the right: round azaleas in a loose group, as in the photo
+# ---- the garden on the right: soil
 import terrace
 gar=lambda u,v:BASE+float(terrace.garden(np.array([[-v]]),np.array([[u]]))[0,0])
-AZ=[(-12.75,-6.9,'b',1.),(-12.7,-8.15,'b',1.06),(-12.85,-9.35,'a',1.05),(-12.7,-10.45,'b',1.0),(-12.8,-11.7,'b',1.08),(-12.75,-13.0,'a',1.1),(-11.75,-7.5,'b',1.08),(-11.7,-8.85,'a',1.05),(-11.8,-9.9,'c',1.2),(-11.65,-11.05,'b',1.),(-11.5,-6.3,'a',1.),(-10.7,-6.9,'b',1.12),(-10.6,-8.3,'b',1.0),(-10.0,-5.9,'c',1.15),(-9.6,-7.4,'a',1.0)]
-for u,v,k,s in AZ: put('azalea_'+k,spot(u,v,gar(u,v)-.03,R.uniform(0,360),s*R.uniform(.96,1.04)))
-for u,v,k,s in ((-10.95,5.55,'b',1.05),(-10.05,5.65,'b',1.15),(-11.65,5.45,'a',.95),(-10.9,6.55,'a',1.0),(-9.95,6.65,'a',1.05)): put('azalea_'+k,spot(u,v,max(gz(u,v)+.07,37.56),R.uniform(0,360),s))
 # ---- pines
-PINES=[(-24.3,12.9,'a',10,1.,0),(-8.9,-11.7,'b',200,1.,0),(-9.3,-14.6,'b',60,.94,0),(-11.2,-13.4,'c',150,.88,1),(-6.1,-15.6,'a',140,1.06,1),(-5.6,-13.2,'b',310,.9,1)]
+PINES=[(-24.3,12.9,'a',10,1.,0),(-9.3,-14.6,'b',60,.94,0),(-11.2,-13.4,'c',150,.88,1),(-6.1,-15.6,'a',140,1.06,1)]
 for u,v,k,t,s,mid in PINES: z=gar(u,v) if -13.3<u<-7.3 and -14.5<v<-4.8 else None; put('pine_%s%s'%(k,'_mid' if mid else ''),spot(u,v,(z if z is not None else gz(u,v))-.04,t,s))
 for u,v,k,t,s,mid in PINES:      # bamboo frame under the long limb
     f=GEO+'/approach/pine_%s%s.json'%(k,'_mid' if mid else ''); q=json.load(open(f)).get('prop') if os.path.exists(f) else None
@@ -43,7 +38,7 @@ for i in range(8): put('bollard',spot(-31.9-1.62*i,-7.75,turnz=R.normal(0,2)))
 for s in np.arange(sx(-50)+.5,LN-3.5,1.): M,g=along(s,9.3,.010); P.append(dict(geo='approach/drain',m=(M@turn('x',math.degrees(math.atan(g)))@turn('z',90))[:3].round(5).ravel().tolist()))
 for i in range(3): M,g=along(sx(-30.6),-5.95-.16*i,.012); P.append(dict(geo='props/grate',m=(M@turn('x',math.degrees(math.atan(g)))@turn('z',90))[:3].round(5).ravel().tolist()))
 for x,d in ((-27.,4.4),(-21.,-5.2),(-44.,-4.3)): M,g=along(sx(x),d,.010,20); put('manhole',M)
-put('board_gate',spot(-9.5,-5.25,gar(-9.5,-5.3))); put('board_way',spot(-13.4,6.55)); put('board_keep',spot(-14.9,-6.9)); put('board_water',spot(-9.55,11.9,37.45)); put('way_board',spot(-30.6,-10.7,turnz=-14)); put('stele',spot(-8.55,-9.4,gar(-8.5,-9.4)-.10)); put('barrels',spot(-5.75,9.9,39.90)); put('barrels',spot(-5.75,-10.1,39.90))
+put('board_gate',GATE@move(4.87,-9.5,-1.43)@np.diag([.92,1,1,1]));  put('way_board',spot(-30.6,-10.7,turnz=-14)); [put('barrels',GATE@move(x,-5.55,-.03)) for x in (-13.7,-10.4,-7.2,8.4,11.7)]
 for k in range(15): u=-34.2-1.8*k; M=spot(u,-16.9,turnz=180); put('fence_bamboo',M)
 for k in range(9): u=-34.5+1.8*k; M=spot(u,-16.9,turnz=180) if u<-18 else None; M is not None and put('fence_bamboo',M)
 for k in range(12): M=spot(-34.6,13.2+1.8*k,turnz=0) if k<7 else None; M is not None and put('fence_bamboo',M)
@@ -55,6 +50,7 @@ for (a,b),(c,d) in zip(RP[:-1],RP[1:]): L=math.hypot(c-a,d-b); pa,pb=hall(a,b),h
 for d0,d1,u0,u1 in ((-16.2,-12.6,-35.,-5.5),(12.6,19.3,-26.4,-14.6)):
     for d in np.arange(d0,d1+.01,1.2):
         for s in np.arange(.6,LN+8,1.2):
+            if s>LN-12.75+.5 and not d>15.6: continue      # front.py
             if s>LN-.1: q=hall(-13.55+(s-LN),d); dr=E_
             else: p_,t_=SANDO.at(s,d); q=p_[0]; dr=t_[0]
             nn=A(-dr[1],dr[0]); hh=ground([q+dr*.5,q-dr*.5,q+nn*.5,q-nn*.5]); tx=A(*dr,hh[0]-hh[1]); tx/=np.linalg.norm(tx); tz=unit(np.cross(tx,A(*nn,hh[2]-hh[3]))); M=frame(A(*q,hh.mean()),tx,np.cross(tz,tx),tz)
@@ -64,7 +60,6 @@ def kerbs(a,b):
     a,b=A(*a),A(*b); L=np.linalg.norm(b-a); n=max(1,round(L/3.6))
     for i in range(n): c0,c1=a+(b-a)*i/n,a+(b-a)*(i+1)/n; p0,p1=hall(*c0),hall(*c1); z0,z1=gz(*c0),gz(*c1); d=A(*(p1-p0),z1-z0); l=np.linalg.norm(d); x=d/l; y=unit(A(-d[1],d[0],0)); put('kerb_line',frame(A(*(p0+p1)/2,(z0+z1)/2-.01),x,y,np.cross(x,y))@np.diag([l/3.6,1,1,1]))
 kerbs((-36.,12.48),(-26.55,12.42)); kerbs((-26.55,12.5),(-26.55,19.75)); kerbs((-26.5,19.78),(-14.4,19.78))
-for v in (5.45,6.65): P.append(dict(geo='stone/sett%d'%R.integers(5),m=(lie(-12.93,v,.055,90))[:3].round(5).ravel().tolist()))
 # ---- buildings
 put('storehouse',spot(-14.65,-18.55,39.95)); put('base_south',FRONT)
 for k in range(3): put('garden_wall',place((*hall(-10.5+3.6*k,-16.42),39.93),AX+math.pi))
@@ -76,17 +71,22 @@ for n,o in (('town_west',(-205.,0.)),('town_north',(0,0)),('town_south',(0,0))):
 put('parking',FRONT)
 # ---- moss in the joints of the walls and along the copings: cushions made by nature/
 RM=RNG(77)
-for n,k in (('terrace_left',1.),('terrace_right',1.),('base_south',.5)):
+for n,k in (('base_south',.5),):
     f=GEO+'/approach/%s_spots.json'%n
     for q in (json.load(open(f)) if os.path.exists(f) else []):
         if RM.random()>k: continue
         s=RM.uniform(.45,1.05); P.append(dict(geo='plants/moss_'+'aaab'[int(RM.integers(4))],m=(FRONT@A(*q)@np.diag([s*RM.uniform(1.,1.7),s*RM.uniform(.5,.9),s*.75,1])@turn('z',RM.choice([0,180])))[:3].round(5).ravel().tolist()))
-for u,v0,v1,z in ((-9.25,5.2,14.2,38.625),(-7.95,5.0,14.2,39.715),(-7.35,-16.2,-4.9,39.735)):
-    for v in np.arange(v0,v1,.42): 
-        if RM.random()<.55: P.append(dict(geo='plants/moss_'+'abbc'[int(RM.integers(4))],m=(spot(u+RM.uniform(-.0,.34),v+RM.uniform(-.2,.2),z-.008,RM.uniform(0,360),RM.uniform(.5,1.1)))[:3].round(5).ravel().tolist()))
-for _ in range(75):      # moss on the ground of the garden, in groups
-    u,v=RM.uniform(-13.2,-7.5),RM.uniform(-14.3,-4.9)
-    if min(math.hypot(u-a[0],v-a[1]) for a in AZ)<.34: continue
-    for _ in range(int(RM.integers(1,4))): a,b=u+RM.normal(0,.28),v+RM.normal(0,.28); P.append(dict(geo='plants/moss_'+'bccd'[int(RM.integers(4))],m=(spot(a,b,gar(min(max(a,-13.35),-7.35),b)-.018,RM.uniform(0,360),RM.uniform(.6,1.1)))[:3].round(5).ravel().tolist()))
+import front as FR
+def moss(M,k='abbc',lo=.5,hi=1.1): P.append(dict(geo='plants/moss_'+k[int(RM.integers(len(k)))],m=(GATE@M@np.diag([*(RM.uniform(lo,hi)*A(1,1,.8)),1]))[:3].round(5).ravel().tolist()))
+for x0,x1,y,z in ((-14.8,-4.9,-9.0,-1.145),(-14.8,-4.8,-7.68,-.05),(4.9,16.,-7.38,-.09)):      # along the cover stones
+    for x in np.arange(x0,x1,.42):
+        if RM.random()<.45: moss(move(x+RM.uniform(-.2,.2),y+RM.uniform(.02,.3),z)@turn('z',RM.uniform(0,360)))
+for _ in range(95):      # in the joints of the rough stones on the right, more where it drips
+    x=4.8+11*RM.random()**1.5; moss(frame((x,-7.335,RM.uniform(-1.55,-.58)),(1,0,0),(0,0,1),(0,-1,0))@turn('z',RM.uniform(0,360)),'aaab',.35,.9)
+for _ in range(75):      # on the ground of the garden, in groups
+    x,y=RM.uniform(4.9,14.4),RM.uniform(-12.7,-7.5)
+    if min(math.hypot(x-a[0],y-a[1]) for a in FR.AZ)<.5: continue
+    for _ in range(int(RM.integers(1,4))): a,b=x+RM.normal(0,.28),y+RM.normal(0,.28); moss(move(a,b,float(FR.garden_z(a,b))+.005)@turn('z',RM.uniform(0,360)),'bccd',.6,1.1)
 if __name__=='__main__':
+    for g,x,y,z,t in (('a',12.0,17.,-6.9,40),('a',13.6,18.5,-6.9,170),('a',10.6,19.,-7.1,280),('a',12.8,20.5,-6.5,95),('a',11.2,22.,-6.5,220),('a',14.6,22.,-6.4,330),('b',7.4,18.5,-7.8,10),('b',6.4,20.,-7.5,100),('b',8.2,22.,-7.1,200),('b',5.2,23.,-6.9,300),('b',20.5,28.,-8.3,150),('b',21.5,30.,-8.0,20)): P.append(dict(geo='plants/kusu_new_%s_near'%g,m=(GATE@move(x,y,z)@turn('z',t))[:3].round(5).ravel().tolist()))      # evergreen crowns behind the corridor, in young leaves
     json.dump([p for p in P if os.path.exists(GEO+'/%s.npz'%p['geo'])],open(OUT+'/place_approach.json','w')); print(len(P),'placed; missing',sorted({p['geo'] for p in P if not os.path.exists(GEO+'/%s.npz'%p['geo'])}))

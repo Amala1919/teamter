@@ -20,11 +20,11 @@ def peak(x):      # lower edge of the brow: height over the distance from the mi
     return PI(*_PK)(np.clip(x,-.01,.13))
 def boxy(q,a,b,w0,w1):
     """blunt box with soft edges along a line; half width and half height at both ends"""
-    e=b-a; l=L(e); e=e/l; r=q-a; t=r@e; up=unit(A(0,0,1.)-e*e[2]); u=np.abs(r[:,0]); v=np.abs(r@up); k=np.clip(t/l,0,1); w=w0[0]+(w1[0]-w0[0])*k; g=w0[1]+(w1[1]-w0[1])*k; d=((u/w)**3.6+(v/g)**3.6+1e-9)**(1/3.6); return np.maximum((d-1)*np.minimum(w,g)*.92,np.maximum(-t-.05,t-l-.03))
+    e=b-a; l=L(e); e=e/l; r=q-a; t=r@e; up=unit(A(0,0,1.)-e*e[2]); u=np.abs(r[:,0]); v=np.abs(r@up); k=np.clip(t/l,0,1); w=w0[0]+(w1[0]-w0[0])*k; g=w0[1]+(w1[1]-w0[1])*k; d=((u/w)**3.1+(v/g)**3.1+1e-9)**(1/3.1); return np.maximum((d-1)*np.minimum(w,g)*.92,np.maximum(-t-.05,t-l-.03))
 def skull2(q):
     """big round brain case; the forehead hangs over the eyes like the peak of a cap; blunt box of a muzzle"""
     f,h,ax=-q[:,1],q[:,2],q[:,0]; d=ell(q,U(-.010,0,.012),(.097,.108,.100)); d=smin(d,ell(q,U(.004,.064,-.026),(.053,.076,.070),rot('z',-14)),.045)      # brain case, cheeks
-    mu=smax(boxy(q,A(*U(.045,0,-.008)),A(*U(.190,0,-.104)),(.0600,.0545),(.0530,.0420)),(f-.2130-.48*(h+.080))*.9,.012); mu=smax(mu,(h+.66*(f-.10)-.0135)*.83,.015); d=smin(d,mu,.030)
+    mu=smax(boxy(q,A(*U(.045,0,-.008)),A(*U(.190,0,-.104)),(.0600,.0545),(.0530,.0420)),(f-.2130-1.0*(h+.080))*.70,.018); mu=smax(mu,(h+.66*(f-.10)-.0135)*.83,.015); d=smin(d,mu,.030)
     d=smin(d,path(q,[U(.095,.033,-.060),U(.145,.031,-.086),U(.178,.021,-.096)],[.027,.025,.022],.004),.016); d=smin(d,cap(q,U(.090,.054,-.022),U(.010,.092,.004),.019,.022),.03)
     d=cut(d,ell(q,U(.126,.062,.000),(.036,.046,.030),rot('z',-20)),.016)      # socket
     top=smax(ell(q,U(.006,0,.020),(.108,.112,.094)),(peak(ax)-h)*.72,.012); return smin(d,top,.007)
@@ -36,7 +36,7 @@ def head2(p,o):
     x=p[:,0]; q=np.c_[soft(x*(1+.15*sst(-.01,.03,x))*(1-.09*sst(-.01,-.05,x)*sst(-.05,0.,p[:,2])),.004),p[:,1:]]; f=-p[:,1]; h=p[:,2]; ax=q[:,0]; d=skull2(q); C=eye2()
     ph_=peak(ax); d=groove(d,(h-ph_-.016-.10*np.clip(ax-.03,0,1))*.8+9*((ax<.022)|(f<.0)),.0018*sst(.030,.050,ax),.0040)      # second line over the brow
     d=smin(d,ell(q,U(.2140,0,-.0800),(.033,.0135,.0180)),.006)      # nose
-    gp=np.radians(o.get('gape',9.)); c,s=np.cos(gp),np.sin(gp); j0=A(*U(.045,0,-.060)); r=q-j0; r=np.c_[r[:,0],r[:,1]*c+r[:,2]*s,-r[:,1]*s+r[:,2]*c]+j0; fr=-r[:,1]; hr=r[:,2]
+    gp=np.radians(o.get('gape',3.)); c,s=np.cos(gp),np.sin(gp); j0=A(*U(.045,0,-.060)); r=q-j0; r=np.c_[r[:,0],r[:,1]*c+r[:,2]*s,-r[:,1]*s+r[:,2]*c]+j0; fr=-r[:,1]; hr=r[:,2]
     jaw=li('jw',[(*U(-.01,0,-.066),.050),(*U(.050,0,-.088),.043),(*U(.105,0,-.104),.036),(*U(.152,0,-.120),.030),(*U(.172,0,-.126),.022)],((0,0,1),.9))(r); jaw=smin(jaw,li('jw2',[(*U(-.01,.052,-.054),.036),(*U(.045,.042,-.078),.032),(*U(.100,.031,-.096),.028),(*U(.152,.016,-.116),.022)])(r),.016); jaw=smax(jaw,(hr+.062+.45*(fr-.05))*.92-.006*sst(.10,.055,fr),.006)
     cn_=sst(.110,.075,f); u_=smax(d,-(h+.0670+.45*(f-.05))*.92,.008); d=np.where(f>.065,d*(1-sst(.065,.095,f))+u_*sst(.065,.095,f),d); d=smin(d,jaw,.003+.026*cn_)
     for fx,xx,l,r0 in ((.152,.021,.026,.0062),(.134,.026,.011,.0060),(.118,.029,.011,.0060)): d=smin(d,cap(q,U(fx,xx,-.064-.45*(fx-.05)),U(fx-.012*l/.026,xx,-.065-.45*(fx-.05)-l),r0,.0014),.002)
@@ -46,8 +46,8 @@ def head2(p,o):
     st=sst(.045,.015,f)*sst(-.085,-.055,f)*sst(.050,.066,ax)*sst(.020,-.010,h)*sst(-.130,-.105,h); d=d+.0026*st*(np.abs(np.sin((ax*.3+f)*230+1.2*np.sin(h*60)))**.7-.5)
     for i in range(5): d=groove(d,np.maximum(path(q,[U(-.030-.010*i,.100-.004*i,-.030+.006*i),U(-.055-.012*i,.108-.006*i,-.052+.004*i),U(-.070-.010*i,.104-.008*i,-.082+.002*i)],[.0006]*3),0),.0040,.0036)
     fan=np.arctan2(x,.150-f); ft=sst(.030,.050,h)*sst(.105,.080,f)*sst(-.060,-.010,f); bt=sst(.004,.016,h-ph_)*sst(.075,.050,h)*sst(.020,.045,f); d=d-.0028*ft*(np.abs(np.sin(fan*13))**.6-.5)-.0024*bt*(np.abs(np.sin(ax*170+14*(h-ph_)))**.6-.5)
-    v=q-C; t=v@E1/.040; b=v@E2; cn=v@EN; B=np.stack([E1,E2,EN],1); near=(np.abs(t)<2)&(np.abs(b)<.045)&(np.abs(cn)<.045); m2=np.clip(1-t*t,0,1); hi_=.0078*m2**.62*(1+.25*t)+.004*t; lo_=-.0085*m2**.9+.004*t; lid=ell(q,C-EN*.018,(.044,.026,.0265),B); ball=ell(q,C-EN*.018,(.039,.022,.0195),B); slit=np.maximum(np.maximum(b-hi_,lo_-b),(np.abs(t)-1)*.040); slit=np.maximum(slit,-cn-.022)
-    d=np.where(near,smin(d,lid,.010),d); d=np.where(near,smax(d,-slit*.9,.003),d); ir=np.hypot(v@E1+.002,b); ball=ball+.0016*np.exp(-((ir-.0092)/.0018)**2)+.0040*sst(.0050,.0026,ir); d=np.where(near,np.minimum(d,ball),d)
+    v=q-C; t=v@E1/.040; b=v@E2; cn=v@EN; B=np.stack([E1,E2,EN],1); near=(np.abs(t)<2)&(np.abs(b)<.045)&(np.abs(cn)<.045); m2=np.clip(1-t*t,0,1); hi_=.0062*m2**.62*(1+.25*t)+.004*t; lo_=-.0066*m2**.9+.004*t; lid=ell(q,C-EN*.018,(.044,.026,.0265),B); ball=ell(q,C-EN*.018,(.039,.022,.0195),B); slit=np.maximum(np.maximum(b-hi_,lo_-b),(np.abs(t)-1)*.040); slit=np.maximum(slit,-cn-.022)
+    d=np.where(near,smin(d,lid,.010),d); d=np.where(near,smax(d,-slit*.9,.003),d); ir=np.hypot(v@E1+.002,b); ball=ball+.0006*np.exp(-((ir-.0092)/.0018)**2)+.0030*sst(.0050,.0026,ir); d=np.where(near,np.minimum(d,ball),d)
     d=cut(d,path(q,[U(.2275,.0085,-.0870),U(.221,.0165,-.0850),U(.211,.0235,-.0850)],[.0045,.0045,.0028],.003),.004); d=groove(d,np.hypot(x,np.maximum(np.abs(h+.114)-.012,0))+9*(f<.180),.0030,.0024)
     e,hol=ear2(np.c_[soft(x-.009+.014*(x<0),.004),p[:,1],h+.016*(x<0)]); d=smin(d,e,.022); return smax(d,-hol,.005)
 LEGS={1:[(.146,-.196,.392,.0560),(.140,-.205,.345,.0560),(.130,-.226,.270,.0500),(.122,-.260,.190,.0420),(.119,-.300,.090,.0360),(.119,-.315,.040,.0380)],-1:[(-.157,-.190,.392,.0550),(-.153,-.198,.345,.0550),(-.145,-.215,.270,.0495),(-.138,-.243,.190,.0430),(-.124,-.280,.090,.0365),(-.122,-.292,.040,.0385)]}
@@ -82,9 +82,9 @@ def key2(m,o=None,mat='bronze',tint=(1,1,1),S=1.):
     a,b=A(*KEY['a']),A(*KEY['b']); D=unit(b-a); Ln=np.linalg.norm(b-a); up=A(0,0,1.); V=unit(up-D*(up@D)); N=np.cross(D,V); th=np.radians(KEY.get('turn',176.)); V,N=V*np.cos(th)+N*np.sin(th),N*np.cos(th)-V*np.sin(th); q=Mesh(); K=dict(mat=mat,tint=tint); MF=lambda s_:frame(a+D*s_,N,np.cross(D,N),D)
     lathe(q,[(0,0),(.017,.0008),(.0215,.004),(.0228,.009),(.0222,.040),(.0240,.043),(.0240,.050),(.0205,.053),(.0200,.085),(.0215,.120),(.0262,.126),(.0270,.131),(.0270,.164),(.0262,.169),(.0225,.172),(.0225,.186),(.0240,.189),(.0240,.200),(.0230,.206),(.014,.207),(0,.207)],mat,M=MF(0),n=40,tint=tint)
     w,t,l0=.0195,.0125,.200; e_=Ln-l0; bar=shapely.Polygon([(-.0115,0),(.0115,0),(w,e_),(-w,e_)]); slot=shapely.Polygon([(-.0062,.020),(.0062,.020),(w-.0080,e_-.022),(-w+.0080,e_-.022)]); M0=frame(a+D*l0-V*.006,V,D,np.cross(V,D))      # plate coordinates: across, along, towards the eye
-    plate(q,bar.difference(slot),.016,mat,bev=.0025,M=M0@move(0,-.0,-.006),tint=tint); plate(q,box(-.0016,.026,.0016,Ln-l0-.028),.006,mat,bev=.0008,M=M0@move(0,0,-.005),tint=tint); plate(q,box(-.0125,.106,.0125,.116),.011,mat,bev=.001,M=M0@move(0,0,-.004),tint=tint); plate(q,box(-w-.0025,Ln-l0-.016,w+.0025,Ln-l0+.001),.026,mat,bev=.003,M=M0@move(0,0,-.0125),tint=tint)
+    plate(q,bar.difference(slot),.022,mat,bev=.0025,M=M0@move(0,-.0,-.012),tint=tint); plate(q,box(-.0016,.026,.0016,Ln-l0-.028),.006,mat,bev=.0008,M=M0@move(0,0,-.005),tint=tint); plate(q,shapely.Polygon([(-.0105,.004),(.0105,.004),(w-.002,e_-.004),(-w+.002,e_-.004)]),.004,mat,bev=.001,M=M0@move(0,0,-.010),tint=np.array(tint)*1.1); plate(q,box(-w-.0025,Ln-l0-.016,w+.0025,Ln-l0+.001),.026,mat,bev=.003,M=M0@move(0,0,-.0125),tint=tint)
     tassel2(q,a+D*.003-A(0,0,.0270)); m.join(q)
-def tassel2(q,e,cord=(.10,.085,.07),hair=(.46,.42,.38)):
+def tassel2(q,e,cord=(.10,.085,.07),hair=(.44,.42,.40)):
     """cord, a flat bow of loops, a long thin tassel whose threads have come apart a little"""
     dn=A(0,0,-1.); R=np.random.default_rng(11); side=unit(A(.94,-.34,0)); deep=np.cross(dn,side); k=dict(mat='rope',tint=cord); c=lambda a,b,d=0.:e+side*a+dn*b+deep*d
     t=np.linspace(0,2*np.pi,17); tube(q,np.array([c(.0075*np.sin(x),.010+.012*(1-np.cos(x))-.012) for x in t]),.0016,n=8,ends=False,**k); tube(q,curve([c(0,.012),c(.001,.045),c(0,.076)],8),.0024,n=8,**k); tube(q,curve([c(.002,.012),c(.0035,.04),c(.002,.076)],8),.0017,n=7,**k)

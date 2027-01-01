@@ -26,6 +26,7 @@ def long_way(name,line,s0,s1,w,n,seed,**k):
     m=Mesh(); R=np.random.default_rng(seed); e=np.linspace(-w/2,w/2,n+1)+np.r_[0,R.normal(0,.012,n-1),0]
     for i in range(n): edging(m,line,s0+(R.uniform(0,.5) if i else 0)*0,s1,e[i],e[i+1],H,(.34,.95),seed*10+i,joint=.010,bump=.0022,step=.0032,tilt=.004,round_=.012,moss=(.35,2.6),**k)
     check(m,name); save('stone/'+name,m)
+FRONT_=12.75      # metres of the approach in front of the stairs that belong to approach/front.py (lane that widens, setts in arcs)
 def setts():
     """the approach: small split granite cubes in bent courses, made as squares of 1.2 m"""
     for v in range(5):
@@ -36,10 +37,10 @@ def setts():
             if j%2: Q.append(np.array([(-.6,y0),(c[0],y0),(c[0],y1),(-.6,y1)])); Q.append(np.array([(c[-1],y0),(.6,y0),(.6,y1),(c[-1],y1)]))
         Q=np.array(Q); slabs(m,Q,np.zeros((len(Q),4)),'granite_rough',joint=.010,round_=.010,deep=.05,bump=.0022,step=.0022,tilt=.014,seed=900+v,tint=(.80,1.22),moss=(.15,1.6),inner=1,corner=.008); save('stone/sett%d'%v,m)
     m=Mesh(); R=np.random.default_rng(8); L=SANDO.len; W=4.8; N=8; Q=[]
-    for i,s in enumerate(np.arange(L-.1,2.,-1.2)):      # the lane of the gods: eight slabs wide, joints in line
+    for i,s in enumerate(np.arange(L-FRONT_,2.,-1.2)):      # the lane of the gods: eight slabs wide, joints in line; its wide end before the stairs is made by approach/front.py
         for a in range(N): d0,d1=-W/2+a*W/N,-W/2+(a+1)*W/N; Q.append([SANDO.at(s-1.2,d1)[0][0],SANDO.at(s-1.2,d0)[0][0],SANDO.at(s,d0)[0][0],SANDO.at(s,d1)[0][0]])
     Q=np.array(Q); slabs(m,Q,H(Q.reshape(-1,2)).reshape(-1,4),'granite_pave',joint=.005,round_=.004,bump=.0008,step=.0009,tilt=.0006,seed=8,tint=(.93,1.10),moss=(.05,.7),corner=.004,inner=2); check(m,'lane'); save('stone/lane',m); R=np.random.default_rng(9)
-    for s in np.arange(.6,SANDO.len-.1,1.2):
+    for s in np.arange(SANDO.len-FRONT_-.6,.5,-1.2)[::-1]:
         for d in np.r_[-(3.0+1.2*np.arange(8)),3.0+1.2*np.arange(8)]:
             p,t=SANDO.at(s,d); a=math.atan2(t[0,1],t[0,0]); f=.5; gx=(ground(p+t*f)-ground(p-t*f))[0]/(2*f); M=place((*p[0],ground(p)[0]),a)@turn('y',-math.degrees(math.atan(gx)))@turn('z',90+180*int(R.integers(2))); thing('stone/sett%d'%R.integers(5),M)
 def field(name,poly,hallframe,w,l,seed,mat='granite_pave',**k):
@@ -58,7 +59,9 @@ def main():
     way('fork',HILL,HILL.len-3.6,HILL.len-.28,3.1,3,40,rows=(.42,.62),edge=0)
     a,b,c,d=S_(HILL,(102.3,22.2)),S_(HILL,(115.2,21.5)),S_(HILL,(72.3,33.2)),S_(HILL,(92.4,33.4)); e1,e2=S_(HILL,(84.1,33.3)),S_(HILL,(87.9,33.3))
     way('hill0',HILL,0,c,4.6,5,50); way('hill01',HILL,e1,e2,6.2,7,55); way('hill1',HILL,d,a,4.2,5,60); long_way('hill2',HILL,b,HILL.len-3.6,1.64,6,70); way('end',END,0,END.len,5.2,6,80)
-    for n,s in STAIRS.items(): m=Mesh(); stairs(m,s['foot'],s['n'],s['tread'],s['z0'],s['z1'],seed=ord(n[0]),length=(.9,1.5) if n!='gate' else (1.2,2.0)); check(m,'stairs '+n); save('stone/stairs_'+n,m)
+    for n,s in STAIRS.items():
+        if n=='gate': continue      # approach/front.py
+        m=Mesh(); stairs(m,s['foot'],s['n'],s['tread'],s['z0'],s['z1'],seed=ord(n[0]),length=(.9,1.5) if n!='gate' else (1.2,2.0)); check(m,'stairs '+n); save('stone/stairs_'+n,m)
     setts(); field('podium',None,(-6.4,6.5,-7.5,7.5),.55,1.1,95); field('court_axis',None,(6.6,33.1,-3.2,3.2),.60,1.15,96); field('upper_axis',None,(36.1,42.5,-9,10),.60,1.1,97)
     # soil and courts in squares of 16 m: fine near the walked lines
     g=np.load(OUT+'/ground.npz'); Z,K=g['z'],g['kind']; x0,y0,st=float(g['x0']),float(g['y0']),float(g['step']); T=cKDTree(np.concatenate([l.p for l in (SANDO,HILL,RIGHT,LEFT,END)]+[np.array([hall(u,v) for u in np.arange(-6,78,4.) for v in np.arange(-18,30,4.)])])); m={}; R=np.random.default_rng(5); from scipy.ndimage import gaussian_filter,map_coordinates,distance_transform_edt

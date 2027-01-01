@@ -90,9 +90,12 @@ def layout(names,near=None,far=1e9):
     print('placed',k,flush=True)
 def sunvec(az,el): a,e=np.radians(az),np.radians(el); return A(np.sin(a)*np.cos(e),np.cos(a)*np.cos(e),np.sin(e))
 def veil_lum(el): return float(np.interp(el,[-8,-4,0,5,12,25,45],[.004,.05,.9,2.6,5.2,9.,13.]))      # brightness of a thin lit cloud, 683 cd/m2 each
-def sky(az,el,sun=1.,air=1.,dust=1.,strength=1.,angle=.53,tint=(1,1,1),sun_tint=None,cloud=0.,veil=0.,veil_seed=0.,veil_col=(1.,.93,.88)):
+def sky(az,el,sun=1.,air=1.,dust=1.,strength=1.,angle=.53,tint=(1,1,1),sun_tint=None,cloud=0.,cover=0.,glow=None,veil=0.,veil_seed=0.,veil_col=(1.,.93,.88)):
     """physical sky and a sun of its own (compass degrees, height in degrees). Units: 1 = 683 lx or cd/m2"""
     S=bpy.context.scene; w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; g=Net(nt)
+    if cloud and cover:      # bright broken cover: soft lumps of cloud, faint blue where it is thin, brightest on the side `glow` (x, y) points to; `cloud` lux on the ground
+        d=g.n('TexCoord').outputs['Generated']; z=g.math('MAXIMUM',g.sep(d)[2],0.); q=unit(A(*(glow or sunvec(az,45.)[:2]),0.))*.78+A(0,0,.62); dt=lambda v:(lambda x:(g.put(d,x.inputs[0]),setattr(x.inputs[1],'default_value',tuple(v)),x.outputs['Value'])[-1])(g.n('VectorMath',operation='DOT_PRODUCT')); a=g.noise(d,2.3,6,.56,.5); b=g.noise(d,6.,5,.52,.3); t=g.math('ADD',g.math('MULTIPLY',a,.72),g.math('MULTIPLY',b,.28)); side=A(-q[1],q[0],0); t=g.math('ADD',t,g.math('MULTIPLY',dt(unit(side)),-.045*cover))
+        col=g.mix(g.ramp(t,.40,.545),(.70,.845,1.06),(.965,1.0,1.05)); lum=g.math('MULTIPLY',g.math('ADD',.85,g.math('MULTIPLY',z,.45)),cloud/683.); lum=g.math('MULTIPLY',lum,g.ramp(t,.36,.64,.95,1.07)); lum=g.math('MULTIPLY',lum,g.ramp(dt(unit(q)),-.55,1.,1.,1.95)); g.put(col,nt.nodes['Background'].inputs[0]); g.put(lum,nt.nodes['Background'].inputs[1]); return w
     if cloud:      # overcast sky (CIE): `cloud` lux on the open ground, three times brighter above than at the horizon
         z=g.sep(g.n('TexCoord').outputs['Generated'])[2]; lz=cloud/683/(7*np.pi/9); v=g.math('MULTIPLY',g.math('ADD',g.math('MULTIPLY',g.math('MAXIMUM',z,0.),2/3),1/3),lz); g.put(tuple(tint)+(1,),nt.nodes['Background'].inputs[0]); g.put(v,nt.nodes['Background'].inputs[1]); return w
     k=g.n('TexSky'); k.sky_type='MULTIPLE_SCATTERING'; k.sun_elevation=math.radians(el); k.sun_rotation=math.radians(az); k.sun_disc=False; k.altitude=60; k.air_density=air

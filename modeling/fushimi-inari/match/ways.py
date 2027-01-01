@@ -17,7 +17,7 @@ def embed2(Y32,Y36,top,via,low,keep):
     best=min(((abs(e[0])*.5+abs(e[1]),th,sb) for th in np.radians(np.arange(168,186,.5)) for sb in np.arange(10,17,.25) for e in [err((th,sb))])); _,th,sb=best; s,h,P=path(th,sb); print('left row: first direction %.1f, bend begins %.2f m below the upper end, misses: via %.2f lower line %.2f'%(np.degrees(th),sb,*err((th,sb)))); n=int((sb+5.5)/st); up=[p for p in P[:n:8]]; low_=[p for p in keep if (A(p)-up[-1])@dL>1.5]; return [list(map(float,np.round(p,3))) for p in low_]+[list(map(float,np.round(p,3))) for p in up[::-1]]
 if __name__=='__main__':
     out=json.load(open(HERE+'/site/bends.json')) if os.path.exists(HERE+'/site/bends.json') else {}
-    R0=[(196.0,-18.5),(198.5,-22.0),(201.1,-26.2),(206.6,-34.8),(212.8,-43.7),(218.1,-52.5),(222.2,-59.7),(226.8,-67.2)]; L0=[(197.6,-16.8),(200.5,-19.5),(204.2,-21.9),(209.0,-24.3),(212.9,-27.5),(215.6,-32.0),(221.0,-43.1),(224.4,-52.4),(227.4,-59.0)]
+upto=lambda n,p:[tuple(q) for q in out[n]][:[tuple(q) for q in out[n]].index(p)+1]; R0,L0=upto('RIGHT',(226.8,-67.2)),upto('LEFT',(227.4,-59.0))      # the lower parts stay as they are: the fork from photograph 07 (p07_world.py), above it the survey
     if 'right' in sys.argv:
         q=p10; C,Y=solve(q.OBS,q.SIZE,q.F35,q.KN,q.G,verbose=0,**q.KW); out['RIGHT'],_,_=embed(C,Y,((248.8,-72.7),(240.3,-73.0)),((226.8,-67.2),(222.2,-59.7)),(248.8,-72.7),R0)
     if 'left' in sys.argv: Y3,Y6=[solve(q.OBS,q.SIZE,q.F35,q.KN,q.G,verbose=0,**q.KW)[1] for q in (p32,p36)]; out['LEFT']=embed2(Y3,Y6,(248.9,-68.7),(241.1,-68.3),((227.4,-59.0),(224.4,-52.4)),L0)

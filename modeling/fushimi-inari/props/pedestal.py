@@ -37,4 +37,4 @@ def fox():
     """the path pedestal with the carved stand on it, as at the fork: top at 1.53 m"""
     from foxes import stand; m=path(); q=Mesh(); stand(q,.33,.27,.41,'granite_old',(1,.99,.96)); m.join(q,move(0,0,1.198)@turn('z',90)); return m
 if __name__=='__main__':
-    for n,f,t in (('pedestal_gate',gate,2.1),('pedestal_path',path,1.2),('pedestal_fox',fox,1.53)): done(n,f(),top=t)
+    for n,f,t in (('pedestal_path',path,1.2),('pedestal_fox',fox,1.53)): done(n,f(),top=t)

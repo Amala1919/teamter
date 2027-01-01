@@ -1,0 +1,59 @@
+"""Surfaces of the pictures that stand beside a photograph, as a camera sees them from 15 to 30 m: contrast lies in the grain of one to four centimetres. romon_tex.py [names]"""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/tex')
+from tx import *; import tx
+S_=lambda a,b,x:smooth(a,b,x)
+@layer('q_stone',2.,2.,2048,porous=.6,moss=.9,dirt=.25,micro=.5,macro=.7,vary=.5,note='split granite seen from afar: pale and black crumbs')
+def q_stone(t):
+    g1=t.band(.017,.55); g2=t.band(.036,.5); f=t.noise(.006,.002,.3); big=t.noise(.45,.06,.8); k=.62*g1+.50*g2+.25*f; v=.285*np.exp(.36*np.clip(k,-2.6,1.9)+.07*big); pit=S_(1.0,1.9,-k); c=rgb(A(1.02,1.,.945),v); c=mix(c,A(.055,.052,.047),.55*pit); w=S_(.2,1.8,t.noise(.30,.03,.6)); c=mix(c,c*A(1.07,1.,.86),w)
+    return dict(even=.6,reach=.3,col=c,h=1.6*(.6*g1+.5*g2)-2.*pit,rough=np.clip(.86+.04*f,.6,.97))
+@layer('q_step',2.,2.,2048,porous=.6,moss=.5,dirt=.2,micro=.5,macro=.6,vary=.4,note='hammered granite of steps: fine pale and dark crumbs')
+def q_step(t):
+    g1=t.band(.011,.5); g2=t.band(.024,.5); f=t.noise(.005,.0015,.3); big=t.noise(.45,.06,.8); k=.70*g1+.46*g2+.2*f; v=.268*np.exp(.42*np.clip(k,-2.3,1.7)+.05*big); c=rgb(A(1.10,1.,.80),v); c=mix(c,A(.060,.055,.048),.45*S_(1.0,1.9,-k)); return dict(even=.6,reach=.3,col=c,h=1.0*(.6*g1+.5*g2),rough=np.clip(.86+.04*f,.6,.97))
+@layer('q_green',1.2,1.2,1024,porous=.3,moss=.05,dirt=.15,micro=.03,macro=.5,vary=.3,note='mineral green, years old')
+def q_green(t): f=t.noise(.05,.004,.5,1,5.); return dict(col=rgb(A(.060,.250,.195),1+.06*f),h=.1*f,rough=.62)
+@layer('q_fox',1.,1.,2048,porous=.2,moss=.05,dirt=.2,micro=.1,macro=.6,vary=.2,note='bronze with pale blue patina')
+def q_fox(t):
+    b=t.noise(.12,.006,.6,1,1.6); c=mix(A(.115,.170,.185),A(.215,.295,.325),S_(-1.2,1.2,b)); c=mix(c,A(.33,.40,.42),.45*S_(.8,2.2,t.crumb(.05,2.))); c=mix(c,A(.045,.050,.048),.6*S_(1.1,2.2,t.crumb(.06,1.5))); return dict(even=.4,reach=.3,col=c,h=.2*b,rough=.52)
+@layer('q_smooth',2.,2.,2048,porous=.5,moss=.4,dirt=.12,micro=.15,macro=.6,vary=.3,note='dressed pale granite')
+def q_smooth(t):
+    g1=t.band(.014,.6); f=t.noise(.005,.0015,.3); big=t.noise(.6,.05,.9); run=S_(.6,2.4,t.crumb(.12,5.)); v=.455*np.exp(.11*g1+.08*f+.05*big); c=rgb(A(1.065,1.,.85),v); c=mix(c,c*A(.74,.72,.69),run*.6); return dict(even=.6,reach=.3,col=c,h=.35*g1+.2*f,rough=np.clip(.80+.04*f,.5,.95))
+@layer('q_pave',2.,2.,2048,iso=True,porous=.5,moss=.1,dirt=.0,micro=.15,macro=.7,vary=.3,note='flat paving slabs, fine and pale')
+def q_pave(t):
+    g1=t.band(.012,.6); f=t.noise(.005,.0015,.3); big=t.noise(.7,.05,.9); foot=S_(.3,2.2,t.crumb(.35)); v=.40*np.exp(.05*g1+.05*f+.04*big); c=rgb(A(1.0,1.,.985),v); c=mix(c,c*A(.87,.86,.84),foot*.6); return dict(even=.6,reach=.35,col=c,h=.3*g1+.2*f,rough=np.clip(.78+.04*f,.5,.95))
+@layer('q_gravel',1.5,1.5,2048,iso=True,porous=.6,moss=.1,dirt=.0,micro=.4,macro=.7,vary=.3)
+def q_gravel(t):
+    F1,F2,I,n=t.cells(.016,.5); u=t.per(I,n,-1,1); e=S_(0,.005,F2-F1); v=.26*np.exp(.55*u)*(.25+.75*e); c=rgb(A(1.,1.,.99),v); return dict(col=c,h=5*e,rough=.85)
+@layer('q_bark',1.5,1.5,2048,porous=.9,moss=.5,dirt=.0,micro=.3,macro=.9,vary=.3,note='cypress bark roof, years old: dark, crumbs of pale shingle ends; v = up the slope')
+def q_bark(t):
+    f=t.band(.013,.55,2.6,1.2); g=t.band(.032,.5,2.2,1.5); h=t.noise(.008,.002,.3,2,1); big=t.noise(.5,.05,.8); k=.66*f+.42*g+.25*h; v=.042*np.exp(.46*np.clip(k,-2.4,2.3)+.10*big); warm=S_(-1,1.5,t.noise(.25,.02,.6)); c=mix(rgb(A(1.20,1.,.88),v),rgb(A(1.48,1.,.76),v),warm); c=mix(c,A(.19,.175,.155),.45*S_(1.1,2.2,k)); return dict(even=.6,reach=.3,col=c,h=3.2*(.6*f+.5*g),rough=.93)
+@layer('q_cut',1.8,.6,2048,porous=.8,moss=.3,dirt=.2,micro=.2,macro=.8,vary=.3,note='edge of the bark roof, nearly black, fine layers')
+def q_cut(t):
+    f=t.band(.012,.6,9.,1.); g=t.noise(.05,.006,.5,3.,1.); v=.032*np.exp(.14*f+.15*g); c=mix(rgb(A(1.25,1.,.86),v),rgb(A(1.6,1.,.66),v*1.5),.5*S_(.2,1.9,t.crumb(.2,1.,3.))); return dict(col=c,h=.8*f,rough=.9)
+def shu(t,a,b,fade,run_,wear,g=.02):
+    """vermilion, years in the weather: bleached clouds, darker runs, rubbed places with a pink ground"""
+    br=t.noise(.03,.0025,.5,1,7.); cl=t.noise(.55,.05,.8); f=t.noise(.006,.002,.3,1,3.); c=mix(A(*a),A(*b),S_(-1.2,1.4,.35*cl+.20*br)); c=rgb(c,1+g*br+.02*f); pale=S_(.4,2.4,t.crumb(.40,1.6)+.15*br); c=mix(c,A(.66,.22,.15),pale*fade); r=S_(.9,2.6,t.crumb(.06,9.)+.5*t.noise(.5,.06)); c=mix(c,A(.20,.030,.014),r*run_); w=S_(2.0,2.9,t.noise(.05,.004,.5)+.5*t.noise(.5,.1)); c=mix(c,A(.55,.33,.25),w*wear); return dict(even=.5,reach=.4,col=c,h=.15*br+.2*cl-.4*w,rough=np.clip(.50+.08*pale-.05*r+.04*f,.3,.9))
+@layer('q_shu',1.5,3.,2048,coat=.0,porous=.2,moss=.1,dirt=.18,micro=.03,macro=.15,vary=.6,note='paint of the gate ten years after: still deep below the eaves; v = along the wood')
+def q_shu(t): return shu(t,(.520,.040,.014),(.590,.058,.021),.04,.16,.20)
+@layer('q_shu_low',1.5,3.,2048,coat=.0,porous=.25,moss=.15,dirt=.28,micro=.04,macro=.15,vary=.8,note='posts and low beams in the rain and sun: paler, towards salmon')
+def q_shu_low(t): return shu(t,(.540,.062,.028),(.620,.100,.050),.10,.10,.35,.010)
+@layer('q_shu_rot',1.5,3.,2048,coat=.0,porous=.3,moss=.2,dirt=.25,micro=.05,macro=.2,vary=.8,note='lantern posts: bleached to orange-pink')
+def q_shu_rot(t): return shu(t,(.660,.105,.052),(.740,.170,.090),.28,.08,.7,.010)
+@layer('q_copper',1.3,1.3,2048,porous=.4,moss=.05,dirt=.3,micro=.1,macro=1.,vary=.4,note='copper sheets of a roof, pale yellow green; v = up the slope')
+def q_copper(t):
+    b=t.noise(.45,.03,.7,1,1.4); f=t.noise(.02,.003,.4); r=S_(.3,2.3,t.crumb(.06,8.)); c=mix(A(.36,.43,.31),A(.50,.56,.41),S_(-1.2,1.3,b+.3*f)); c=mix(c,A(.55,.55,.38),.5*S_(.2,1.8,t.noise(.6,.05))); c=mix(c,A(.20,.28,.22),r*.45); return dict(even=.4,reach=.3,col=c,h=.3*f+.3*b,rough=.72)
+@layer('q_patina',1.3,1.3,2048,porous=.4,moss=.05,dirt=.45,micro=.1,macro=1.,vary=.4,note='copper edges: blue green over black')
+def q_patina(t):
+    b=t.noise(.20,.008,.6,1,1.6); f=t.noise(.02,.003,.4); k=.55*b+.30*f+.25*t.crumb(.05,3.); c=mix(A(.060,.090,.080),A(.125,.235,.190),S_(-.9,.5,k)); c=mix(c,A(.300,.420,.350),.75*S_(.5,1.9,k)); return dict(even=.4,reach=.3,col=c,h=.4*f,rough=.70)
+GOLDEN=True
+@layer('q_gold',1.2,1.2,1024,metal=1.,porous=.0,moss=.0,dirt=.08,micro=.0,macro=.15,vary=.1,note='old gilding: even, soft shine, no speckle')
+def q_gold(t): b=t.noise(.30,.03,.8); c=rgb(A(.93,.69,.33),1+.05*b); c=mix(c,A(.50,.33,.14),.35*S_(.9,2.4,t.crumb(.08,2.))); return dict(col=c,h=.02*b,rough=.46)
+def curtain_sheet():
+    sys.path[:0]=[os.path.dirname(HERE)]
+    import halls.gate_sheet as GS; N=2048; S=np.zeros((N,N,3)); it={}
+    for name,a,x in (('plain',GS.cloth(.52,1.29,1500,False,.075,dye=(.022,.008,.014)),0),('crest',GS.cloth(.52,1.29,1500,True,.075,dye=(.022,.008,.014)),800)): h,w=a.shape[:2]; S[:h,x:x+w]=a; it[name]=dict(uv=[(x+2)/N,1-(h-2)/N,(x+w-2)/N,1-2/N],w=.52,h=1.29)
+    yy,xx=np.mgrid[0:N,0:N]; cx,cy=800+(.52/2-.075/2)*1500,1.29*.44*1500; r=np.hypot(xx-cx,yy-cy)/1500; S=np.where((r<.040)[...,None],np.array((.34,.20,.05)),S); S=np.where(((r>.012)&(r<.018))[...,None],np.array((.05,.02,.02)),S)      # ochre middle of the round flower
+    GS.write('q_cloth',S,it,.85)
+if __name__=='__main__':
+    import json
+    if len(sys.argv)<2 or 'q_cloth' in sys.argv: curtain_sheet()
+    for n in ([a for a in sys.argv[1:] if a!='q_cloth'] or [] if len(sys.argv)>1 else [k for k in tx.L if k.startswith('q_')]): print(n,make(n) or '')

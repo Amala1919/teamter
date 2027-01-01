@@ -148,11 +148,11 @@ def leaves(P,K):
         for s in rs.uniform(0,l.len,int(l.len*1.2)):      # single ones on the stone, mostly along its edges
             d=rs.choice([-1,1])*(.53-min(abs(rs.normal(0,.10 if rs.random()<.72 else .34)),.5)); p,_=l.at(s,d); x,y=p[0]; m=mix(x,y); g=['long_a','long_b','long_c','long_d','long_e','long_f','oak','camphor'] if m=='forest' or rs.random()<.5 else ['maple_red','maple_orange','maple_wine']; single(g[rs.integers(0,len(g))],x,y)
     for s in rs.uniform(55,HILL.len,150): d=rs.choice([-1,1])*(1.15-abs(rs.normal(0,.35))); p,_=HILL.at(s,d); x,y=p[0]; g=['long_a','long_b','long_d','oak','camphor','maple_red'] if mix(x,y)=='forest' else ['maple_red','maple_orange','maple_gold','maple_wine']; single(g[rs.integers(0,len(g))],x,y)
-    n=30000; q=np.concatenate([p[rs.integers(0,len(p),n//len(LN))]+rs.uniform(-9,9,(n//len(LN),2)) for p,h in LN]); kd=ground(q,'kind'); dp,dt=d_path(q),d_tun(q); dh=cKDTree(HILL.p).query(q)[0]; ok=((kd==0)|(kd==5))&(d_bld(q)>.3)&(dt>1.45)&((dt<9)|(dp>.3)|(dh>1.45)); q,dt,dh=q[ok],dt[ok],dh[ok]; f=noise(q,3.2,41); w=np.minimum(dt,dh); c=rs.random(len(q)); g=set()
+    n=30000; q=np.concatenate([p[rs.integers(0,len(p),n//len(LN))]+rs.uniform(-9,9,(n//len(LN),2)) for p,h in LN]); kd=ground(q,'kind'); dp,dt=d_path(q),d_tun(q); dh=cKDTree(HILL.p).query(q)[0]; fr=np.max([l.sd(q)[0]<-.25 for l in (LEFT,RIGHT)],0); ok=((kd==0)|(kd==5))&(d_bld(q)>.3)&((dt>1.17)|fr&(dh>1.45))&((dt<9)|(dp>.3)|(dh>1.45)); q,dt,dh=q[ok],dt[ok],dh[ok]; f=noise(q,3.2,41); w=np.minimum(dt,dh); c=rs.random(len(q)); g=set()
     for i,(x,y) in enumerate(q):      # pieces of a square metre, close together near the ways, sorted into thick and thin by a slow noise
-        st=.72 if w[i]<3.6 else .95; cell=(int(x/st),int(y/st),st)
+        near_=dt[i]<1.62 or dh[i]<1.9 and dt[i]<4; st=.42 if near_ else .72 if w[i]<3.6 else .95; cell=(int(x/st),int(y/st),st)
         if cell in g or c[i]>np.exp(-max(w[i]-4.5,0)/3.5): continue
-        g.add(cell); m=mix(x,y); v=f[i]+rs.normal(0,.10)+(.10 if dt[i]<4 else 0)-(.28 if dh[i]<2.1 and dt[i]>6 else .10 if dh[i]<2.1 else 0); k='floor_'+('full' if v>.50 else 'mid' if v>.30 else 'thin')+'_'+'abc'[rs.integers(0,3)] if m=='forest' or rs.random()<.35 else 'litter_%s_%s'%(m,'ab'[int(rs.random()<.6)]); put(L_,k,x,y,M=lying(x,y,rs.uniform(0,6.28),rs.uniform(.9,1.1),.004))
+        g.add(cell); m=mix(x,y); v=f[i]+rs.normal(0,.10)+(.10 if dt[i]<4 else 0)-(.28 if dh[i]<2.1 and dt[i]>6 else .10 if dh[i]<2.1 else 0); k='floor_'+('full' if v>.50 else 'mid' if v>.30 else 'thin')+'_'+'abc'[rs.integers(0,3)] if m=='forest' or rs.random()<.35 else 'litter_%s_%s'%(m,'ab'[int(rs.random()<.6)]); k='floor_small_'+'abc'[rs.integers(0,3)] if near_ else k; put(L_,k,x,y,M=lying(x,y,rs.uniform(0,6.28),rs.uniform(.9,1.1),.004))
     for n in ('hill','back1','back2','inner'):      # blown together on the steps, in the corners against the next riser
         q=STAIRS[n]; p,e=np.array(q['foot'][0],float),np.array(q['foot'][1],float); r=unit(e-p); g=A(-r[1],r[0]); W=np.linalg.norm(e-p); rise=(q['z1']-q['z0'])/q['n']; yaw=np.arctan2(-g[0],g[1])
         for k in range(1,q['n']):
@@ -169,6 +169,7 @@ def picture(f,P,K):
 if __name__=='__main__':
     M_=[]; [put(M_,'%s_%s_near'%(k,v),x,y,s=s_,sink=.08) for x,y,k,v,s_ in FORK]; json.dump(M_,open(OUT+'/place_maple.json','w'))
     P,K,S=trees(); under(P,K); leaves(P,K)
+    FREE=shapely.Polygon(rect(-15.,1.,-25.,-13.)); T_[:]=[e for e in T_ if not FREE.contains(shapely.Point(e['m'][3],e['m'][7]))]      # right of the gate stand only the pines of approach/front.py: photographs show open sky there
     for n,L in (('trees',T_),('under',U_),('leaves',L_)): f=OUT+'/place_%s.json'%n; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); print(n,len(L),'%.1f MB'%(os.path.getsize(f)/1e6))
     miss={e['geo'] for L in (T_,U_,L_) for e in L if not os.path.exists(GEO+'/%s.npz'%e['geo'])}; print('missing',miss)
     if len(sys.argv)>1: picture(sys.argv[1],P,K)
