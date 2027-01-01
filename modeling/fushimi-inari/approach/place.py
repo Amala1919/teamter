@@ -5,8 +5,6 @@ def put(geo,M,**k): P.append(dict(geo='approach/'+geo,m=np.asarray(M)[:3].round(
 def spot(u,v,z=None,turnz=0.,s=1.): return place((*hall(u,v),gz(u,v) if z is None else z),YAW+math.radians(turnz),s)
 put('stairs_left',FRONT); GATE=at('gate')
 for n in ('front_steps','front_sides','front_kerbs','front_walls','front_beds','front_lane','front_setts','front_feet','front_wires','temizuya'): put(n,GATE)      # made in the frame of the gate by front.py
-import glob
-for f in sorted(f for k in ('hedge','azalea','pine') for f in glob.glob(GEO+'/approach/%s_front_*.json'%k)): put(os.path.basename(f)[:-5],GATE@np.r_[np.array(json.load(open(f))['at']).reshape(3,4),[[0,0,0,1]]])
 R=RNG(3)
 def row(name,a,b,z=None,step=2.,end=True,flip=False,s=1.,sink=.03,zs=1.):
     """hedge pieces from a to b (u, v): full pieces and a clipped end piece at b (and at a when end='both')"""
@@ -92,5 +90,5 @@ for _ in range(75):      # on the ground of the garden, in groups
     if min(math.hypot(x-a[0],y-a[1]) for a in FR.AZ)<.5: continue
     for _ in range(int(RM.integers(1,4))): a,b=x+RM.normal(0,.28),y+RM.normal(0,.28); moss(move(a,b,float(FR.garden_z(a,b))+.005)@turn('z',RM.uniform(0,360)),'bccd',.6,1.1)
 if __name__=='__main__':
-    for g,x,y,z,t in (('a',12.0,17.,-6.9,40),('a',13.6,18.5,-6.9,170),('a',10.6,19.,-7.1,280),('a',12.8,20.5,-6.5,95),('a',11.2,22.,-6.5,220),('a',14.6,22.,-6.4,330),('b',7.4,18.5,-7.8,10),('b',6.4,20.,-7.5,100),('b',8.2,22.,-7.1,200),('b',5.2,23.,-6.9,300),('b',20.5,28.,-8.3,150),('b',21.5,30.,-8.0,20)): P.append(dict(geo='plants/kusu_new_%s_near'%g,m=(GATE@move(x,y,z)@turn('z',t))[:3].round(5).ravel().tolist()))      # evergreen crowns behind the corridor, in young leaves
+    P+=json.load(open(OUT+'/place_gateplants.json'))      # hedges, azaleas, pine and the crowns behind the corridor: nature/gateplants.py
     json.dump([p for p in P if os.path.exists(GEO+'/%s.npz'%p['geo'])],open(OUT+'/place_approach.json','w')); print(len(P),'placed; missing',sorted({p['geo'] for p in P if not os.path.exists(GEO+'/%s.npz'%p['geo'])}))

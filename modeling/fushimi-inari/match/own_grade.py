@@ -17,7 +17,7 @@ def fit(a,ph,n=96,start=None,lam=.02,wq=1.3,reg=(),wr=.35):
     for s0 in (np.zeros(13),np.r_[0,0,0,1,1,1,-1,0,-1,0,0,-1,.2],np.r_[0,0,0,-1,0,1,1,0,1,0,0,1,.2]):
         r=least_squares(res,np.clip(s0,lo+1e-6,hi-1e-6),bounds=(lo,hi),loss='soft_l1',f_scale=.05,max_nfev=200); best=r if best is None or r.cost<best.cost else best
     p=N0+best.x*SC; p[0]+=e0; print('fit %.5f'%best.cost,np.round(p,3).tolist()); return p
-def camera(a,p,bloom=.02,blur=.55,sharp=.5,rs=1.1,noise=.006,cn=.5,vig=0.,ca=0.,seed=1,bsize=40.,clip=.12,ev=0.,clar=0.,csize=28.,sat=1.):
+def camera(a,p,bloom=.02,blur=.55,sharp=.5,rs=1.1,noise=.006,cn=.5,vig=0.,ca=0.,seed=1,bsize=40.,clip=.12,ev=0.,clar=0.,csize=28.,sat=1.,neut=0.):
     """the lens and the sensor: a little spill of light, slight blur, sharpening in the camera, noise that grows in the shadows"""
     h,w=a.shape[:2]; k=max(w,h)/1280; a=a*2.**ev; f=lambda x,s:np.stack([gaussian_filter(x[...,i],s) for i in range(x.shape[2])],-1)
     if bloom: b=np.minimum(a,np.quantile(a,.999)*4); a=a*(1-bloom)+bloom*(.6*f(b,5*k)+.4*f(b,bsize*k))
@@ -27,6 +27,7 @@ def camera(a,p,bloom=.02,blur=.55,sharp=.5,rs=1.1,noise=.006,cn=.5,vig=0.,ca=0.,
         for i,s in ((0,1+ca),(2,1-ca)): a[...,i]=at_(a[...,i],[1/s,1/s],offset=[h/2*(1-1/s),w/2*(1-1/s)],order=1,mode='nearest')
     y=enc(film(a,p))
     if clar: l=y@LW; d=l-gaussian_filter(l,csize*k); m_=4*l*(1-l); y=y*np.clip(1+clar*(d*m_)/np.maximum(l,.06),.5,1.6)[...,None]
+    if neut: l=(y@LW)[...,None]; c_=y-l; m_=np.clip((np.abs(c_).max(-1,keepdims=True)-.03)/.20,0,1); y=l+c_*(1-neut*(1-m_*m_*(3-2*m_)))      # a faint cast on grey things is taken back, strong colours stay
     if sat!=1.: l=(y@LW)[...,None]; y=l+(y-l)*sat
     if blur: y=f(y,blur*k)
     if sharp: l=y@LW; d=l-gaussian_filter(l,rs*k); y=y+(np.clip(d,-clip,clip)*sharp)[...,None]

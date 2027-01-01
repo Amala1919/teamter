@@ -42,9 +42,21 @@ def comb(q):
         lo=np.full((m_,3),1e9); hi=-lo
         for a in range(3): np.minimum.at(lo[:,a],c,P[:,a]); np.maximum.at(hi[:,a],c,P[:,a])
         h=hi-lo; out=(h[:,2]>.35)&(h[:,0]<.10)&(np.abs((lo+hi)[:,1]/2+5.575)<.12); B['tri'][i]=(T[~out[c[T[:,0]]]]+o); print('pickets',int(out.sum()))
+def beyond(q):
+    """what is seen through the passage under the blinds: a second row of them in the light of the next court, a rail with a pale cloth, dark slats below. Read from the picture, placed in the frame of the gate, kept in the frame of the hall"""
+    m=Mesh(); R=RNG(5); y=16.4; X=lambda u,v:on(u,v,1,y); k=dict(glow=4.6)
+    def pane(u0,u1,v0,v1,c,dy=0.): a,b=X(u0,v1),X(u1,v0); m.quad('solid',[(a[0],y+dy,a[2]),(b[0],y+dy,a[2]),(b[0],y+dy,b[2]),(a[0],y+dy,b[2])],'paper',tint=tuple(c),**k)
+    for i,u in enumerate(np.arange(562,732,12.3)):
+        side=abs(u+6-641)>38
+        for j in range(5):
+            v0=556+6.2*j; c=A(.150,.050,.012)*R.uniform(.8,1.15) if not side else (A(.20,.16,.035) if R.random()<.45 else A(.14,.055,.014))*R.uniform(.6,1.2); pane(u+.9,u+11.4,v0,v0+6.3,c*(1-.13*j))
+        pane(u-.9,u+.9,552,587,(.014,.013,.020),-.02)
+    pane(560,735,587,591.5,(.17,.125,.12),-.03); pane(560,735,586.2,587,(.03,.02,.02),-.04); pane(560,735,591.5,622,(.016,.012,.012),.02)
+    for u in np.arange(563,732,6.1): pane(u,u+.9,592,620,A(.055,.040,.038)*R.uniform(.5,1.2),0.)
+    q.join(m,np.linalg.inv(plan.at('outer'))@G)
 def outer():
     """the hall behind the passage: ochre blinds, red rails, dark beyond"""
-    q=variant('halls/outer','halls/outer',dict(shu_new='q_shu',gold='q_gold'),{'wood_hinoki':lambda P,N,t:t*A(1.75,1.55,.95),'q_gold':GOLD,'q_shu':(1.05,1.05,1.05)}); comb(q)
+    q=variant('halls/outer','halls/outer',dict(shu_new='q_shu',gold='q_gold'),{'wood_hinoki':lambda P,N,t:t*A(1.75,1.55,.95),'q_gold':GOLD,'q_shu':(1.05,1.05,1.05)}); comb(q); beyond(q)
     for a_,b_ in ((-1.93,-1.17),(-1.10,-.45),(.37,.97),(1.04,1.77)): n_=max(2,int(round((b_-a_)/.155))); plate(q,rect(0,0,b_-a_,.30).difference(unary_union([Point((i_+.5)*(b_-a_)/n_,.165).buffer(.045,8) for i_ in range(n_)])),.03,'q_shu',.004,1,frame((a_,-5.60,.13),(1,0,0),(0,0,1),(0,-1,0)),tint=(1.1,1.1,1.1))      # low board with round holes between the posts of the fence
     save('halls/outer',q)
 def board(): variant('approach/board_gate','approach/board_gate',{},bend=lambda P:np.where(((P[:,2]<1.72)&(np.abs(P[:,0])<.09))[:,None],P*A(1.75,1,1),P),tint={'wood_old':(.55,.58,.70),'wood_hinoki':(1.22,1.55,2.1),'approach':(1.12,1.3,1.6)})

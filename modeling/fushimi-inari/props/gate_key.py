@@ -6,7 +6,7 @@ def patina(m,f,v,t,n,seed,lines=None,mat=BR,paint=None):
     a=np.clip(run(f,v+n*.014)/.014,0,1.2); b=np.clip(run(f,v+n*.045)/.045,0,1.2); ed=np.clip(-run(f,v-n*.012)/.012,0,1.2); hol=np.clip((1.02-.45*a-.55*b)*1.5,0,1)[:,None]; edge=np.clip((.88-ed)*2.,0,1)[:,None]; up=np.clip(n[:,2],0,1)[:,None]
     c0=vn(v,seed,.16)[:,None]; c1=vn(v,seed+1,.050)[:,None]; run_=np.clip((vn(v*A(1,1,.10),seed+2,.011)*.75+vn(v*A(1,1,.2),seed+3,.06)*.55-.62)*2.2,0,1)[:,None]*np.clip(1-np.abs(n[:,2:3])*.8,0,1)
     b0=vn(v,seed+4,.33)[:,None]; w3=v+.02*np.stack([vn(v,seed+7+i,.08) for i in range(3)],-1); blot=np.clip(vn(w3,seed+5,.085)*.9+vn(w3,seed+6,.03)*.45,-1.6,1.6)[:,None]; fl=np.clip(vn(w3*A(1,1,.35),seed+12,.011)*.8+vn(w3,seed+13,.022)*.5,-1.5,1.5)[:,None]
-    tt=A(.90,.94,1.04)*1.10*np.exp(.06*blot+.06*b0+.17*fl)*(1+A(-.06,.0,.07)*np.clip(c0,-1,1)); tt=tt*(1-.56*hol**1.3)+A(.52,.48,.34)*(.70*run_*(1+.5*fl)+.75*edge*(.5+.5*c1.clip(-1,1)))*(1-.6*hol)+A(.34,.37,.38)*up*(1-hol)*np.clip(.6+.5*c0,0,1)
+    tt=A(.90,.94,1.04)*1.14*np.exp(.02*blot+.03*b0+.07*fl+.16*np.clip(vn(v*A(1,1,.07),seed+15,.014),-1.6,1.6)[:,None]*np.clip(1-np.abs(n[:,2:3])*.7,0,1))*(1+A(-.03,.0,.035)*np.clip(c0,-1,1)); tt=tt*(1-.56*hol**1.3)+A(.52,.48,.34)*(.70*run_*(1+.5*fl)+.75*edge*(.5+.5*c1.clip(-1,1)))*(1-.6*hol)+A(.34,.37,.38)*up*(1-hol)*np.clip(.6+.5*c0,0,1)
     if paint is not None: tt=tt*paint(v,n,vn(v,seed+9,.05)[:,None])
     if lines is not None: tt=tt*(1-.25*lines[:,None])+A(1.00,.88,.50)*.95*lines[:,None]*np.clip(.55+.6*c1,0,1.2)
     boxuv(m,v,t,n,mat,off=(.3+seed*.17,.6),tint=np.clip(tt,.05,3),size=np.c_[np.zeros(len(v)),np.clip(.7+hol[:,0],0,2)])
@@ -18,7 +18,7 @@ FLIP=np.diag([-1.,1,1,1])
 JEWEL=dict(head=dict(pos=(-.118,-.300,1.040),yaw=-46.,pitch=15.,roll=-4.),gape=25.)
 def fox(q=1.,o=None):
     """the figure with cloth. o = JEWEL: the partner, head to the other side, mouth open round a ball"""
-    jw=o is not None; o=o or {}; f=lambda p:field2(p,o); v,t,n=sculpt2(o,.0050/q,.0032/q,(int(150000*q),int(170000*q))); m=Mesh(); P,smp=bib2(o,**BIB); k=dict(tint=(1.28,.92,.92),hem=(.045,(1.18,.84,.84)))
+    jw=o is not None; o=o or {}; f=lambda p:field2(p,o); v,t,n=sculpt2(o,.0050/q,.0032/q,(int(150000*q),int(170000*q))); m=Mesh(); P,smp=bib2(o,**BIB); k=dict(tint=(1.34,.74,.78),hem=(.045,(1.22,.66,.70)))
     if jw: v=v*A(-1,1,1); n=n*A(-1,1,1); t=t[:,::-1]; P=P[:,::-1]*A(-1,1,1)
     patina(m,f if not jw else (lambda p:f(p*A(-1,1,1))),v,t,n,3+20*jw,paint=soot if not jw else (lambda v,n,w:soot(v*A(-1,1,1),n*A(-1,1,1),w)),mat=BR); ball(m,o) if jw else key2(m,o,BR,(.72,.70,.72)); c=Mesh(); FX.cloth(c,P,'cloth_red',.0024,.62,.20,**k); faded(c); m.join(c); b=Mesh(); neckband(b,smp,tint=(.98,.86,.90)); strip(b)
     if jw:      # the band is turned over like the figure, its letters are not
@@ -39,7 +39,7 @@ BIB=dict()
 def names(m,P):
     """thin brush writing of the giver down the left and the right edge of the cloth"""
     nv,nu=P.shape[:2]
-    for it,(r0,r1,c0,c1) in (('bib_l',(7,nv-5,5,25)),('bib_r',(6,nv-16,nu-46,nu-26))):
+    for it,(r0,r1,c0,c1) in (('bib_l',(5,nv-4,3,32)),('bib_r',(6,nv-16,nu-46,nu-26))):
         if it not in sheet_items(): continue
         Q=P[r0:r1,c0:c1]; N=unit(np.cross(np.gradient(P,axis=1),-np.gradient(P,axis=0)))[r0:r1,c0:c1]; s=np.sign((N*(Q-P.mean((0,1)))).sum()); N=N*s; a,b,c,d=sheet_items()[it]['uv']; U,V=np.meshgrid(np.linspace(a,c,Q.shape[1]),np.linspace(d,b,Q.shape[0])); X=(Q+N*.0022); T=grid_tri(*Q.shape[:2]); w=np.cross(X[0,1]-X[0,0],X[1,0]-X[0,0])@N[0,0]>0; m.add('sign',X.reshape(-1,3),T if w else T[:,::-1],np.stack([U,V],-1).reshape(-1,2),'props',nrm=N.reshape(-1,3))
 STRIP=[(.150,-.105,1.010),(.180,-.105,.962),(.212,-.112,.905),(.262,-.125,.838)]
@@ -51,19 +51,21 @@ def moss(v,n,w):
     x,y,z=v.T; s=lambda a,b,q:sst(a,b,q); hx=np.where(z>.3134,SG.BOX[0],SG.SLAB[0]); hy=np.where(z>.3134,SG.BOX[1],SG.SLAB[1]); dep=np.minimum(hx-np.abs(x),hy-np.abs(y)); g=s(.0025,.0050,dep)*s(.016,.010,dep)*((z>.232)&(z<.298)|(z>.358)&(z<.466)); lip=s(.235,.222,z)*s(.200,.208,z); r=np.hypot(np.where(y<-.55,np.abs(x)-.168,9.),z-.09); rol=s(.07,.03,r)
     return 1.10*(1+A(.26,.20,.0)*(g*np.clip(.8+.5*w[:,0],.2,1.3))[:,None])*(1-.30*lip[:,None])*(1-A(.20,.23,.30)*s(.212,.204,z)[:,None])*(1-A(.24,.18,.06)*(rol*np.clip(.75+.6*w[:,0],0,1))[:,None])
 def stand(q=1.):
-    v,t,n=SG.build(.0034/q,int(200000*q)); SG.field(v[:10]); m=Mesh(); patina(m,SG.field,v,t,n,21,SG.lines(v)*1.,paint=moss)
-    block(m,(-.215,-.400,.002),(.215,.400,.165),BR,bev=.02,tint=(.34,.30,.26)); return m
+    v,t,n=SG.build(.0034/q,int(200000*q)); SG.field(v[:10]); m=Mesh(); gr=SG.vine(v*A(1,1,1)); patina(m,SG.field,v,t,n,21,SG.lines(v)*1.,paint=lambda a,b,c:moss(a,b,c)*(A(1.05,.98,.72)*.72+(1.16-A(1.05,.98,.72)*.72)*gr[:,None]))
+    block(m,(-.215,-.455,.002),(.215,.455,.165),BR,bev=.03,tint=(1.3,1.1,.90)); return m
 def granite(tt=(1.,1.,1.)):
     """top slab with the letters on both long faces, and the step under it; the lower courses belong to approach/front.py"""
     m=Mesh(); X,L_,H,ex,ey,Z=.4474,.725,.2793,.125,.093,.568; mat=GR; w=.205; G=unary_union([shapely.affinity.affine_transform(glyph(c),[w,0,0,w,x-w/2,-.139-w/2]).buffer(.0050) for c,x in (('奉',-.365),('献',.325))]); k=dict(tint=tt,size=(.15,1.2))
-    letterstone(m,(-X,-L_,-H),(X,L_,0),mat,dict(x=G,X=G),r=.007,step=.022,carvekw=dict(depth=.036,slope=1.5,levels=5,fill_tint=np.array(tt)*A(1.02,.95,.84),fsize=(.3,1.6)),**k); hx,hy=X+ex,L_+ey
-    shade=G.difference(shapely.affinity.translate(G,.0045,-.0030)).buffer(-.0005).simplify(.0005)      # the left and upper walls of the strokes lie in the dark
-    for sd in (-1,1): plate(m,shade,.0006,mat,bev=0,M=frame(A(sd*(X+.0009),0,0),A(0,1.*sd,0),A(0,0,1.),A(1.*sd,0,0)),tint=np.array(tt)*.30)
+    letterstone(m,(-X,-L_,-H),(X,L_,0),mat,dict(x=G,X=G),r=.007,step=.022,carvekw=dict(depth=.036,slope=1.5,levels=5,fill_tint=np.array(tt)*A(1.00,1.03,1.08),fsize=(.3,1.6)),**k); hx,hy=X+ex,L_+ey
+    shade=G.difference(shapely.affinity.translate(G,.0072,-.0050)).buffer(-.0005).simplify(.0005)      # the left and upper walls of the strokes lie in the dark
+    for sd in (-1,1): plate(m,shade,.0006,mat,bev=0,M=frame(A(sd*(X+.0009),0,0),A(0,1.*sd,0),A(0,0,1.),A(1.*sd,0,0)),tint=np.array(tt)*A(.26,.27,.29))
     R=np.random.default_rng(71)
     for i,(a,b) in enumerate(((-hx,-.046),(-.039,hx))):
         for j,(c,d) in enumerate(((-hy,hy),)): t=(1.,.96)[i]; stone(m,(a,c,-Z),(b,d,-H-.0024),mat,r=.009,amp=.0012,seed=60+2*i+j,step=.03,size=(.2,1.2),tint=np.multiply((t,t,t*.98),tt))
     for c in range(len(m.b['solid']['pos'])):      # years of rain: clouds, a dark foot, runs below the letters
-        p=m.b['solid']['pos'][c]; z=p[:,2]; u=np.where(np.abs(p[:,0])>X-.002,p[:,1]*np.sign(-p[:,0])*-1,9.); run_=np.clip(vn(p*A(1,1,.10),41,.022)+.35,0,1)*sst(-.20,-.245,z)*(z>-H-.001)*(np.exp(-((u-.365)/.08)**2)+np.exp(-((u+.325)/.08)**2)+np.exp(-((u+.365)/.08)**2)+np.exp(-((u-.325)/.08)**2)); g=1+.085*vn(p,42,.16)+.05*vn(p,43,.045)-.22*np.exp(-((z+H)/.018)**2)*np.clip(.6+.6*vn(p,44,.06),0,1)*(z>-H-.001)-.34*run_; m.b['solid']['tint'][c]=(m.b['solid']['tint'][c]*(g[:,None]*A(.995,1.005,1.045)*(1+A(.03,.0,-.05)*np.clip(vn(p,45,.11),-1,1)[:,None]))).astype('f4')
+        p=m.b['solid']['pos'][c]; z=p[:,2]; u=np.where(np.abs(p[:,0])>X-.002,p[:,1]*np.sign(-p[:,0])*-1,9.); run_=np.clip(vn(p*A(1,1,.10),41,.022)+.35,0,1)*sst(-.20,-.245,z)*(z>-H-.001)*(np.exp(-((u-.365)/.08)**2)+np.exp(-((u+.325)/.08)**2)+np.exp(-((u+.365)/.08)**2)+np.exp(-((u-.325)/.08)**2)); g=1+.025*vn(p,42,.22)-.16*np.exp(-((z+H)/.018)**2)*np.clip(.6+.6*vn(p,44,.06),0,1)*(z>-H-.001)-.20*run_; m.b['solid']['tint'][c]=(m.b['solid']['tint'][c]*(g[:,None]*A(1.,1.,1.02))).astype('f4')
+    if 'scar' in sheet_items():
+        ua,va,ub,vb=sheet_items()['scar']['uv']; U,V=np.meshgrid(np.linspace(0,1,3),np.linspace(0,1,3)); m.add('sign',np.stack([-.236+.25*U,np.full_like(U,-L_-.0007),-.236+.20*V],-1).reshape(-1,3),grid_tri(3,3),np.stack([ua+(ub-ua)*U,va+(vb-va)*V],-1).reshape(-1,2),'props',nrm=(0,-1,0))
     block(m,(-hx+.05,-hy+.05,-Z),(hx-.05,hy-.05,-H-.03),'soil',bev=.004,tint=(.35,.33,.3)); return m
 def whole(f,q): m=Mesh(); m.join(stand(q)); m.join(f,move(0,0,ZT)); return m
 if __name__=='__main__':

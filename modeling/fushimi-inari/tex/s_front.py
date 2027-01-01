@@ -23,6 +23,9 @@ def q_crust(t): return _crust(t,1.15)
 @layer('q_smooth',2.,2.,2048,porous=.5,moss=.4,dirt=.12,micro=.15,macro=.6,vary=.3,note='dressed pale granite')
 def q_smooth(t):
     g1=t.band(.014,.6); f=t.noise(.005,.0015,.3); big=t.noise(.6,.05,.9); run=S_(.6,2.4,t.crumb(.12,5.)); v=.455*np.exp(.11*g1+.08*f+.05*big); c=rgb(A(1.065,1.,.85),v); c=mix(c,c*A(.74,.72,.69),run*.6); return dict(even=.6,reach=.3,col=c,h=.35*g1+.2*f,rough=np.clip(.80+.04*f,.5,.95))
+@layer('q_wall',2.,2.,2048,porous=.6,moss=.8,dirt=.0,micro=.5,macro=.5,vary=.3,note='garden wall where it stays damp: black violet crust, grey lichen in crisp flecks and drips')
+def q_wall(t):
+    g1=t.band(.008,.5); g2=t.band(.022,.5,1.,1.7); f=t.noise(.005,.0015,.3); dr=t.crumb(.075,7.); cl=t.crumb(.55,1.6); v=.070*np.exp(.34*g1+.24*g2+.14*cl); c=rgb(A(1.14,1.,1.0),v); m=S_(.55,1.25,.62*dr+.36*g1+.50*cl-.15); c=mix(c,rgb(A(1.04,1.,.92),.30*np.exp(.22*g1+.16*g2)),.85*m); m2=S_(1.0,1.5,t.crumb(.09,1.4)+.35*g1); c=mix(c,A(.40,.41,.36),.7*m2); return dict(even=.5,reach=.3,col=c,h=1.2*(.6*g1+.5*g2)+1.2*m,rough=np.clip(.88+.04*f,.6,.97))
 @layer('q_pave',2.,2.,2048,iso=True,porous=.5,moss=.1,dirt=.0,micro=.15,macro=.7,vary=.3,note='flat paving slabs, fine and pale')
 def q_pave(t):
     g1=t.band(.012,.6); f=t.noise(.005,.0015,.3); big=t.noise(.7,.05,.9); foot=S_(.3,2.2,t.crumb(.35)); v=.40*np.exp(.05*g1+.05*f+.04*big); c=rgb(A(1.0,1.,.985),v); c=mix(c,c*A(.87,.86,.84),foot*.6); return dict(even=.6,reach=.35,col=c,h=.3*g1+.2*f,rough=np.clip(.78+.04*f,.5,.95))

@@ -24,12 +24,11 @@ def papers():
     c=on(213,598,1,-7.15); M=frame(c,(1,0,0),(0,0,1),(0,-1,0)); plate(m,Polygon([(-.14,-.30),(.14,-.30),(.14,.20),(0,.27),(-.14,.20)]),.025,'wood_hinoki',.004,1,M,tint=(.95,.80,.52)); plate(m,Point(0,-.14).buffer(.085).difference(Point(0,-.14).buffer(.062)),.028,'sumi',0,1,M,back=False); plate(m,affinity.rotate(rect(-.07,-.15,.07,-.13),40),.028,'sumi',0,1,M,back=False); plate(m,rect(-.018,-.02,.018,.18),.028,'sumi_old',0,1,M,back=False,tint=(2,2,2))
     for u in (587,622,660,696):
         c=on(u,537,1,13.3); x=0.; 
-        for i in range(4): w=.11; P=[(c[0]+x-.02-w/2*(1 if i else .5),c[1],c[2]-.14*(i+1)),(c[0]+x-.02+w/2,c[1],c[2]-.14*(i+1)-.03),(c[0]+x+w/2,c[1],c[2]-.14*i+.02),(c[0]+x-w/2,c[1],c[2]-.14*i+.05)]; m.quad('solid',P,'paper',tint=(1.1,1.1,1.1)); x+=(.045 if i%2 else -.045)
+        for i in range(4): w=.085; h=.098; P=[(c[0]+x-.02-w/2*(1 if i else .5),c[1],c[2]-h*(i+1)),(c[0]+x-.02+w/2,c[1],c[2]-h*(i+1)-.03),(c[0]+x+w/2,c[1],c[2]-h*i+.01),(c[0]+x-w/2,c[1],c[2]-h*i+.035)]; m.quad('solid',P,'paper',tint=(1.1,1.1,1.1)); x+=(.045 if i%2 else -.045)
     for _ in range(26):      # crumbs and bits of leaf on the swept stone
         x,y=R.uniform(-6.5,6.5),R.uniform(-17.5,-13.7); r=R.uniform(.006,.016); a=R.uniform(0,6.28); m.add('solid',[(x+r*k_*math.cos(a+t),y+r*math.sin(a+t),Z0+.004+.004*(t>2)) for t,k_ in ((0,1.6),(1.6,.6),(3.1,1.5),(4.6,.5))],[(0,1,2),(0,2,3)],[(0,0),(.01,0),(.01,.01),(0,.01)],'wood_dark',nrm=(0,0,1),tint=(1.,.8,.6) if _%3 else (2.5,1.8,.9))
-    for i,u in enumerate((612,624,635,648,660,671,682)):
-        c=on(u+R.normal(0,1),574+R.normal(0,2),1,15.3); tube(m,[c+A(.055*math.sin(t),0,.20*math.cos(t)) for t in np.linspace(0,2*np.pi,16)],.026,'paper',6,tint=(.42,.42,.42),ends=False)
-    for u0,u1 in ((577,597),(608,628),(632,655),(660,678),(688,703)): a_,b_=on(u0,591,1,15.8),on(u1,591,1,15.8); m.quad('solid',[a_-A(0,0,.09),b_-A(0,0,.09),b_+A(0,0,.09),a_+A(0,0,.09)],'paper',tint=(.55,.54,.52))
+    for i,u in enumerate((609,617.5,624,631,640,648,655.5,663)):
+        c=on(u,575.5,1,15.3); tube(m,[c+A(.052*math.sin(t),0,.215*math.cos(t)) for t in np.linspace(0,2*np.pi,16)],.021,'paper',6,tint=(.95,.95,.95),ends=False)
     for u in (588,695): c=on(u,584,1,13.6); rbox(m,(c[0]-.16,13.5,c[2]-.9),(c[0]+.16,13.8,c[2]+.05),'q_shu',.01,.3,(0,0,0),skip='z'); rbox(m,(c[0]-.24,13.45,c[2]+.05),(c[0]+.24,13.85,c[2]+.14),'plaster',.01,.3,(0,0,0),skip='z')
     for u0,u1 in ((571,601),(603,629),(661,684),(686,714)):
         a_,b_=on(u0,617.5,1,13.45),on(u1,606,1,13.45); w_,h_=b_[0]-a_[0],b_[2]-a_[2]; n_=max(2,int(round(w_/.155))); plate(m,rect(0,0,w_,h_).difference(unary_union([Point((i_+.5)*w_/n_,h_*.55).buffer(.045,8) for i_ in range(n_)])),.03,'q_shu',.004,1,frame(a_,(1,0,0),(0,0,1),(0,-1,0)),tint=(1.1,1.1,1.1))

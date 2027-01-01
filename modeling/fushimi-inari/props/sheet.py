@@ -78,6 +78,11 @@ def face(seed,s=2):
     if r.random()<.25: line([(c-M*.10,M*.36),(c-M*.03,M*.39),(c+M*.05,M*.35),(c+M*.10,M*.38)],pen)
     for g in (-1,1): e=[(c+g*M*.262,M*.110),(c+g*M*.170,M*.245),(c+g*M*.300,M*.300)]; d.polygon(e,fill=(200,32,38,235))      # red of the ears, printed
     a=np.asarray(im.resize((P,P),Image.LANCZOS),float)/255; return a.astype('f4')
+# an old scrape on the front of the fox's granite: a dark bow, broken and frayed
+_s=Image.new('L',(640,512)); _d=ImageDraw.Draw(_s); _q=[(555,8),(600,210),(580,345),(455,418),(330,458),(160,432),(40,368)]; _t=np.linspace(0,1,len(_q)); from scipy.interpolate import PchipInterpolator as _P; _c=_P(_t,np.array(_q,float))(np.linspace(0,1,120)); _r=np.random.default_rng(17)
+for a_,b_ in zip(_c[:-1],_c[1:]):
+    if _r.random()<.86: _d.line([tuple(a_+_r.normal(0,2.2,2)),tuple(b_+_r.normal(0,2.2,2))],fill=int(_r.uniform(70,235)),width=int(_r.uniform(7,20)))
+_a=np.asarray(_s.resize((160,128),Image.BOX),float)/255; put('scar',ink(rag(_a,55,1.2)*.62,(.13,.135,.14)),1884,768,.25,.20)
 for i in range(30): put('face_%d'%i,face(i),512+(i%7)*(P+4),1536+(i//7)*(P+4),.12,.12)
 if __name__=='__main__':
     Image.fromarray((S*255).clip(0,255).astype('u1')).save(TEX+'/sign_props.png',compress_level=4)

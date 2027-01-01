@@ -114,8 +114,8 @@ def plaque(text='伏見稲荷大社',w=.575,h=1.17,W=1.20,H=1.78):
         for c,hh in ((0,.155),): L.append(Polygon([(sx*(W/2-.16),c-hh*.62),*[(sx*x,y) for x,y in lobe(c,hh,W/2-.002,.1,1)],(sx*(W/2-.16),c+hh*.62)]).buffer(0))
         for sy in (-1,1): L.append(Polygon([(sx*(W/2-.16),sy*.335-.07),*[(sx*x,y) for x,y in lobe(sy*.335,.145,W/2-.004,.1,1)],(sx*(W/2-.16),sy*.335+.07)]).buffer(0))
     for sy in (-1,1): L.append(Polygon([(-.13,sy*(H/2-.16)),*[(x,sy*y) for x,y in lobe(0,.20,H/2-.030,.1,0)],(.13,sy*(H/2-.16))]).buffer(0))
-    O=unary_union(L).buffer(-.004).buffer(.004); I=rect(-w/2-.045,-h/2-.045,w/2+.045,h/2+.045); F=O.difference(I); e=.072
-    plate(m,F.buffer(-.02),.03,'cloth_red',.001,1,U(.03),tint=(.02,.3,.3),size=(0,0)); rim=O.difference(O.buffer(-e,join_style='mitre')); plate(m,rim,.085,GILT,.030,4,U(.03),tint=(1.05,1.,.92))
+    O=unary_union(L).buffer(-.004).buffer(.004); I=rect(-w/2-.045,-h/2-.045,w/2+.045,h/2+.045); F=O.difference(I); e=.047
+    plate(m,F.buffer(-.02),.03,'cloth_red',.001,1,U(.03),tint=(.02,.3,.3),size=(0,0)); rim=O.difference(O.buffer(-e,join_style='mitre')); plate(m,rim,.085,GILT,.022,4,U(.03),tint=(1.05,1.,.92))
     g=O.buffer(-e+.002,join_style='mitre').difference(I); pnt=lambda q,d,c,mt='cloth_red':None if q.is_empty else plate(m,q,.008,mt,.001,1,U(-.022-d),back=False,tint=c,size=(0,0)); WH,GR,N1,N2,RD=(1.,28.,23.),(.02,5.,2.5),(.009,.57,3.1),(.14,6.7,12.),(1.,1.4,1.4)
     ring_=lambda q,a_,b_:q.buffer(-a_).difference(q.buffer(-b_)); pnt(g,0,GR); pnt(ring_(g,.014,.023),.004,WH); pnt(g.buffer(-.046).difference(g.buffer(-.054)),.004,tuple(.55*q for q in WH))
     def heart(x,y,r,turn_,c,mid=RD):

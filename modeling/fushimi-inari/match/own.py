@@ -37,7 +37,7 @@ def seen(n):
             if not t: continue
             o=min(U,key=lambda u:abs(u[0]-t[0]-off),default=None); o=o if o and abs(o[0]-t[0]-off)<.085 else None
             if o: U.remove(o)
-            L.append(dict(s=(t[0]+(o[0] if o else t[0]+off))/2,turn=math.degrees(math.atan2(t[0]-o[0],W)) if o else None,r=max(t[1],o[1] if o else 0),foot=t[2],key='L%d'%i,sR=o and o[0],inn=t[3]+I('dd').get(i,0.)))
+            L.append(dict(s=(t[0]+(o[0] if o else t[0]+off))/2+I('ds').get(i,0.),turn=math.degrees(math.atan2(t[0]-o[0],W)) if o else None,r=max(t[1],o[1] if o else 0),foot=t[2],key='L%d'%i,sR=o and o[0],inn=t[3]+I('dd').get(i,0.)))
         top=max(x['s'] for x in L)
         for j,u in enumerate(U):
             if u[0]>top: L.append(dict(s=u[0]-off/2,turn=None,r=u[1],foot=u[2],key='N%d'%j))

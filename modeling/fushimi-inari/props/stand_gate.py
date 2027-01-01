@@ -39,8 +39,8 @@ def maps():
     M['sf']=slab(SLAB[0],[(.012,1.)]); M['ss']=slab(SLAB[1],[(-.278,1.),(.278,1.)])
     SP=[(-.172,.083),(-.181,.084),(-.187,.092),(-.186,.104),(-.176,.113),(-.163,.114),(-.149,.108),(-.141,.092),(-.145,.072),(-.162,.055),(-.187,.050),(-.208,.060),(-.220,.079),(-.222,.103),(-.216,.127),(-.199,.142),(-.174,.148),(-.140,.148)]; PL=[(-.244,.205),(-.254,.180),(-.272,.151),(-.282,.114),(-.281,.075),(-.273,.048),(-.253,.034),(-.216,.026),(-.180,.018)]
     def table(half,arch,rim,dx):
-        m=Map(half,0.,.210); q=[]; sp=smooth(SP,140); pl=smooth(PL,80); sh=lambda p:np.c_[p[:,0]+dx,p[:,1]]; mi=lambda p:np.c_[-p[:,0],p[:,1]]; q=[sh(sp),sh(pl),mi(sh(sp)),mi(sh(pl)),smooth(rim,120)]; d=m.dist(q); U,Z=np.meshgrid(m.u,m.z); m.h+=.0024*np.exp(-(d/.0024)**2)-.0015*np.exp(-((d-.0058)/.0030)**2)
-        for g in (-1,1): r=np.hypot(U-g*(-.168+dx),Z-.090); m.h+=.011*sst(.078,.030,r)-.005*sst(.022,.0,r)
+        m=Map(half,0.,.210); q=[]; sp=smooth(SP,140); pl=smooth(PL,80); sh=lambda p:np.c_[p[:,0]+dx,p[:,1]]; mi=lambda p:np.c_[-p[:,0],p[:,1]]; q=[sh(sp),sh(pl),mi(sh(sp)),mi(sh(pl)),smooth(rim,120)]; d=m.dist(q); U,Z=np.meshgrid(m.u,m.z); m.h+=.0030*np.exp(-(d/.0026)**2)-.0034*np.exp(-((d-.0070)/.0036)**2)
+        for g in (-1,1): r=np.hypot(U-g*(-.168+dx),Z-.090); m.h+=.0210*np.sqrt(np.clip(1-(r/.086)**2,0,1))+.0060*np.sqrt(np.clip(1-(r/.034)**2,0,1))
         m.h=gaussian_filter(m.h,1.0*SS); m.line=d; m.arch=m.fill(smooth(arch,160)); return m
     A0=[(-.137,-.02),(-.127,.022),(-.107,.063),(-.103,.095),(-.094,.116),(-.072,.131),(-.037,.140),(0.,.1425)]; R0=[(-.103,.122),(-.094,.136),(-.074,.146),(-.054,.153),(-.041,.1585),(-.015,.158),(0.,.1635)]
     A1=[(-.400,-.02),(-.392,.022),(-.372,.063),(-.368,.095),(-.357,.116),(-.325,.131),(-.27,.139),(-.18,.1365),(-.09,.141),(0.,.1425)]; R1=[(-.368,.122),(-.355,.137),(-.325,.147),(-.29,.1575),(-.235,.155),(-.18,.1615),(-.10,.1575),(0.,.1635)]
@@ -61,6 +61,9 @@ def field(p):
 def lines(p):
     """nearness to the raised lines: pale verdigris gathers there"""
     M=_M; x,y,z=p.T; ax,ay=np.abs(x),np.abs(y); front=(ay-.572)>(ax-.300); L0=lambda m,u:map_coordinates(m.line.astype('f4'),[np.clip(z,.0005,.209)*1000*SS-.5,(u+m.w)*1000*SS-.5],order=1,mode='nearest'); d=np.where(front,L0(M['tf'],np.where(y<0,x,-x)),L0(M['ts'],np.where(x<0,-y,y))); return np.where(z<.205,np.exp(-(d/.0030)**2),0.)
+def vine(p):
+    """how far a point of the slab's edge stands out of the sunk ground: 0 = ground, 1 = vine or frame"""
+    M=_M; x,y,z=p.T; hx,hy=SLAB[0],SLAB[1]; fr=(np.abs(y)-hy)>(np.abs(x)-hx); h=np.where(fr,M['sf'].at(np.where(y<0,x,-x),z),M['ss'].at(-np.where(x<0,y,-y),z)); return np.where((z>.228)&(z<.302),sst(-.0042,-.0012,h),1.)
 def build(cell=.0035,target=260000):
     """the left end of the casting is not as wide as the right one: table and slab are longer towards +x"""
     v,t,n=mesh(field,(-.44,-.71,-.008),(.44,.71,.506),cell,target); x,z=v[:,0],v[:,2]; k=(z<.3140).astype(float); w=sst(.24,.205,z); v[:,0]=x+k*.052*(sst(.24,.30,x)*(1-w)+sst(.03,.30,x)*w)+(1-k)*.008*sst(.0,.2,x); return v,t,n
