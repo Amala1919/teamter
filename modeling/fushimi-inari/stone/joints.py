@@ -1,7 +1,6 @@
 """Paving of both tunnels with the joints where the own photographs show them; cross joints hair thin, long joints wide and full of sand -> geo/stone/left, right. Called by paths.py"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/match'); from own import *; sys.path.insert(0,HERE+'/stone'); from slabs import *; import slabs as SL
 JO=dict(qt_31=dict(c=[(620,824),(620,764),(640,718),(640,688),(645,651)],l=[(460,805),(527,704)],r=[(785,841),(789,737)]),
- qt_04_=dict(c=[(300,1868),(300,1806),(300,1756),(300,1665),(300,1627),(300,1587),(300,1556),(300,1521),(300,1492),(300,1466),(300,1441),(300,1414),(300,1392),(300,1371),(300,1347),(250,1309),(200,1277)],r=[(570,1888),(680,1682),(650,1618),(650,1567)],l=[(30,1620),(30,1560)]),
  qt_03=dict(c=[(850,1874),(850,1725),(850,1607),(850,1507),(850,1431),(850,1367),(850,1309),(850,1260),(850,1216),(850,1179),(850,1149),(850,1101)],l=[(545,1654),(570,1462),(620,1322),(660,1229),(700,1158)],r=[(1200,1469),(1140,1326),(1080,1232)]))
 def s_at(C,line,x,y,d,s1): S=s1-np.arange(.5,24,.01); S=S[S>0]; P_,w=C.see(along(line,S,-d,0.)); e=np.hypot(P_[:,0]-x,(P_[:,1]-y)*3); i=int(np.argmin(np.where(w>.2,e,1e9))); return float(S[i])
 def cuts(line,key,rows,seed,d,s0=.10):
@@ -27,6 +26,7 @@ def tunnel(name,line,seed,s0=.10):
             d=np.linspace(d0,d1,max(int((d1-d0)/.012),4)); w=.0062+.0030*np.abs(R_.normal(0,1,len(d)))*(R_.random(len(d))<.4); P_=np.stack([np.c_[line.at(np.full(len(d),c)+e*w,d)[0],ground(line.at(np.full(len(d),c),d)[0])-.0042] for e in (-1,1)],1); P_=P_ if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])[2]>0 else P_[:,::-1]; skin(m,P_,'soil',tint=(.36,.38,.42),size=(.5,0))
     for sd in (-1,1): # sand in the long joints: here full to the brim and spilling over, there washed out
         from scipy.ndimage import gaussian_filter1d as gf; S=np.arange(s0,line.len,.02); R_=np.random.default_rng(seed+5+sd); n=lambda w:(lambda q:q/q.std())(gf(R_.normal(0,1,len(S)),w/.02)); fill=.6*n(.30)+.5*n(.06)+.35*n(.02); w0,w1=[.0062+.0016*np.clip(.6*n(.25)+.5*n(.05),-1.4,2.6)*(fill>-.8) for _ in (0,1)]; z=-.0050+.0030*np.clip(fill,-1.6,1.2); mid=ground(line.at(S,sd*.3855)[0]); P_=np.stack([np.c_[line.at(S,sd*.3855+e)[0],mid+z-.0012*abs(k)] for k,e in ((-1,-w0),(0,0*S),(1,w1))],1); P_=P_ if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])[2]>0 else P_[:,::-1]; t_=(1.15 if name=='left' else .70)*np.clip(.80+.16*n(.4)+.10*n(.05),.45,1.3); skin(m,P_,'soil',tint=np.repeat(np.c_[t_*1.02,t_*1.02,t_*.98],3,0),size=(.5,0))
+    if name=='left': import night_stretch; night_stretch.paving(m,lambda k:cuts(line,*dict(c=('c',(.26,.46),seed,0.),r=('r',(.60,.92),seed+1,-.47),l=('l',(.60,.92),seed+2,.47))[k],s0))      # the stretch of photograph 33: geo/stone/left33
     sys.path.insert(0,HERE+'/halls'); import wood; wood.heal(m); check(m,name); save('stone/'+name,m)
 def main():
     import importlib.util as iu; q_=iu.spec_from_file_location('sitefork',HERE+'/site/fork.py'); SF=iu.module_from_spec(q_); q_.loader.exec_module(SF); tunnel('right',RIGHT,20,SF.OWN['RIGHT']+.004); tunnel('left',LEFT,30,SF.OWN['LEFT']+.004)

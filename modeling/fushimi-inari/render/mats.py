@@ -5,8 +5,8 @@ import bpy; from fi import *
 def js(f): return json.load(open(f)) if os.path.exists(f) else {}
 MAT,SIGNS,LEAVES=js(TEX+'/materials.json'),js(TEX+'/signs.json'),js(TEX+'/leaves.json')
 FALL=dict(shu=(.60,.070,.016),black=(.018,.018,.02),granite=(.27,.255,.235),wood=(.20,.13,.08),moss=(.05,.07,.016),soil=(.05,.034,.02),hiwada=(.10,.075,.055),copper=(.16,.34,.28),plaster=(.75,.73,.68),gold=(.9,.6,.22),bark=(.12,.09,.065),leaf=(.045,.09,.02))
-GLOSS=dict(coat=None,rough=.14)      # fresh varnish on all posts of a picture
-FLOOR=dict(tint=1.,relief=1.)      # the paving of the tunnels: damp and dark as it is, or dry=1 for the dry pale stone, set per picture
+GLOSS=dict(coat=None,rough=.14,ink=.28,inkspec=.45,inkn=.8)      # fresh varnish on all posts of a picture
+FLOOR=dict(tint=1.,relief=1.,dry=1)      # the paving of the tunnels: dry and pale; dry=0 gives the damp dark stone, set per picture
 WET=dict(v=0.)      # how wet the world is, 0..1; set before the materials are made
 def image(f,data=False):
     i=bpy.data.images.load(f,check_existing=True)
@@ -36,7 +36,8 @@ class Net:
     def scale(s,col,v): x=s.n('VectorMath',operation='SCALE'); s.put(col,x.inputs[0]); s.put(v,x.inputs['Scale']); return x.outputs[0]
     def tex(s,f,co,data=False): x=s.n('TexImage'); x.image=image(f,data); x.interpolation='Cubic' if data else 'Linear'; s.put(co,x.inputs[0]); return x
 def surface(name,glow=False):
-    q=MAT.get('granite_dry' if name=='granite_pave' and FLOOR.get('dry') else name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
+    if MAT.get(name,{}).get('carved'): return carved(name,MAT[name])
+    q=MAT.get('granite_dry' if name=='granite_pave' and FLOOR.get('dry',1) else name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
     tile=q.get('tile',[1.,1.]); tile=[tile,tile] if not isinstance(tile,list) else tile; uv=g.n('UVMap',uv_map='UVMap').outputs[0]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/tile[0],1/tile[1],1); co=mp.outputs[0]; geo=g.n('NewGeometry'); pos=geo.outputs['Position']; nz=g.sep(geo.outputs['Normal'])[2]; oi=g.n('ObjectInfo'); rnd=oi.outputs['Random']
     if name[:4]=='shu_': sh=g.n('CombineXYZ'); g.put(g.math('MULTIPLY',rnd,7.31),sh.inputs[0]) if name not in('shu_beam','shu_brown') else None; g.put(g.math('MULTIPLY',rnd,23.7),sh.inputs[1]); g.put(sh.outputs[0],mp.inputs[1])      # every torii shows another part of the picture
     big=g.noise(pos,.55,3); mid=g.noise(pos,3.1,5,.6); fine=g.noise(pos,23.,6,.62); size=g.sep(g.attr('size',out='Vector')); moss_k,wear_k=size[0],size[1]; dry=g.attr('dry','OBJECT','Fac')
@@ -78,7 +79,19 @@ def surface(name,glow=False):
     if mk is not None: x=g.n('Bump'); x.inputs['Strength'].default_value=1.; x.inputs['Distance'].default_value=.006; g.put(g.math('MULTIPLY',mk,g.math('ADD',.5,fine)),x.inputs['Height']); g.put(nrm,x.inputs['Normal']); nrm=x.outputs[0]
     g.put(col,p.inputs['Base Color']); g.put(rough,p.inputs['Roughness']); g.put(nrm,p.inputs['Normal']); g.put(nrm,p.inputs['Coat Normal']) if nrm is not None else None; p.inputs['Metallic'].default_value=q.get('metal',0.); p.inputs['Coat Weight'].default_value=q.get('coat',0.) if GLOSS['coat'] is None or name[:4] not in('shu_','sumi') else (GLOSS.get('foot',GLOSS['coat']) if name[:4]=='sumi' else GLOSS['coat']); p.inputs['Coat Roughness'].default_value=q.get('coat_rough',.15) if GLOSS['coat'] is None or name[:4] not in('shu_','sumi') else GLOSS['rough']; p.inputs['IOR'].default_value=q.get('ior',1.5)
     if glow: g.put(col,p.inputs['Emission Color']); g.put(g.attr('glow',out='Fac'),p.inputs['Emission Strength'])
+    if q.get('varnish'): varnish(g,p,q,pos)
     return m
+def varnish(g,p,q,pos):
+    """clear lacquer laid on by hand over the paint (entry `varnish` in materials.json: ripple 0..1, base = shine of the paint below, rough): every post its own ripples and dents and its own shine; thin sharp glints instead of a broad sheen"""
+    v=q['varnish']; nt=g.nt; nm=[x for x in nt.nodes if x.type=='NORMAL_MAP']; [nt.links.remove(l) for l in list(p.inputs['Roughness'].links)+list(p.inputs['Coat Normal'].links)]; p.inputs['Roughness'].default_value=v.get('rough',.30); p.inputs['Specular IOR Level'].default_value=v.get('base',.42); p.inputs['Coat IOR'].default_value=v.get('ior',1.75)
+    for x in nm: x.inputs['Strength'].default_value=v.get('relief',.10)
+    rnd=g.n('ObjectInfo').outputs['Random']; own=lambda a:g.math('FRACT',g.math('MULTIPLY',rnd,a)); mp=g.n('Mapping'); g.put(pos,mp.inputs[0]); mp.inputs[3].default_value=(1.,1.,.55); bp=g.n('Bump'); bp.inputs['Strength'].default_value=1.; g.put(g.math('MULTIPLY',g.math('ADD',.00006,g.math('MULTIPLY',g.math('POWER',own(17.3),2.2),.00085)),v.get('ripple',.7)),bp.inputs['Distance']); g.put(g.math('ADD',g.noise(mp.outputs[0],38.,3,.55),g.math('MULTIPLY',g.noise(mp.outputs[0],9.,2,.5),1.6)),bp.inputs['Height'])
+    if nm: x=g.n('NormalMap',uv_map=nm[0].uv_map); g.put(nm[0].inputs['Color'].links[0].from_socket,x.inputs['Color']); x.inputs['Strength'].default_value=.012; g.put(x.outputs[0],bp.inputs['Normal'])
+    g.put(bp.outputs[0],p.inputs['Coat Normal']); g.put(g.ramp(own(41.7),0.,1.,.45,1.,False),p.inputs['Coat Weight']); g.put(g.ramp(own(73.1),0.,1.,.032,.085,False),p.inputs['Coat Roughness'])
+def carved(name,q):
+    """a thick post with letters cut into it and lacquered black (match/night_post.py): a colour, n relief, r = roughness | where the cuts are | where the top coat still shines"""
+    v=q['carved']; m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); mp=g.n('Mapping'); g.put(g.n('UVMap',uv_map='UVMap').outputs[0],mp.inputs[0]); mp.inputs[3].default_value=(1/q['tile'][0],1/q['tile'][1],1); t=lambda k,d:g.tex(TEX+'/'+q[k],mp.outputs[0],d).outputs[0]; g.put(g.mix(1.,t('a',False),g.attr('tint'),'MULTIPLY'),p.inputs['Base Color']); r=g.sep(t('r',True)); g.put(r[0],p.inputs['Roughness']); x=g.n('NormalMap',uv_map='UVMap'); g.put(t('n',True),x.inputs['Color']); g.put(x.outputs[0],p.inputs['Normal']); g.put(x.outputs[0],p.inputs['Coat Normal'])
+    g.put(g.math('MULTIPLY',r[2],g.lerp(r[1],v.get('coat',.72),v.get('ink',.42))),p.inputs['Coat Weight']); g.put(g.lerp(r[1],v.get('rough',.135),.10),p.inputs['Coat Roughness']); g.put(g.lerp(r[1],v.get('base',.22),.07),p.inputs['Specular IOR Level']); p.inputs['IOR'].default_value=1.5; p.inputs['Coat IOR'].default_value=v.get('ior',2.1); [setattr(x,'interpolation','Cubic') for x in nt.nodes if x.type=='TEX_IMAGE']; m.cycles.emission_sampling='NONE'; return m
 def picture(name,glow=False):
     """printed sheet (signs.json): the letters may be cut out (alpha) and lie on another surface"""
     q=SIGNS.get(name,{}); m=bpy.data.materials.new('sign:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); m.cycles.emission_sampling='FRONT' if glow else 'NONE'; uv=g.n('UVMap',uv_map='UVMap').outputs[0]

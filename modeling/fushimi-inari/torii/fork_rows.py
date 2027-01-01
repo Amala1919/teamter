@@ -80,6 +80,8 @@ def rows():
                 B=m.b['solid']; rf=np.random.default_rng(5); nw=m.names.index('wood_old') if 'wood_old' in m.names else (m.names.append('wood_old'),len(m.names)-1)[1]; fo=m.names.index('sumi_foot')
                 for j in range(len(B['pos'])):
                     if int(B['mat'][j].ravel()[0])==fo and B['pos'][j][:,0].mean()>0: P=B['pos'][j].astype(float); t_=np.arctan2(B['nrm'][j][:,1],B['nrm'][j][:,0]); q=np.clip(.55+.35*np.sin(2*t_+1.)+.30*np.sin(5*t_+P[:,2]*9)-.5*np.abs(P[:,2]-.25),0,1); P[:,:2]-=B['nrm'][j][:,:2]*(.011*q)[:,None]; B['pos'][j]=P.astype('f4'); B['mat'][j][:]=nw; B['tint'][j]=(A(.62,.50,.38)*(1-.72*q[:,None])).astype('f4')
+            if key=='L':      # names of their own, as in the picture beside photograph 15; further back the red a little deeper
+                m.names=[{'donor':'donor_15'}.get(x,x) for x in m.names]; cut={m.names.index(x) for x in m.names if x[:4]=='shu_'} if i>=8 else set(); B=m.b['solid']; B['tint']=[(np.asarray(t)*(1.,.86,.92)).astype('f4') if int(np.asarray(B['mat'][j]).ravel()[0]) in cut else t for j,t in enumerate(B['tint'])]
             S.append((m,MT(K))); n+=1
         for a in range(0,len(S),12):
             m=Mesh(); [m.join(p,M) for p,M in S[a:a+12]]; heal(m); check(m,'%s%d'%(key,a)); save('torii/fork_%s%d'%(key,a//12),m); PL.append(('torii/fork_%s%d'%(key,a//12),np.eye(4),key,Q[a][0]))

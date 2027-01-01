@@ -10,7 +10,9 @@ SANDO=Line([(-160,-11.9),(-139,-9.6),(-100,-6.7),(-60,-4.6),(-31.7,-2.9),(-15.02
 HILL=Line([(66,33.0),(73,33.2),(84,33.3),(88,33.3),(92,33.4),(96.5,31.6),(99.6,27),(101.2,22.8),(104,21.6),(115,21.6),(118.4,18.5),(119.4,11),(121.3,5),(125,2.4),(136.5,2.6),(150.2,1.4),(156.6,-.4),(166.7,-4.6),(177,-9),(187.2,-12.9),(191.8,-14.3),(194.141,-16.203),(196.665,-17.736)])      # the end as photograph 07 shows it (match/p07_world.py)
 BENDS=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/bends.json'))      # surveyed lines with the two sharp bends measured from photographs (match/ways.py)
 RIGHT=Line(BENDS['RIGHT'],.1)
-LEFT=Line(BENDS['LEFT'],.1)
+LEFT=Line(BENDS['LEFT'],.1); LEFT0=Line(BENDS['LEFT'],.1)      # LEFT0: the surveyed left row; forest and the free rhythm of the torii keep to it
+if 'COURSE33' in BENDS:      # the bend of photograph 33 (match/night_course.py) laid into LEFT between s 16 and 44, with the same s; everything outside stays as surveyed
+    _c=BENDS['COURSE33']; _q=np.array(_c['points']); _s=np.linspace(*_c['span'],len(_q)); _i=(LEFT.t>=_s[0])&(LEFT.t<=_s[-1]); LEFT.p[_i]=np.stack([np.interp(LEFT.t[_i],_s,_q[:,k]) for k in (0,1)],-1); _d=unit(np.gradient(LEFT.p,axis=0)); LEFT.dir[_i]=_d[_i]; LEFT.n[_i]=np.c_[-_d[_i,1],_d[_i,0]]
 END=Line([(249.5,-70.7),(254,-70.4),(262,-69.8)])
 # ---- level ground: polygon (x, y) and height, or (height at the first corner edge, height at the far edge, direction)
 def rect(u0,u1,v0,v1): return [tuple(hall(u,v)) for u,v in ((u0,v0),(u1,v0),(u1,v1),(u0,v1))]

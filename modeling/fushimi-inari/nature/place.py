@@ -1,6 +1,6 @@
 """Plants the hill: trees, undergrowth and fallen leaves -> out/place_trees.json, place_under.json, place_leaves.json
 Takes ground(), out/keep.json, site/plan.py, the aerial photo (where there is a wood at all). python3 place.py [out picture]"""
-import sys; from veg import *; from plan import *; import shapely
+import sys; from veg import *; from plan import *; import shapely; import fi,plan as _pl; LEFT=_pl.LEFT=LEFT0; fi._G.clear(); fi._G.update({k:v for k,v in np.load(OUT+'/ground_plain.npz').items()})      # the wood was drawn along the surveyed left row and on its ground, and stays where it is; night_stretch.leaves() sets every piece to the height of the finished ground
 from scipy.ndimage import gaussian_filter,map_coordinates
 rs=RNG(20271126); KP=json.load(open(OUT+'/keep.json')) if os.path.exists(OUT+'/keep.json') else dict(clear=[],lines=[])
 X0,X1,Y0,Y1=-196.,436.,-146.,146.
@@ -15,6 +15,8 @@ def things():
     P=[]
     for n in ('torii','stone','props'):
         f=OUT+'/place_%s.json'%n
+        g={'torii':'rows','props':'props'}.get(n); q=OUT+'/%s_plain.json'%g
+        if g and os.path.exists(q): P+=[(x[0],x[1]) for x in json.load(open(q)) if len(x)<3 or not any(w in x[2] for w in ('peb','sett','pave'))]; continue      # the state before the stretches of photographs 33 and 18 were built in: the wood was drawn round it
         if os.path.exists(f): P+=[(e['m'][3],e['m'][7]) for e in json.load(open(f)) if 'peb' not in e['geo'] and 'sett' not in e['geo'] and 'pave' not in e['geo']]
     return cKDTree(np.array(P)) if P else None
 OBJ=things()
@@ -205,6 +207,7 @@ if __name__=='__main__':
     T_[:]=sight(T_)
     BACK=shapely.Polygon(GATESIDE); T_[:]=[e for e in T_ if not BACK.contains(shapely.Point(e['m'][3],e['m'][7]))]      # behind the north fox stand the camphor, the lighter tree and the tiled house of place_gateside.json (match/kitsune_set.py), no wood: photograph of the fox with the key
     fork_forest()
+    sys.path.insert(0,HERE+'/match'); import night_stretch; night_stretch.leaves(L_,U_,T_)
     for n,L in (('trees',T_),('under',U_),('leaves',L_)): f=OUT+'/place_%s.json'%n; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); print(n,len(L),'%.1f MB'%(os.path.getsize(f)/1e6))
     miss={e['geo'] for L in (T_,U_,L_) for e in L if not os.path.exists(GEO+'/%s.npz'%e['geo'])}; print('missing',miss)
     if len(sys.argv)>1: picture(sys.argv[1],P,K)

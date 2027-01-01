@@ -112,11 +112,18 @@ def floor(kind,v):
 # ---------------------------------------------------------------- where: both tunnels
 # what the photographs show: (tunnel, side +1 left going up, from, to, kind); elsewhere a slow noise decides
 SEEN=[('right',1,52,72,'full'),('right',-1,52,72,'full'),('right',1,0,8,'mid'),('right',-1,0,8,'full'),('left',1,0,9,'thin'),('left',-1,0,6,'full'),('left',-1,71.24,90,'bare'),('left',1,71.24,90,'bare'),('left',-1,59.74,71.24,'open'),('left',1,59.74,71.24,'open'),('left',1,9.,19.,'open'),('left',-1,14.,19.,'open')]
+def state(name,s,geo):
+    """the bed as it is since the pictures beside photographs 15, 31 and 03 (pieces of match/own_strips.py): litter in drifts on the first metres of the left row, dark fine gravel at the bend of the right one, dry river stones further up; seed and order of the draw are older and stay"""
+    p=geo.split('_'); k=p[1] if p[0]=='strip' else None
+    if name=='left' and s<16.: return geo.replace('strip_%s'%k,'strip_lit') if k else geo.replace('crumbs_','crumblit_')
+    if k and name=='right' and s>46.: return geo.replace('strip_%s'%k,'strip_dim')
+    if k in('bare','open') or k in('thin','mid') and name=='left' and s>56.: return geo.replace('strip_%s'%k,'strip_dry')
+    return geo
 def place():
-    sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/site'); from plan import LEFT,RIGHT
+    sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/site'); from plan import LEFT0 as LEFT,RIGHT      # drawn along the surveyed line; night_stretch.strips() moves the pieces onto the bend of photograph 33
     rs=RNG(1800); L=[]
     def add(geo,line,s,d,turned):
-        p,t=line.at(s,d); f=line.at(s,0.)[1][0]; h=.3; e=(ground([line.at(min(s+h,line.len),0)[0][0]])[0]-ground([line.at(max(s-h,0),0)[0][0]])[0])/(min(s+h,line.len)-max(s-h,0)); x=unit(A(f[0],f[1],e))*(-1 if turned else 1); z=unit(A(-f[0]*e,-f[1]*e,1.)); y=np.cross(z,x); c=ground([line.at(s,0)[0][0]])[0]; L.append(dict(geo='plants/'+geo,m=[round(float(v),5) for v in np.c_[x,y,z,A(p[0][0],p[0][1],c)].ravel()]))
+        p,t=line.at(s,d); f=line.at(s,0.)[1][0]; h=.3; e=(ground([line.at(min(s+h,line.len),0)[0][0]])[0]-ground([line.at(max(s-h,0),0)[0][0]])[0])/(min(s+h,line.len)-max(s-h,0)); x=unit(A(f[0],f[1],e))*(-1 if turned else 1); z=unit(A(-f[0]*e,-f[1]*e,1.)); y=np.cross(z,x); c=ground([line.at(s,0)[0][0]])[0]; geo=state('left' if line is LEFT else 'right',s,geo); L.append(dict(geo='plants/'+geo,m=[round(float(v),5) for v in np.c_[x,y,z,A(p[0][0],p[0][1],c)].ravel()]))
     for name,line in (('right',RIGHT),('left',LEFT)):
         t=np.arange(0,line.len,.02)
         for sd in (1,-1):
@@ -128,6 +135,7 @@ def place():
                 elif k!='open' and rs.random()<.14: k=K_[int(np.clip(K_.index(k)+rs.choice([-1,1]),0,3))]
                 v=rs.choice([c for c in 'abcdef' if c!=last]); last=v; add('strip_%s_%s'%(k,v),line,s,sd*.785,sd<0)      # y points away from the way on both sides
         for s in np.arange(.6,line.len-.3,1.): add('crumbs_'+'abc'[rs.choice(3,p=(.45,.35,.20))],line,s,0.,rs.random()<.5)
+    sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/match'); import night_stretch; night_stretch.strips(L)
     f=OUT+'/place_strip.json'; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); import collections; print('strip',len(L),collections.Counter(e['geo'].split('_')[1] for e in L))
 if __name__=='__main__':
     w=sys.argv[1] if len(sys.argv)>1 else 'all'

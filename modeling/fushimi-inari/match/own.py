@@ -1,7 +1,7 @@
 """Torii of photographs 31, 04 and 03, one by one: place, turn, thickness, height of the black foot and of the tie beam, read from the borders between posts (match/own_data.json). Called by torii/tunnels.py and props/place.py"""
 from place import *; from kit import move,turn
 D=json.load(open(H+'/own_data.json')); CAM=json.load(open(H+'/own_cams.json')); TINT=json.load(open(H+'/own_tint.json')) if os.path.exists(H+'/own_tint.json') else {}
-SHOTS=('qt_31','qt_04','qt_03')
+SHOTS=('qt_31','qt_03')
 def cam(n):
     q=CAM[n]; line=dict(RIGHT=RIGHT,LEFT=LEFT)[q['line']]; v=q['v']; W,Hh=q['size']
     if 'cam' in q: c=q['cam']; return C3(c[:3],*c[3:6],c[6],(c[7],c[8])),line,v
@@ -123,7 +123,7 @@ def build(O_):
             w_=0. if not bl else float(np.clip((v[0]-x['s']-bl[0])/(bl[1]-bl[0]),0,1)); WW,md=(W+(bl[2]-W)*w_ if bl else W)+x.get('inn',0.),(mid+(bl[3]-mid)*w_ if bl else mid)+x.get('inn',0.)/2
             pick=lambda d: list(d)[int(np.searchsorted(np.cumsum(list(d.values()))/sum(d.values()),R_.random()))]; hue=D[n].get('hue',1.); t=tt.get(x['key'],{}); p=t.get('paint') or pick(D[n]['paints']); c=t.get('tint') or (np.ones(3)*(1+R_.normal(0,.03))*np.array([1,1+R_.uniform(-.05,.06)*hue,1])*np.array(D[n].get('tone',(1,1,1)))).tolist(); bm=t.get('bm') or pick({k:v for k,v in D[n]['beams_'].items() if k!=p}); bt=t.get('beam') or (np.ones(3)*(1+R_.normal(0,.07))*np.array([1,1+R_.uniform(-.10,.10)*hue,1+R_.uniform(-.08,.08)])).tolist(); g='o%s_%d'%(n[-2:],i)
             m=torii(r=x['r'],W=WW+(x['r']-.0755)*2,H=x['nuki']+.335+R_.normal(0,.006),sleeve=x['foot']+.03,nuki=.335,ring=0.,lean=.018,over=.36,rise=.06,paint=p,ho=i,seed=900+i+10*int(n[-2:]),plaque=True,tint=tuple(c),beam=bm,moss=.5,nz=30); ib=m.names.index(bm); B_=m.b['solid']; [B_['tint'].__setitem__(j,np.where(np.asarray(B_['mat'][j]).reshape(-1,1)==ib,np.asarray(B_['tint'][j])*np.array(bt),B_['tint'][j])) for j in range(len(B_['tint']))]
-            wear.wear(m,p,R_,D[n].get('level',1.),hue); wear.shift_beams(m,(bm,),R_); wear.lean(m,WW,x['lean'][0],x['lean'][1]); save('torii/'+g,m)
+            m.names=[{'donor':'donor_'+n[-2:]}.get(x_,x_) for x_ in m.names]; wear.wear(m,p,R_,D[n].get('level',1.),hue); wear.shift_beams(m,(bm,),R_); wear.lean(m,WW,x['lean'][0],x['lean'][1]); save('torii/'+g,m)
             q,d=line.at(x['s'],-md+R_.normal(0,.004)); z=float(ground(line.at(x['s'])[0])[0]); M=place((*q[0],z-.03),math.atan2(d[0,1],d[0,0])-math.pi/2+math.radians(x['turn']))@turn('x',R_.normal(0,.25))@turn('y',R_.normal(0,.18)); O_.append(dict(geo='torii/'+g,m=M[:3].round(5).ravel().tolist(),ins=int(ins[i%60]),line='s',s=round(x['s'],2)))
         print(n,'own torii',len(K),'from %.2f to %.2f'%(hi-.13,lo+.13),'taken out',gone,flush=True)
     return O_

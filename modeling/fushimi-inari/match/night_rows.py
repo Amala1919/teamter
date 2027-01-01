@@ -7,10 +7,13 @@ class Course:
     """the way as photograph 33 shows it; s runs away from the camera (downhill), d positive = left of who walks down"""
     def __init__(c,v):
         h,d,yaw,pi,ro,lf=v[:6]; c.C0=Cam(h,d,yaw,pi,ro,84.5/36*1280*np.exp(lf),(640,640)); c.Y=Way(v[6:6+N],v[6+N:6+2*N],KN); c.e=v[-8:-4]; c.u=v[-4:]
-        p,f=LEFT.at(S0); a=math.atan2(-f[0,1],-f[0,0])-math.pi/2; c.a=a; c.p0=np.r_[p[0],float(ground(p)[0])]; ca,sa=math.cos(a),math.sin(a); c.R=np.array([[ca,-sa,0],[sa,ca,0],[0,0,1.]]); q=c.C0; c.C=C3((0,0,0),0,0,0,q.F,q.c); c.C.p=c.R@q.p+c.p0; c.C.f,c.C.r,c.C.u=c.R@q.f,c.R@q.r,c.R@q.u
+        j=BENDS['COURSE33']; a=j['a']; c.a=a; q_=np.arange(2.,17.,.25); c.sc=j['sc']; c.p0=np.r_[j['o'],float(np.mean(ground(LEFT.at(c.sc-q_)[0])-np.interp(q_,c.Y.S,c.Y.Z)))]; ca,sa=math.cos(a),math.sin(a); c.R=np.array([[ca,-sa,0],[sa,ca,0],[0,0,1.]]); q=c.C0; c.C=C3((0,0,0),0,0,0,q.F,q.c); c.C.p=c.R@q.p+c.p0; c.C.f,c.C.r,c.C.u=c.R@q.f,c.R@q.r,c.R@q.u
     def at(c,s,d=0.,z=0.): s=np.atleast_1d(np.asarray(s,float)); return c.Y.at(s,np.broadcast_to(d,s.shape),z)@c.R.T+c.p0
     def head(c,s): return c.a+math.pi/2+np.interp(s,c.Y.S,c.Y.h)      # compass angle (mathematical) of walking down
     def see(c,P): return c.C.see(P)
+def slope33(s,h):
+    """heights along the left row (s from below) with the slope that photograph 33 shows between its camera and 17.45 m before it; runs out into the surveyed heights at s 16 and 44. Called by site/ground.py"""
+    j=BENDS['COURSE33']; Y=Way(*(lambda v:(v[6:6+N],v[6+N:6+2*N]))(np.array(json.load(open(H+'/night33.json'))['v'])),KN); q=j['sc']-s; a,b=j['span']; lo,hi=j['sc']-17.45,j['sc']-1.2; z=np.interp(q,Y.S,Y.Z); m=(s>=lo)&(s<=hi); z=z+(h-z)[m].mean(); d=z-h; d0,d1=np.interp([lo,hi],s,d); f=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1)); d=np.where(s<lo,d0*f((s-a)/(lo-a)),np.where(s>hi,d1*f((b-s)/(b-hi)),d)); return np.where((s>a)&(s<b),h+d,h)
 def load(f=None): return Course(np.array(json.load(open(f or H+'/night33.json'))['v']))
 def outline(c,s,d,r,side,z,a,b):
     """pixels of one edge of a post. a = lean to the middle beyond LEAN, b = lean down the way, per metre above z .62"""

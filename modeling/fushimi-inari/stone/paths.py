@@ -84,5 +84,5 @@ def main():
                 for e,nn in ((P[0],(0,-1,0)),(P[-1][::-1],(0,1,0)),(P[:,0][::-1],(-1,0,0)),(P[:,-1],(1,0,0))): v=np.r_[e-(0,0,.6),e]; far.add('solid',v,grid_tri(2,len(e)),v[:,:2],'mix:litter+soil+moss',nrm=(0,0,1),tint=(.8,.2,.4))
     save('land/near',C); save('land/far',far); print('ground triangles',cnt)
     json.dump(PL,open(OUT+'/place_stone.json','w')); print('placed',len(PL))
-    keep=dict(clear=[[list(map(float,p)) for p in f['poly']] for f in [*FLAT.values(),dict(poly=rect(-36,-5,-17,-4.5)),dict(poly=rect(-18,-3,4.5,27.5))]],lines=[dict(pts=l.p[::4].round(2).tolist(),half=h) for l,h in ((SANDO,7.),(HILL,2.2),(RIGHT,1.5),(LEFT,1.5),(END,2.4))]); json.dump(keep,open(OUT+'/keep.json','w'))
+    keep=dict(clear=[[list(map(float,p)) for p in f['poly']] for f in [*FLAT.values(),dict(poly=rect(-36,-5,-17,-4.5)),dict(poly=rect(-18,-3,4.5,27.5))]],lines=[dict(pts=l.p[::4].round(2).tolist(),half=h) for l,h in ((SANDO,7.),(HILL,2.2),(RIGHT,1.5),(LEFT0,1.5),(END,2.4))]); json.dump(keep,open(OUT+'/keep.json','w'))
 if __name__=='__main__': main()

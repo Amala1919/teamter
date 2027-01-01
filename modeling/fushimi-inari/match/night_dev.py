@@ -1,5 +1,5 @@
 """Develops the two night pictures with what a plain camera and a darkroom give. A (qt_33): black and white mix, tone curve, grain. B (qt_18): pocket camera with flash.
-night_dev.py <qt_33|qt_18> <file.npy> <out.jpg> [fit] [name=value ..]   `fit` = read the tone curve anew from the photograph (blurred, only grey against light); numbers in night_grade.json
+night_dev.py <qt_33|qt_18|m_qt_33|m_qt_18> <file.npy> <out.jpg> [fit] [name=value ..]   `fit` = read the tone curve anew from the photograph (blurred, only grey against light); numbers in night_grade.json
 Rule: nothing is painted in, and no step may name a place or follow an object. veil() acts on every burnt-out point, burn() is one gradient over the whole width."""
 import sys,os,json; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H,H+'/../render']; import numpy as np; from PIL import Image; from scipy.ndimage import gaussian_filter as gf; import grade as GR
 REF=H+'/../../work/fushimi-inari/refs/torii/'; SRC=dict(qt_33='33_night_another.jpg',qt_18='18_night_03.jpg'); G=H+'/night_grade.json'
@@ -12,7 +12,7 @@ def halo(a,o):
 def veil(a,o):
     """light that spills in the lens: every point of the picture that is brighter than the film can hold gives a soft skirt and a wide weak haze, wherever it lies; no places are named"""
     w=a.shape[1]; k=w/1280; l=a.mean(2); wl=o['white']; over=np.minimum(a,wl*o['cap2'])*np.clip((l-wl*.8)/wl,0,1)[...,None]; return a+sum(c*np.stack([gf(over[...,i],s*k) for i in range(3)],-1) for s,c in ((4.,o['v1']),(11.,o['v2']),(28.,o['v3']),(75.,o['v4'])))
-K33=dict(mix=(.60,.34,.06),b1=.05,b2=.02,b3=.002,v1=.10,v2=.08,v3=.05,v4=.02,white=.04,cap2=25.,s1=3.6,s2=18.,blur=.42,sharp=.55,noise=.0033,ns=.62,clar=0.,toe=.006,burn=.30)
+K33=dict(mix=(.60,.34,.06),b1=.05,b2=.02,b3=.002,v1=.030,v2=.014,v3=.006,v4=.002,white=.04,cap2=25.,s1=3.6,s2=18.,blur=.42,sharp=.55,noise=.0033,ns=.62,clar=0.,toe=.006,burn=0.)
 def rising(x,q,top=3.,n=41,sig=5,st=3,sm=1.2):
     """the one rising curve that leads from light (log2) to the grey of the photograph, from both pictures blurred"""
     xs,ys=gf(x,sig)[::st,::st].ravel(),gf(q,sig)[::st,::st].ravel(); e=np.unique(np.quantile(xs,np.linspace(0,1,n))); i=np.clip(np.digitize(xs,e)-1,0,len(e)-2); J=[j for j in range(len(e)-1) if (i==j).any()]; X=np.array([np.median(xs[i==j]) for j in J]); Y=np.array([np.median(ys[i==j]) for j in J])
@@ -25,7 +25,8 @@ def burn(a,o):
     """the foreground burnt in, as a photographer does it in the darkroom: one smooth gradient from the middle of the picture to its lower border, the same over the whole width, following no object; never more than 30 % of the light"""
     h=a.shape[0]; t=np.clip((np.arange(h)/h-.50)/.50,0,1); t=t*t*(3-2*t); return a*(1-min(o.get('burn',0.),.30)*t)[:,None,None]
 def mono(a,o,X=None,Y=None,fit=None):
-    a=burn(veil(halo(a,o),o),o); l=np.maximum(a@np.array(o['mix']),1e-9); x=np.log2(l)
+    a=burn(veil(halo(a,o),o),o) if X is None else burn(veil(halo(a,o),dict(o,white=2**np.interp(.965,Y,X))),o);      # white = the light the film can just hold
+    l=np.maximum(a@np.array(o['mix']),1e-9); x=np.log2(l)
     if fit is not None: X,Y=rising(x,fit)
     y=np.interp(x,X,Y); return y,X,Y
 def film33(a,o,X,Y,seed=3):
@@ -46,13 +47,16 @@ def fit18(a,ph,o):
     def cost(u): p=part(u); q=split(h,p); y=np.interp(np.log2(np.maximum(q[...,1]*p['kg'],1e-7)),X,Y); return np.abs(S(y)-S(ph[...,1]))[M].mean()
     r=minimize(cost,[.05,-.02],method='Nelder-Mead',options=dict(maxiter=120)); p=part(r.x); print('green',r.x.round(3),'rest %.4f'%r.fun); return dict(p,X=X.round(4).tolist(),Y=Y.round(4).tolist())
 if __name__=='__main__':
-    n,f,out=sys.argv[1:4]; kw={x.split('=')[0]:float(x.split('=')[1]) for x in sys.argv[4:] if '=' in x}; a=np.load(f).astype(float); J=json.load(open(G)) if os.path.exists(G) else {}; ph=np.asarray(Image.open(REF+SRC[n]).convert('RGB'),float)/255; H_,W_=ph.shape[:2]; a=shrink(a,(W_,H_)) if a.shape[1]!=W_ else a; q=J.get(n,{})
+    key,f,out=sys.argv[1:4]; n=key[-5:]; kw={x.split('=')[0]:float(x.split('=')[1]) for x in sys.argv[4:] if '=' in x}; a=np.load(f).astype(float); J=json.load(open(G)) if os.path.exists(G) else {}; ph=np.asarray(Image.open(REF+SRC[n]).convert('RGB'),float)/255; H_,W_=ph.shape[:2]; a=shrink(a,(W_,H_)) if a.shape[1]!=W_ else a; q=J.get(key,{})
     if n=='qt_33':
         o=dict(K33,**q.get('k',{})); o.update(kw); 
-        if 'fit' in sys.argv or 'X' not in q: _,X,Y=mono(a,o,fit=ph[...,0]); q=dict(X=X.round(4).tolist(),Y=Y.round(4).tolist())
+        if 'fit' in sys.argv or 'X' not in q:
+            _,X,Y=mono(a,o,fit=ph[...,0])
+            for _ in range(3): _,X,Y=mono(a,dict(o,white=float(2**np.interp(.965,Y,X))),fit=ph[...,0])
+            q=dict(X=X.round(4).tolist(),Y=Y.round(4).tolist())
         q['k']={a_:b_ for a_,b_ in o.items() if K33.get(a_)!=b_}; y=film33(a,o,np.array(q['X']),np.array(q['Y'])); im=Image.fromarray((y*255+.5).astype('u1')); im.save(out,quality=92,optimize=True); pr=np.concatenate([ph[...,0],np.ones((H_,10)),y],1)
     else:
         o=dict(K18,**q.get('k',{})); o.update(kw)
         if 'fit' in sys.argv or 'p' not in q: q=dict(p=fit18(a,ph,o))
         q['k']={a_:b_ for a_,b_ in o.items() if K18.get(a_)!=b_}; y=film18(a,o,q['p']); Image.fromarray((y*255+.5).astype('u1')).save(out,quality=88,subsampling=2,optimize=True); pr=np.concatenate([ph,np.ones((H_,10,3)),y],1)
-    J[n]=q; json.dump(J,open(G,'w'),indent=0); Image.fromarray((pr*255+.5).astype('u1')).save(out[:-4]+'_pair.png'); print(out,'mean',y.mean().round(4),ph.mean().round(4))
+    J[key]=q; json.dump(J,open(G,'w'),indent=0); Image.fromarray((pr*255+.5).astype('u1')).save(out[:-4]+'_pair.png'); print(out,'mean',y.mean().round(4),ph.mean().round(4))

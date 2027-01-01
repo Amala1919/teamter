@@ -1,4 +1,4 @@
-"""The pictures qt_31, qt_04, qt_03 that stand beside photographs 31, 04 and 03 (cameras: own_cams.json, torii: own.py)"""
+"""The pictures qt_31, qt_03, qt_15 that stand beside photographs 31, 03 and 15 (04 gave way to 33, match/night_stretch.py; cameras: own_cams.json, torii: own.py)"""
 import json,os,sys; import numpy as np; J=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/own_cams.json'))
 def cam(n,**k): q=J[n]; W,H=q['size']; d=dict(cam=lambda:np.array(q['p']),look=lambda:np.array(q['look']),mm=q['mm']*W/max(W,H),roll=q['roll'],shift=(0.,q['cy']/max(W,H)),size=(W,H),dev=dict(),near=14); d.update(k); return d
 def right(s): from plan import RIGHT; return RIGHT.at(s)[0][0]
@@ -45,6 +45,14 @@ def seep(shot,geos,x0,x1,posts,col=(1.,.86,.66),then=None):
                 p=(p0+p1)/2; e=(e0+e1)/2; q=p+e*.055; h=p1-p0; l=float(np.linalg.norm(h)); a=bpy.data.lights.new('gap','AREA'); a.shape='RECTANGLE'; a.size=.03; a.size_y=l; a.energy=P*l; a.color=col; a.spread=np.radians(150); z_=Vector(e-h*(e@h)/l**2).normalized(); y_=Vector(h/l); x_=y_.cross(z_); o=bpy.data.objects.new('gap',a); o.matrix_world=Matrix([(x_[j],y_[j],z_[j],q[j]) for j in range(3)]+[(0,0,0,1)]); o.visible_camera=False; o.visible_glossy=False; bpy.context.scene.collection.objects.link(o)
         print('seep: posts found',len(R),flush=True); then and then(k)
     return f
+def veils(names,then=None):
+    """leaves high above the way, out of sight, that break up the sun of one picture (out/place_veil.json from own_things.py)"""
+    def f(k=None):
+        from rk import put,OUT
+        for e in json.load(open(OUT+'/place_veil.json')):
+            if e['geo'].split('/')[1] in names: put(e['geo'],np.r_[np.array(e['m']).reshape(3,4),[[0,0,0,1]]])
+        then and then(k)
+    return f
 def flecks(shot,az,el,L,more=()):
     """sun that finds its way between two roofs and lies on a post as a thin bent line (the slits themselves are too fine to be measured). L: (pixel of the photograph, width and length of the beam in m, slant in degrees, W/m2, colour); more: sun thrown back from below, (way, s, d, height, size, W, colour)"""
     def f(k=None):
@@ -57,7 +65,7 @@ def flecks(shot,az,el,L,more=()):
     return f
 SUN_,GLOW_=(1.,.92,.86),(1.,.55,.30)
 FLECKS31=[((1108,112),.0024,.10,14,300,SUN_),((1184,200),.0028,.10,17,300,SUN_),((1124,628),.0028,.10,15,280,SUN_),((1194,806),.0034,.13,16,300,SUN_),((1048,498),.0022,.07,12,180,SUN_),((958,632),.0026,.08,10,180,SUN_),((905,262),.0035,.07,-8,220,SUN_)]
-SHOT=dict(qt_15=cam('qt_15',more=seep('qt_15',('fork_L',),8,400,{0:.05,1:.07,4:.11,5:.07,6:.10,9:.06,10:.06},then=panel('LEFT',13.3,-.34,9.5,.3,15.,.13,1.7)),dim={'torii_stone':(.50,.55,.47),'torii/fork_L':(1.,.86,.92),'torii/s':(1.,.84,.90),'plants/strip_lit':(.62,.57,.56),'plants/crumblit':(.85,.82,.80)},sheet='donor_15',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,3.)),wet=0.,strip=26,near=24,extra=30,props=40,leaves=30,gloss=dict(ink=.17,inkspec=.5,inkn=1.1),floor=dict(dry=1,soft=.42,mortar=(.6,.66,.72),tint=(.80,.86,.76)),swap=dict({k:'strip_lit' for k in ('strip_bare','strip_open','strip_thin','strip_mid','strip_full')},**{'crumbs_':'crumblit_'})),
- qt_31=cam('qt_31',light='hiru',more=glow('qt_31',GLOW31['posts'],GLOW31['beams'],then=flecks('qt_31',234.5,24.,FLECKS31)),wet=0.,sky=dict(az=234.5,el=35,tint=(1.,.93,.80)),sunny=lambda:(right(65.),234.5,3.5,40),gloss=dict(ink=.30,inkspec=.4,inkn=.7),floor=dict(dry=1,contrast=.75,tint=(.56,.58,.64),relief=1.9),sheet='donor_31',swap=dict({'torii/s9':'torii/s8','torii/s0':'torii/s5'},**{k:'strip_dim' for k in ('strip_bare','strip_open','strip_thin','strip_mid','strip_full')})),
- qt_04=cam('qt_04',sheet='donor_04',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,-3.)),skip=over('LEFT',1.,10.,-2.5,4.),wet=0.,f=18.,focus=12.4,gloss=dict(ink=.3,inkspec=.4,inkn=.9),strip=32,near=30,floor=dict(dry=1,mortar=(.42,.52,.62),tint=(.96,1.06,.97)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}),
- qt_03=cam('qt_03',sheet='donor_03',light='kumori',sky=dict(cover=1.,glow=(.998,.066)),more=sun(106.,47.,44.,2.0,(1.,.93,.90)),sunny=lambda:(__import__('plan').LEFT.at(79.5)[0][0],106.,3.4,60),skip=over('LEFT',72.,80.,0.,6.5)+over('LEFT',80.,84.,0.,9.)+over('END',1.,12.,0.,11.),wet=0.,strip=26,near=24,extra=40,gloss=dict(ink=.45,inkspec=.05,inkn=.5),floor=dict(dry=1,tint=(.575,.60,.585)),swap=dict({k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')},**{'torii/s11':'torii/s12','torii/s15':'torii/s2','torii/s14':'torii/s3','torii/s5':'torii/s4','torii/s8':'torii/s7'})))
+SHOT=dict(m_qt_15=cam('qt_15',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,3.)),wet=0.,strip=26,near=24,extra=30,props=40,leaves=30),      # the same place out of the shared model: no lamp, no screen, no tint, no exchange
+ qt_15=cam('qt_15',more=seep('qt_15',('fork_L',),8,400,{0:.05,1:.07,4:.11,5:.07,6:.10,9:.06,10:.06},then=panel('LEFT',13.3,-.34,9.5,.3,15.,.13,1.7)),dim={'torii_stone':(.50,.55,.47)},light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,3.)),wet=0.,strip=26,near=24,extra=30,props=40,leaves=30,gloss=dict(ink=.17,inkspec=.5,inkn=1.1),floor=dict(dry=1,soft=.42,mortar=(.6,.66,.72),tint=(.80,.86,.76))),
+ qt_31=cam('qt_31',light='hiru',more=veils(('veil_31','veil_31b','veil_31c','veil_31d'),glow('qt_31',GLOW31['posts'],GLOW31['beams'],then=flecks('qt_31',234.5,24.,FLECKS31))),wet=0.,sky=dict(az=234.5,el=35,tint=(1.,.93,.80)),sunny=lambda:(right(65.),234.5,3.5,40),gloss=dict(ink=.30,inkspec=.4,inkn=.7),floor=dict(dry=1,contrast=.75,tint=(.56,.58,.64),relief=1.9),swap=dict({'torii/s9':'torii/s8','torii/s0':'torii/s5'})),
+ qt_03=cam('qt_03',light='kumori',sky=dict(cover=1.,glow=(.998,.066)),more=veils(('veil_03','veil_03b','veil_03c'),sun(106.,47.,44.,2.0,(1.,.93,.90))),sunny=lambda:(__import__('plan').LEFT.at(79.5)[0][0],106.,3.4,60),skip=over('LEFT',72.,80.,0.,6.5)+over('LEFT',80.,84.,0.,9.)+over('END',1.,12.,0.,11.),wet=0.,strip=26,near=24,extra=40,gloss=dict(ink=.45,inkspec=.05,inkn=.5),floor=dict(dry=1,tint=(.575,.60,.585)),swap={'torii/s11':'torii/s12','torii/s15':'torii/s2','torii/s14':'torii/s3','torii/s5':'torii/s4','torii/s8':'torii/s7'}))

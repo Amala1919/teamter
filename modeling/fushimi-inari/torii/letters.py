@@ -1,5 +1,5 @@
 """Brush lettering for the torii: sheet `honou` (the signs for 'offered') and sheet `donor` (30 pairs: date | giver). All givers are invented. Font: Yuji Boku (SIL OFL 1.1)."""
-import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import sys,os,re; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from fi import *; from PIL import Image,ImageDraw,ImageFont; from scipy.ndimage import gaussian_filter,map_coordinates
 FONTS=[WORK+'/font/%s-Regular.ttf'%n for n in ('YujiBoku','YujiSyuku','YujiMai')]; FONT=next(p for p in (WORK+'/font/YujiBoku-Regular.ttf',HERE+'/../work/rolling-houses/font/YujiBoku-Regular.ttf') if os.path.exists(p)); R=np.random.default_rng(11)
 K=3      # letters are drawn K times larger, then brought down
@@ -28,13 +28,20 @@ def hand(g,r,weight=0.):
 def column(s,w,h,top=0.,size=None,bottom=None,seed=0):
     """letters one under the other, as wide as the column allows; '|' makes a small gap, lower case marks small letters: {..}"""
     h,w,top=int(h)*K,w*K,top*K; size=size and size*K; im=Image.new('L',(w,h)); items=[]; small=False
-    for c in s:
+    for c in re.findall(r'\[[^\]]*\]|.',s):      # [A/B] = two short lines beside each other in half size, A on the right is read first
+        if c[0]=='[': items.append((tuple(c[1:-1].split('/')),small)); continue
         if c=='{': small=True
         elif c=='}': small=False
         else: items.append((c,small))
-    H=sum(.35 if c=='|' else .70 if sm else 1. for c,sm in items); px=min(size or w*.92,(h-top)/H*1.); y=top if not bottom else h-H*px
+    two=lambda c: max(len(c[0]),len(c[1]))*.56+.10; H=sum(two(c) if isinstance(c,tuple) else .35 if c=='|' else .70 if sm else 1. for c,sm in items); px=min(size or w*.92,(h-top)/H*1.); y=top if not bottom else h-H*px
     r=np.random.default_rng(seed); wg=r.normal(0,.045); drift=r.normal(0,.03)
     for c,sm in items:
+        if isinstance(c,tuple):
+            n_=max(len(c[0]),len(c[1])); hh=two(c)*px
+            for side,t in ((1,c[0]),(-1,c[1])):
+                st=(hh-px*.10)/max(len(t),1) if len(t)>n_*.6 else px*.56
+                for j,q in enumerate(t): g=hand(glyph(q,int(px*.63),.90),r,wg); im.paste(255,(int(w/2+side*px*.275-g.width/2+r.normal(0,px*.010)),int(y+j*st-px*.03)),g)
+            y+=hh; continue
         if c=='|': y+=px*.35*r.uniform(.8,1.2); continue
         k=.70 if sm else 1.; g=hand(glyph(c,int(px*k*1.12),.88),r,wg); im.paste(255,(int((w-g.width)/2+r.normal(0,px*.022)+drift*px*(y/h-.5)),int(y-px*k*.06+r.normal(0,px*.018))),g); y+=px*k*(1+r.normal(0,.018))
     return im,px/K
@@ -77,11 +84,18 @@ def givers(n,seed,used=None):
         if q<.70:
             fm=ST['pre']()+ST['suf'](); f=r.random()
             if not fm.endswith(('医院','薬局','酒店','商店','茶舗','畳店','呉服店','金物店','写真館','接骨院','会計事務所')): fm='株式会社'+fm if f<.38 else '㈱'+fm if f<.46 else fm+'㈱' if f<.56 else '㈲'+fm if f<.72 else '有限会社'+fm if f<.82 else fm
+        sp=r.random(); S_,G_,W_=ST['sur'],ST['giv'],ST['pre']      # the more particular ones: clinics with their doctors, families, jubilees, guilds, small shops
+        if sp<.07: L.append('{'+town+'}|'+W_()+c(('歯科医院','眼科','内科医院','動物病院','整形外科'))+'|{院長}|'+person()+'|[%s/%s]'%(S_()+G_(),S_()+G_())); continue
+        if sp<.13: L.append('{'+town+'}|'+person()+'|[%s/%s]'%(G_()+'・'+G_(),G_()+'・'+G_())); continue
+        if sp<.19: L.append('{'+town+'}|[%s/%s]|'%(c(('創業六十周年','創業百年','開店三十周年','商売繁盛','家内安全','新社屋落成')),c(('記念','御礼','祈願')))+W_()+ST['suf']()+'|'+person()); continue
+        if sp<.24: L.append('{'+town+'}|'+W_()+c(('商店街振興組合','講社','市場協同組合','同業組合','町内会'))+'|有志一同'); continue
+        if sp<.28: L.append('{'+town+'}|'+W_()+c(('食堂','寿司','うどん','そば処','喫茶','旅館','美容室','珈琲'))+'|[%s/%s]'%(S_()+G_(),'　　'+G_())); continue
         L.append('{'+town+'}|'+(fm+'|{'+c(('代表取締役','代表取締役','取締役社長','会長','店主'))+'}|'+person() if q<.28 else fm+'|'+person() if q<.48 else fm if q<.70 else person() if q<.86 else '{税理士}|'+person() if q<.89 else person()+'・'+ST['giv']() if q<.95 else person()+'|家族一同'))
     return L
 SHEETS=dict(donor_15=(15,0),donor_31=(31,0),donor_03=(3,0),donor=(0,8),donor_04=(4,0))      # one sheet for every picture that stands beside a photograph, none shares a line with another
 if __name__=='__main__':
-    def sheet(name,S,NM,RO): Image.fromarray(S).save(TEX+'/sign_%s.png'%name,compress_level=4); Image.fromarray(NM).save(TEX+'/sign_%s_n.png'%name,compress_level=4); Image.fromarray(RO).save(TEX+'/sign_%s_r.png'%name,compress_level=4)
+    def sheet(name,S,NM,RO):
+        for x,e in ((S,''),(NM,'_n'),(RO,'_r')): f=TEX+'/sign_%s%s'%(name,e); Image.fromarray(x).save(f+'.tmp.png',compress_level=4); os.replace(f+'.tmp.png',f+'.png')
     blank=lambda h,w:(np.zeros((h,w,4),'u1'),np.full((h,w,3),(128,128,255),'u1'),np.full((h,w),50,'u1')); N=512; it={}; nc,nr=12,5; w,h=192,1344; want=sys.argv[1:] or ['honou',*SHEETS]; U1,U2=set(),set(); TEXT={n:(dates(nc*nr,90+a,b,U1),givers(nc*nr,500+a,U2)) for n,(a,b) in SHEETS.items()}
     S,NM,RO=blank(2*N,4*N)
     for j,(c,k) in enumerate((('奉','ho'),('納','no'))):

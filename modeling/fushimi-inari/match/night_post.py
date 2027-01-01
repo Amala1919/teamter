@@ -2,7 +2,7 @@
 Camera and posts: cam18 below (fitted to the edges of the posts). Outlines of the strokes: Make Me a Hanzi / Arphic (licence beside the data in data/strokes). All texts invented."""
 import sys,os,json,re,math; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H+'/..',H+'/../torii']
 from fi import *; from PIL import Image,ImageDraw; from scipy.ndimage import gaussian_filter,distance_transform_edt as edt,zoom,map_coordinates
-W,HH=1280,1707; V=json.load(open(H+'/night18.json'))['v']; TAPER=.030; R0=.135; PX=.0002; TOP=dict(p1=(.60,-.36,.0002),p2=(.86,-.42,.00025),p3=(1.20,-.62,.0003))      # height of the sheets above the camera, below it, metres per point
+W,HH=1280,1707; V=json.load(open(H+'/night18.json'))['v']; TAPER=.030; R0=.135; PX=.0002; TOP=dict(p1=(.60,-.36,.0002),p1u=(1.72,.60,.0004),p2=(.86,-.42,.00025),p3=(1.20,-.42,.0003)); SAME=dict(p1u='p1')      # height of the sheets above the camera, below it, metres per point
 def cam():
     F,pi,ro=V[0]*1000,V[1],V[2]; cp,sp=np.cos(pi),np.sin(pi); f=np.array([0,cp,sp]); r=np.array([1.,0,0]); u=np.cross(r,f); c,s=np.cos(ro),np.sin(ro); return F,f,r*c+u*s,u*c-r*s
 POST=dict(p1=(V[3],V[4],V[5],V[6]),p2=(.165,V[4]+.42,.010,-.003),p3=(.357,V[4]+.84,.020,-.007))      # axis x, y at the height of the camera, leans
@@ -88,8 +88,8 @@ def finish(name,Z,K,origin,seed,age=0.,lap=None,crack=None,base=(.70,.122,.014),
     edge=gaussian_filter(cut.astype('f4'),.8)[...,None]; c=c*(1-edge)+col.astype('f4')*edge; del col; ro=np.where(cut,np.clip(.40+.14*N(.0045)+.10*streak+.15*age+.3*spot+.3*dustb,.15,.85),ro)
     zz=zz.astype('f4'); ro=ro.astype('f4'); deep_=Z.min(); blk=film=rim=spot=valley=thin=lap_=streak=streak2=full=wrinkle=wr=lacq=hz=grain=brush=peel=d_in=d_out=gx=gy=edge=pool=Zl=th=None
     gy,gx=np.gradient(gaussian_filter(zz,.7),PX); n=np.dstack([-gx,gy,np.ones_like(gx)]).astype('f4'); n/=np.linalg.norm(n,axis=2,keepdims=True); u=lambda x:(np.clip(x,0,1)*255+.5).astype('u1'); c=np.clip(c,0,1); s=np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055)
-    np.save(DATA+'/n18_%s_n.npy'%name,(n*.5+.5).astype('f2')) if name=='p1' else None
-    Image.fromarray(u(s)).save(TEX+'/n18_%s_a.png'%name,compress_level=3); Image.fromarray(u(n*.5+.5)).save(TEX+'/n18_%s_n.png'%name,compress_level=3); Image.fromarray(np.dstack([u(ro),u(cut*1.),u(gl)])).save(TEX+'/n18_%s_r.png'%name,compress_level=3); print(name,sh,'deepest %.1f mm'%(-Z.min()*1000),flush=True)
+    png16(TEX+'/n18_%s_n.png'%name,n*.5+.5)
+    Image.fromarray(u(s)).save(TEX+'/n18_%s_a.png'%name,compress_level=3); Image.fromarray(np.dstack([u(ro),u(cut*1.),u(gl)])).save(TEX+'/n18_%s_r.png'%name,compress_level=3); print(name,sh,'deepest %.1f mm'%(-Z.min()*1000),flush=True)
 # boxes of the signs in the photograph (x0,x1,y0,y1) and what stands there in ours
 P1=[('社',715,900,-45,142,0),('柊',698,922,214,492,0),('製',694,930,556,800,0),('材',680,940,842,1108,0),('所',664,914,1158,1440,0),
     ('役',463,556,-52,42,1),('社',466,554,56,150,1),('長',455,552,163,250,1),('北',402,600,306,520,0),('川',398,622,566,800,0),('幸',384,608,868,1078,0),('男',380,604,1138,1392,0)]
@@ -98,8 +98,21 @@ def p1():
     org,Z,K=blank('p1'); r=np.random.default_rng(1818)
     for c,x0,x1,y0,y1,sm in P1:
         xm,ym=(x0+x1)/2,(y0+y1)/2; l,t=hit((x0,ym),'p1'),hit((xm,y0),'p1'); q,b=hit((x1,ym),'p1'),hit((xm,y1),'p1'); m=hit((xm,ym),'p1'); rr=R0*(1-TAPER*m[1]); letter(Z,K,c,(l[0]+q[0])/2*R0,(t[1]+b[1])/2,(q[0]-l[0])*rr*r.uniform(.96,1.02),(t[1]-b[1])*r.uniform(.96,1.01),org,r,grow=(15. if sm else 19.),blunt=(7. if sm else 8.),turn_=r.normal(.015,.02),shear=r.normal(.02,.02))
+    r_=np.random.default_rng(1817)      # above the upper edge of the photograph both columns go on to their beginning
+    for c,zz in (('会',.449),('式',.557)): letter(Z,K,c,.0530+r_.normal(0,.001),zz,.084,.078,org,r_,grow=19.,blunt=8.,turn_=r_.normal(.01,.02),shear=r_.normal(.02,.02))
+    for c,zz in (('締',.4005),('取',.441),('表',.4815),('代',.522)): letter(Z,K,c,-.0560+r_.normal(0,.0006),zz,.037,.036,org,r_,grow=15.,blunt=7.,turn_=r_.normal(.01,.02))
     cr=hit((553,700),'p1')[0]*R0; z=lambda y:hit((553,y),'p1')[1]; lapz=hit((640,1375),'p1')[1]; pt=lambda x,y:(hit((x,y),'p1')[0]*R0,hit((x,y),'p1')[1])
     finish('p1',Z,K,org,1801,0.,(lapz,.0045,(.93,.84,.79)),[(cr,.00016,(z(1160),.60),[(z(556),.0052,.0009),(z(925),.0045,.0006),(z(150),.003,.0006),(z(1010),.002,.0005)])],chips=[(*pt(857,1602),.0004,.0035,.12),(*pt(985,1318),.0012,.0012,0.),(*pt(905,1302),.0006,.0011,.3),(*pt(706,1332),.0006,.0006,0.),(*pt(430,1236),.0005,.0007,.5)])
+def p1u():
+    """the same post above the part that photograph 18 shows: the beginning of both columns, coarser"""
+    org,Z,K=blank('p1u'); r=np.random.default_rng(1828); letter(Z,K,'株',.0535,.667,.086,.080,org,r,grow=19.,blunt=8.,turn_=.012,shear=.02)
+    finish('p1u',Z,K,org,1808)
+def png16(f,a):
+    """16 bits for each of three colours: relief without steps"""
+    import zlib,struct; h,w=a.shape[:2]; q=(np.clip(a,0,1)*65535+.5).astype('>u2'); d=q.view('u1').reshape(h,-1); e=d.copy(); e[:,6:]=d[:,6:]-d[:,:-6]; raw=np.empty((h,d.shape[1]+1),'u1'); raw[:,0]=1; raw[:,1:]=e; c=lambda t,b:struct.pack('>I',len(b))+t+b+struct.pack('>I',zlib.crc32(t+b)); open(f,'wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,16,2,0,0,0))+c(b'IDAT',zlib.compress(raw.tobytes(),4))+c(b'IEND',b''))
+def materials():
+    """the painted faces as surfaces of the shared list (render/mats.py carved())"""
+    from night_own import entries; w=2*R0*math.radians(97); entries('materials.json',{'n18_'+k:dict(tile=[w,a-b],a='n18_%s_a.png'%k,n='n18_%s_n.png'%k,r='n18_%s_r.png'%k,carved=dict(coat=.72*(.35 if k=='p3' else 1.)),note='one thick post of photograph 18, front half; u round the post, v upwards') for k,(a,b,_) in TOP.items()})
 def p2():
     """its right-hand column of large signs looks out from behind the first post"""
     org,Z,K=blank('p2'); r=np.random.default_rng(1819); a0=math.radians(14); zz=.80
@@ -107,11 +120,11 @@ def p2():
     finish('p2',Z,K,org,1802,.0,base=(.66,.135,.018))
 def p3():
     """one column: a small address, then the firm; the paint has seen ten summers"""
-    import letters as L; org,Z,K=blank('p3'); r=np.random.default_rng(1820); T=[('市',-8,35),('南',40,77),('区',82,117),('花',124,165),('筏',170,207),('三',212,234),('丁',240,268),('目',273,306),('二',314,330),('ノ',338,360),('五',368,398),('ノ',408,428),('一',440,450),('八',460,488),('〇',496,530),('六',540,580),('ホ',640,700),('シ',720,775),('ミ',795,850),('株',1008,1092),('式',1104,1182),('会',1198,1278),('社',1292,1368)]
+    import letters as L; org,Z,K=blank('p3'); r=np.random.default_rng(1820); T=[('京',-112,-66),('都',-58,-16),('市',-8,35),('南',40,77),('区',82,117),('花',124,165),('筏',170,207),('三',212,234),('丁',240,268),('目',273,306),('二',314,330),('ノ',338,360),('五',368,398),('ノ',408,428),('一',440,450),('八',460,488),('〇',496,530),('六',540,580),('ホ',640,700),('シ',720,775),('ミ',795,850),('株',1008,1092),('式',1104,1182),('会',1198,1278),('社',1292,1368)]
     for c,y0,y1 in T:
         xc=np.interp((y0+y1)/2,[0,500,1000,1365],[1100,1105,1115,1122]); m=hit((xc,(y0+y1)/2),'p3'); t,b=hit((xc,y0),'p3')[1],hit((xc,y1),'p3')[1]; h=t-b; w=.036 if y0<600 else .050
         g=L.glyph(c,600,.9); a=L.hand(g,r,.03); a=np.asarray(a,'f4')/255; ys,xs=np.nonzero(a>.5); a=a[ys.min():ys.max()+1,xs.min():xs.max()+1]; hw=(w*(.75 if c in 'ノ〇目' else 1.),h); k=(hw[1]/PX/a.shape[0],hw[0]/PX/a.shape[1]); s=zoom(a,k,order=1); d=(edt(s>.5)-edt(s<=.5)).astype('f4')*PX+(.0010 if y0<600 else .0017); x=int((m[0]*R0-org[0])/PX-s.shape[1]/2); y=int((org[1]-t)/PX); d=np.pad(d,6,constant_values=-1); x-=6; y-=6; y0_=max(y,0); d=d[y0_-y:]; Z[y0_:y0_+d.shape[0],x:x+d.shape[1]]=np.minimum(Z[y0_:y0_+d.shape[0],x:x+d.shape[1]],-.0035*np.tanh(np.maximum(d,0)*.8/.0035)[:Z.shape[0]-y0_])
     finish('p3',Z,K,org,1803,.50,base=(.60,.118,.022),patchy=1.6)
 if __name__=='__main__':
     sys.path.insert(0,H+'/../render'); from seat import seat; seat(3.7,'night posts'); import resource; resource.setrlimit(resource.RLIMIT_DATA,(3_900_000_000,)*2)      # big sheets wait in the queue like a render and stop by themselves rather than take more than they asked for
-    [globals()[x]() for x in (sys.argv[1:] or ('p1','p2','p3'))]; print('peak %.2f GB'%(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6))
+    [globals()[x]() for x in (sys.argv[1:] or ('p1','p1u','p2','p3','materials'))]; print('peak %.2f GB'%(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6))
