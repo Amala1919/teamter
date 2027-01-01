@@ -4,7 +4,7 @@ Levels: 0 near, 1 for a block seen from 22 m and more, 2 from 65 m and more. All
 from models import *; import glob
 BUDGET={'halls/gate':150e3,'halls/gate_wing':26e3,'halls/outer':110e3,'halls/inner':115e3,'halls/main':60e3,'halls/gon':36e3,'halls/okusha':56e3,'halls/kagura':30e3,'halls/kagura_bridge':7e3,'stone/right':30e3,'stone/left':30e3,'stone/hill2':26e3,'stone/hill1':12e3,'stone/lane':26e3,'stone/podium':10e3,'stone/court_axis':10e3,'stone/upper_axis':8e3,'stone/end':8e3,'approach/terrace_left':8e3,'approach/terrace_right':9e3,'approach/temizuya':36e3,'approach/town_north':26e3,'approach/town_south':20e3,'approach/town_west':30e3,'approach/pine_a':14e3,'approach/pine_b':14e3,'approach/pine_c':14e3,'props/fox_bronze_key':13e3,'props/fox_bronze_jewel':13e3,'props/fox_stone_jewel':11e3,'props/fox_stone_scroll':11e3,'props/torii_stone':12e3,'props/lantern_red_off':13e3}
 SKIP=('peb','sett')
-ROUGHER=dict(gold=2.6,cloth_white=3.,cloth_red=3.,cloth_purple=3.,rope=3.,iron=2.,sumi_foot=5.,bronze=1.3,wood_hinoki=1.6,bark_kusu=2.,litter=2.); VERSION=6      # small metal, cloth and cord may lose more of their form than beams and roofs
+ROUGHER=dict(gold=2.6,cloth_white=3.,cloth_red=3.,cloth_purple=3.,rope=3.,iron=2.,sumi_foot=5.,bronze=1.3,wood_hinoki=1.6,bark_kusu=2.,litter=2.); VERSION=7      # small metal, cloth and cord may lose more of their form than beams and roofs
 def things():
     """(geo, 4x4, dry) of all that is not in models.json"""
     import collections; L=[(n,np.eye(4),0) for n in sorted('stone/'+os.path.basename(f)[:-4] for f in glob.glob(GEO+'/stone/*.npz')) if not any(k in n for k in SKIP)]
@@ -30,7 +30,7 @@ def thinned(g,M,budget):
         q=[simple(*j,[i[2]*f/PX],wn=.16,wu=.06,**FL) for i,j in zip(I,jobs)]; L0=[r[0] for r in thin(q,'solid')]; n=sum(map(len,L0))
         if n<=budget: break
         f*=1.35
-    q=[simple(*j[:4],t,[max(22.,i[2]*1.5)*1.4/PX,max(65.,i[2]*3)*1.6/PX],wn=.12,wu=.03,**FL) if len(t) else simple(*j[:4],j[4][:1],[9.,9.]) for i,j,t in zip(I,jobs,L0)]; L12=thin(q,'solid')
+    q=[simple(*j[:4],t,[max(22.,i[2]*1.5)*1.4/PX,max(65.,i[2]*3)*1.6/PX],() if FL else (len(t)*.45,len(t)*.13),wn=.12,wu=.03,**FL) if len(t) else simple(*j[:4],j[4][:1],[9.,9.]) for i,j,t in zip(I,jobs,L0)]; L12=thin(q,'solid')
     for b,a in R.items():
         lod=[[],[],[]]
         for (bb,u,_),t0,t12 in zip(I,L0,L12):

@@ -76,7 +76,8 @@ class Bed:
             for j in (-1,0,1): c_=cell(x+r[:,0]*.004*j+r[:,0]*.015*lean,y+r[:,1]*.004*j+r[:,1]*.015*lean); s.H[c_]=np.maximum(s.H[c_],z+.0155)
     def seedling(s,x,y):
         rs=s.rs; n=rs.integers(3,7); a=np.arange(n)*2.4+rs.uniform(0,6); h=rs.uniform(.015,.05); z=s.H[cell(A(x),A(y))][0]; O=np.c_[np.full(n,x),np.full(n,y),z+h*rs.uniform(.6,1,n)]; s.tw.append((np.array([(x,y,z-.01),(x+.004,y,z+h*.5),(x,y,z+h)]),A(.0009,.0008,.0006))); s.F.add('fern',[blade(.42,[(.22,.6),(.5,1.),(.8,.62)],stalk=.1,droop=.3,fold=.12)],O,np.c_[np.cos(a),np.sin(a),rs.uniform(.1,.7,n)],UP[None]+.2*ball(rs,n),rs.uniform(.018,.042,n),tone(rs,n,.1,.1)*1.25)
-    def done(s,name,**k): s.F.build(s.m,s.rs); rods(s.m,s.tw,'dry_dark',3,(1.5,1.4,1.3),bucket='leaf'); check(s.m,name); keep(name,s.m,kind='strip',**k)
+    def done(s,name,damp=.37,**k):      # damp = factor on all colours: in photograph 10 leaves and pebbles are half as bright as the paving, and that is damp stone (0.077)
+        s.F.build(s.m,s.rs); rods(s.m,s.tw,'dry_dark',3,(1.5,1.4,1.3),bucket='leaf'); [B.__setitem__('tint',[t*damp for t in B['tint']]) for B in s.m.b.values()]; check(s.m,name); keep(name,s.m,kind='strip',**k)
 KIND=dict(open=(7,0.,55),bare=(10,0.,60),thin=(24,.30,70),mid=(120,.65,120),full=(960,1.,360))      # leaves per piece, share of a closed carpet, crumbs
 def piece(kind,v):
     rs=RNG(1600+10*list(KIND).index(kind)+v); b=Bed(rs); n,cl,nc=KIND[kind]; LF,LC=leaf_kinds(True),leaf_kinds(False); b.soil(-.034); edge=kind=='bare' or kind=='thin' and v<3 or kind=='mid' and v==0; cx=rs.uniform(-EX,EX,3); cy=rs.normal(.02,.09,3); wx=rs.uniform(0,6,2)
@@ -106,7 +107,7 @@ def floor(kind,v):
     """leaves on the forest floor: about 1 m across with a ragged edge, lies on the soil of the land"""
     global GX0,GX1,GY0,GY1,NX,NY; old=(GX0,GX1,GY0,GY1,NX,NY); GX0,GX1,GY0,GY1=-.70,.70,-.70,.70; NX=NY=int(round(1.4/RES))+1; rs=RNG(1750+10*list(FLOOR).index(kind)+v); b=Bed(rs); n,nc=FLOOR[kind]; g=gaussian_filter(rs.normal(0,1,(NY,NX)),12); b.H=.004*g/g.std(); cx=rs.uniform(-.45,.45,(5,2))
     def at(k): q=rs.uniform(-.62,.62,(4*k,2)); r=np.linalg.norm(q,axis=1); w=np.clip((.63-r)/.16,0,1)*(.30+.70*np.exp(-((q[:,None]-cx[None])**2).sum(2)/.045).sum(1).clip(0,1)); return q[rs.choice(len(q),k,replace=False,p=w/w.sum())]
-    k1=int(n*.70); b.crumbs(nc,at); b.leaves(k1,at,leaf_kinds(False),size=(.035,.085),press=.60,tilt=.10); b.twig(dict(thin=3,mid=6,full=8)[kind],at); b.leaves(n-k1,at,leaf_kinds(True),size=(.040,.095),press=.72); b.done('floor_%s_%s'%(kind,'abc'[v]),leaves=n); GX0,GX1,GY0,GY1,NX,NY=old
+    k1=int(n*.70); b.crumbs(nc,at); b.leaves(k1,at,leaf_kinds(False),size=(.035,.085),press=.60,tilt=.10); b.twig(dict(thin=3,mid=6,full=8)[kind],at); b.leaves(n-k1,at,leaf_kinds(True),size=(.040,.095),press=.72); b.done('floor_%s_%s'%(kind,'abc'[v]),damp=.50,leaves=n); GX0,GX1,GY0,GY1,NX,NY=old
 # ---------------------------------------------------------------- where: both tunnels
 # what the photographs show: (tunnel, side +1 left going up, from, to, kind); elsewhere a slow noise decides
 SEEN=[('right',1,52,72,'full'),('right',-1,52,72,'full'),('right',1,0,8,'mid'),('right',-1,0,8,'full'),('left',1,0,9,'thin'),('left',-1,0,6,'full'),('left',-1,71.5,82,'bare'),('left',1,71.5,82,'bare'),('left',-1,60,71.5,'open'),('left',1,60,71.5,'open')]

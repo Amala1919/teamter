@@ -9,8 +9,15 @@ def used():
     return sorted((N|{'litter','soil','moss','shu_new','shu_mid','shu_old','sumi','copper_brown'})-{'none'})
 def load(f,mode): i=Image.open(TEX+'/'+f).convert(mode); return np.asarray(i.resize((S,S),Image.BOX if min(i.size)>=S*1.9 else Image.LANCZOS) if i.size!=(S,S) else i).astype('f4')/255
 def wrapblur(h,s): return gaussian_filter(h,s,mode='wrap')
+def hedge():
+    """a square metre of a clipped hedge seen from the side, its rims faded into each other"""
+    m=Mesh.load(GEO+'/approach/hedge_box.npz'); m.b={'leaf':m.b['leaf']}; r=photo(m,(-.58,.18,.58,1.34),(1188,1188),M=[[1,0,0,0],[0,0,1,0],[0,-1,0,0]],ss=2); a=r['a'][...,None]; z=r['z']; z=np.where(a[...,0]>.4,z,np.percentile(z[a[...,0]>.4],2)); lo,hi=np.percentile(z,3),np.percentile(z,99.5); h=np.clip((z-lo)/(hi-lo),0,1); rgb=r['rgb']*a+np.array([.010,.014,.006])*(1-a); nr=unit(r['n']*a*(1,1,1)+A(0,0,1)*(1-a)); k=1188-S
+    def wrap(x):
+        x=x.reshape(1188,1188,-1); w=np.linspace(0,1,k)[:,None,None]; y=x[:S].copy(); y[:k]=x[:k]*w+x[S:]*(1-w); w=w.reshape(1,k,1); q=y[:,:S].copy(); q[:,:k]=y[:,:k]*w+y[:,S:]*(1-w); return q
+    rgb,nr,h=wrap(rgb),unit(wrap(nr)),wrap(h)[...,0]; oc=np.clip(.25+.95*h-np.clip(wrapblur(h,14)-h,0,None)*1.2,.10,1); f=dict(tile=[1.,1.],metal=0.,coat=0.,porous=.2,moss=0.,dirt=0.,macro=1.4,vary=1.,iso=True,micro=0.,ior=1.5); return rgb*oc[...,None]**.5,nr,np.full((S,S),.55),h,oc,f
 def layer(n):
-    if n.startswith('top_'):      # seen from above: pebble bed or setts with sand in the joints
+    if n=='top_hedge': col,nr,rg,hh,oc,f=hedge()
+    elif n.startswith('top_'):      # seen from above: pebble bed or setts with sand in the joints
         g,half={'p':('stone/peb',.30),'s':('stone/sett',.60)}[n[4]][0]+n[-1],.30 if n[4]=='p' else .60; m=Mesh.load(GEO+'/%s.npz'%g); r=photo(m,(-half,-half,half,half),(S,S),ss=2); a=r['a'][...,None]; z=r['z']; lo=-.03 if half<.5 else -.022; h=np.where(a[...,0]>.5,z,lo); d=np.array([.045,.036,.026]); col=r['rgb']*a+d*(1-a); nr=unit(r['n']*a+A(0,0,1)*(1-a)); px=2*half/S; oc=np.clip(1-sum(np.clip(gaussian_filter(h,s/px/1000,mode='nearest')-h,0,None)*k for s,k in ((4,60.),(12,50.))),.12,1); q=MAT['pebble' if half<.5 else 'granite_rough']; rg=np.full((S,S),.5 if half<.5 else .72)*a[...,0]+.95*(1-a[...,0]); hh=np.clip((h-lo)/max(h.max()-lo,1e-6),0,1); f=dict(tile=[2*half,2*half],metal=0.,coat=0.,porous=.5,moss=.7,dirt=.0,macro=1.,vary=1.,iso=False,micro=0.,ior=1.5)
     else:
         q=MAT.get(n)

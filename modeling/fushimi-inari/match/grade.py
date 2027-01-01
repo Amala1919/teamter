@@ -23,11 +23,13 @@ def fit(a,ph,keep=None,n=96):
         y=enc(film(A_,p)); d=y-qe; sp=np.abs(d).mean(); qd=np.abs(np.quantile(y.reshape(-1,3),qs,axis=0)-np.quantile(qe.reshape(-1,3),qs,axis=0)).mean(); return sp+1.5*qd+.002*(u**2).sum()
     for u0 in (np.zeros(8),np.array([.5,0,0,1,0,0,1,0.])): r=minimize(cost,u0,method='Nelder-Mead',options=dict(maxiter=2500,maxfev=2500,xatol=1e-3,fatol=1e-6,adaptive=True)); best=r if best is None or r.fun<best.fun else best
     p=P0+best.x*SC; p[0]+=e0; print('fit %.4f'%best.fun,np.round(p,3).tolist()); return p
-def camera(a,p,bloom=.02,blur=.55,sharp=.5,noise=.006,vig=0.,ca=0.,seed=1):
+def camera(a,p,bloom=.02,blur=.55,sharp=.5,noise=.006,vig=0.,star=0.,seed=1):
     """the lens and the sensor: a little spill, slight blur, sharpening in the camera, noise"""
     h,w=a.shape[:2]; k=w/1280
     if bloom: b=np.minimum(a,np.quantile(a,.999)*4); a=a*(1-bloom)+bloom*(.6*np.stack([gaussian_filter(b[...,i],5*k) for i in range(3)],-1)+.4*np.stack([gaussian_filter(b[...,i],40*k) for i in range(3)],-1))
     if vig: Y,X=np.mgrid[0:h,0:w]; r2=((X/w-.5)**2+((Y/h-.5)*h/w)**2)/.25/(1+(h/w)**2); a=a*(1/(1+vig*r2)**2)[...,None]
+    if star:      # rays round a lamp: the blades of the iris
+        l=a@LW; m=np.where(l>np.quantile(l,.9992),1.,0.)[...,None]*a; acc=np.zeros_like(a); cy,cx=[int(v) for v in np.array(np.unravel_index(np.argmax(gaussian_filter(m.sum(2),3*k)),l.shape))]; Y,X=np.mgrid[0:h,0:w]; r=np.hypot(X-cx,Y-cy)+1; t=np.arctan2(Y-cy,X-cx); ray=sum(np.exp(-np.minimum(np.abs((t-b+np.pi/2)%np.pi-np.pi/2)*r/(1.1*k),40.)**1.3)*c for b,c in zip(np.arange(9)*np.pi/9+.12,(1,.7,.9,.6,1,.8,.6,.9,.7))); E=m.sum((0,1)); a=a+star*E*(ray/(r/k)**1.3*np.exp(-r/(70*k)))[...,None]/(60*k)
     y=enc(film(a,p)); 
     if blur: y=np.stack([gaussian_filter(y[...,i],blur*k) for i in range(3)],-1)
     if sharp: l=y@LW; d=l-gaussian_filter(l,1.1*k); y=y+(np.clip(d,-.12,.12)*sharp)[...,None]

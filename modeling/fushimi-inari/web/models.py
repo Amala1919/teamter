@@ -76,23 +76,22 @@ def pebbles():
         B=rows(Mesh.load(GEO+'/stone/peb%d.npz'%i))['solid']; L=pieces(B['pos'],B['tri']); top=np.zeros(L.max()+1); np.maximum.at(top,np.repeat(L,3),B['pos'][B['tri'].ravel()][:,2]); up=B['nrm'][B['tri']][:,:,2].max(1)>-.35; B['tri']=B['tri'][up&(top[L]>-.012)]; bed('peb%d'%i,B,.30,.006,(3600,1300),[.0022,.006],[2.6,5.5],kind='bed',cast=0)
     for i in range(3): B=rows(Mesh.load(GEO+'/stone/sett%d.npz'%i))['solid']; B['tri']=B['tri'][B['pos'][B['tri']][:,:,2].max(1)>-.02]; bed('sett%d'%i,B,.60,-.003,(2000,),[.003],[4.2],kind='bed',cast=0)
 # ---------------------------------------------------------------- trees
-TREE=dict(sugi=(23.,2.6),hinoki=(18.,2.3),kusu=(16.8,6.6),shii=(15.,4.3),kashi=(14.5,4.1),bamboo=(16.,2.9),momiji=(8.3,4.3))
 def sprays(a,name):
     """twig pictures of a tree: foot, direction, width vector, normal, which picture, tint"""
-    T=a['tri']; n=len(T); q=[]; seen=set(); first=np.unique(T.min(1)//6*6)
-    P=a['pos'].astype(float); i=first[:,None]+np.arange(6); i=i[(i.max(1)<len(P))]; return P[i],a['uv'][i],a['nrm'][i].astype(float),a['tint'][i[:,0]].astype(float)
+    T=a['tri']; first=np.unique(T.min(1)//6*6); P=a['pos'].astype(float); i=first[:,None]+np.arange(6); i=i[(i.max(1)<len(P))]; return P[i],a['uv'][i],a['nrm'][i].astype(float),a['tint'][i[:,0]].astype(float),np.array(a['mat'],object)[i[:,0]]
 def crown(p,nrm,H,R,lo):
     """normals lean outwards, so that a crown is shaded as one body; the inside is darker"""
     c=A(0,0,lo+(H-lo)*.45); d=(p-c)/A(R,R,(H-lo)*.55); t=np.linalg.norm(d,axis=-1); out=unit(d/A(R,R,(H-lo)*.55)); return unit(nrm*.55+out*.75+A(0,0,.15)),np.clip(.42+.66*t**1.6,.35,1.08)
 def tree(sp,v):
-    base='%s_%s'%(sp,v); f=lambda l:GEO+'/plants/%s_%s.npz'%(base,l); near,mid,far=[Mesh.load(f(l)) if os.path.exists(f(l)) else None for l in('near','mid','far')]; k=sp.split('_')[0]; H,R=TREE[k]; rs=np.random.default_rng(len(base)*7+ord(v))
+    base='%s_%s'%(sp,v); f=lambda l:GEO+'/plants/%s_%s.npz'%(base,l); near,mid,far=[Mesh.load(f(l)) if os.path.exists(f(l)) else None for l in('near','mid','far')]; k=sp.split('_')[0]; q_=mid.arrays()['leaf']['pos']; H,R=float(q_[:,2].max()),float(np.percentile(np.linalg.norm(q_[:,:2],axis=1),88)); rs=np.random.default_rng(len(base)*7+ord(v))
     W=rows(near or mid)['solid']; p=W['pos']; w=np.linalg.norm(p[:,:2],axis=1); z=p[:,2]; W['pos'][z<-.3,2]=-.3; caps={'kusu':(5200,1500,260,60),'momiji':(4200,1100,200,50),'bamboo':(3000,900,300,90)}.get(k,(3400,900,170,44)); levels(W,[.006,.02,.07,.16],caps,'tree',wn=.06,wu=.03); W['lvl']=np.zeros(len(p),'f4')
-    a=mid.arrays()['leaf']; b=far.arrays()['leaf']; Pm,Um,Nm,Tm=sprays(a,base); Pf,Uf,Nf,Tf=sprays(b,base); lo=min(Pm[...,2].min(),Pf[...,2].min()); pk=rs.permutation(len(Pm)); pf=rs.permutation(len(Pf)); big=(Uf[...,1].min(1)<.45); pf=np.r_[pf[big[pf]],pf[~big[pf]]]; L=[]; o=0
-    def add(P,U,N,T,s,bent):
+    leaf=lambda m_:(lambda q:dict(q,mat=np.array(m_.names,object)[q['mat'][:,0]]))(m_.arrays()['leaf']); Pm,Um,Nm,Tm,Km=sprays(leaf(mid),base); Pf,Uf,Nf,Tf,Kf=sprays(leaf(far or mid),base); lo=min(Pm[...,2].min(),Pf[...,2].min()); pk=rs.permutation(len(Pm)); pf=rs.permutation(len(Pf)); big=(Uf[...,1].min(1)<.45); pf=np.r_[pf[big[pf]],pf[~big[pf]]]; L=[]; o=0
+    def add(P,U,N,T,Q_,s,bent):
         """cards, grown about their foot by s"""
-        nonlocal o; foot=(P[:,0]+P[:,1])/2; P=foot[:,None]+(P-foot[:,None])*s; n,ao=crown(P,N,H,R,lo); t=(np.array([(0,1,3),(0,3,2),(2,3,5),(2,5,4)] if bent else [(0,1,5),(0,5,4)])[None]+np.arange(len(P))[:,None,None]*6).reshape(-1,3); m=len(P)*6; L.append(dict(pos=P.reshape(-1,3),nrm=n.reshape(-1,3),uv=U.reshape(-1,2),tint=(T[:,None]*ao[...,None]).reshape(-1,3),glow=np.zeros((m,1)),size=np.zeros((m,2)),mat=np.full(m,'cards_'+('momiji_red' if sp=='momiji_green' else sp),object),t=t+o)); o+=m; return L[-1]['t']
-    n={'sugi':(1500,420),'hinoki':(1500,420),'kusu':(2600,700),'bamboo':(1700,380),'momiji':(2200,520)}.get(k,(2000,560)); t0=[add(Pm[pk[:n[0]]],Um[pk[:n[0]]],Nm[pk[:n[0]]],Tm[pk[:n[0]]],1.22,k in('momiji','kusu')),add(Pf[pf[:n[1]]],Uf[pf[:n[1]]],Nf[pf[:n[1]]],Tf[pf[:n[1]]],.92,True)]; t1=[add(Pf[pf[:n[1]]],Uf[pf[:n[1]]],Nf[pf[:n[1]]],Tf[pf[:n[1]]],1.12,False)]; n2=int(n[1]*.38); t2=[add(Pf[pf[:n2]],Uf[pf[:n2]],Nf[pf[:n2]],Tf[pf[:n2]],1.72,False)]; n3=int(n[1]*.13); t3=[add(Pf[pf[:n3]],Uf[pf[:n3]],Nf[pf[:n3]],Tf[pf[:n3]],2.7,False)]
-    C={q:np.concatenate([x[q] for x in L]) for q in L[0] if q!='t'}; C['lod']=[np.concatenate(t) for t in (t0,t1,t2,t3)]; zl=[1.0,max(lo*.72,2.2),lo+(H-lo)*.33,lo+(H-lo)*.80]; rl=[.34 if k in('sugi','hinoki','shii','kashi') else .6 if k=='kusu' else .2,.3 if k!='kusu' else .5,R*.96,R*.80]
+        nonlocal o; foot=(P[:,0]+P[:,1])/2; P=foot[:,None]+(P-foot[:,None])*s; n,ao=crown(P,N,H,R,lo); t=(np.array([(0,1,3),(0,3,2),(2,3,5),(2,5,4)] if bent else [(0,1,5),(0,5,4)])[None]+np.arange(len(P))[:,None,None]*6).reshape(-1,3); m=len(P)*6; L.append(dict(pos=P.reshape(-1,3),nrm=n.reshape(-1,3),uv=U.reshape(-1,2),tint=(T[:,None]*ao[...,None]).reshape(-1,3),glow=np.zeros((m,1)),size=np.zeros((m,2)),mat=np.repeat(Q_,6),t=t+o)); o+=m; return L[-1]['t']
+    small_=1. if far else 1.75      # no version for far away: its small twigs, grown
+    n={'sugi':(1500,420),'hinoki':(1500,420),'kusu':(2600,700),'bamboo':(1700,380),'momiji':(2200,520)}.get(k,(2000,560)); t0=[add(Pm[pk[:n[0]]],Um[pk[:n[0]]],Nm[pk[:n[0]]],Tm[pk[:n[0]]],Km[pk[:n[0]]],1.22,k in('momiji','kusu')),add(Pf[pf[:n[1]]],Uf[pf[:n[1]]],Nf[pf[:n[1]]],Tf[pf[:n[1]]],Kf[pf[:n[1]]],.92*small_,True)]; t1=[add(Pf[pf[:n[1]]],Uf[pf[:n[1]]],Nf[pf[:n[1]]],Tf[pf[:n[1]]],Kf[pf[:n[1]]],1.12*small_,False)]; n2=int(n[1]*.38); t2=[add(Pf[pf[:n2]],Uf[pf[:n2]],Nf[pf[:n2]],Tf[pf[:n2]],Kf[pf[:n2]],1.72*small_,False)]; n3=int(n[1]*.13); t3=[add(Pf[pf[:n3]],Uf[pf[:n3]],Nf[pf[:n3]],Tf[pf[:n3]],Kf[pf[:n3]],2.7*small_,False)]
+    C={q:np.concatenate([x[q] for x in L]) for q in L[0] if q!='t'}; C['lod']=[np.concatenate(t) for t in (t0,t1,t2,t3)]; zl=[1.0,max(lo*.72,2.2),lo+(H-lo)*.33,lo+(H-lo)*.80]; rl=[.34 if k in('sugi','hinoki','shii','kashi') else .6 if k=='kusu' else .18,.3 if k!='kusu' else .5,R*.96,R*.80]
     for B in (W,C): B['lvl']=np.interp(B['pos'][:,2],zl,[0,1,2,3]).astype('f4')
     store(base,{'solid':W,'leaf':C},'cube',levels=4,z=zl,rad=rl,near=[15.,38.,85.],r=max(R*1.25,H*.55),mid=H*.5,H=H,kind='tree',sway=1)
 def trees():
@@ -107,7 +106,7 @@ def fern(v):
     rs=np.random.default_rng(v); Ls=[]; off=0; lod=[[],[],[]]
     for lv,(seg,half) in enumerate(((9,2),(5,1),(3,1))):
         for j,(o,az,L,rise,arch,mat,ti,roll,wide) in enumerate(got):
-            k=14; u=np.linspace(0,1,k); e=A(np.cos(az),np.sin(az),0); sd=np.cross((0,0,1.),e); a=rise-arch*u**1.25; st=L/(k-1); P=np.cumsum(np.r_[[np.zeros(3)],(e*np.cos(a[:-1])[:,None]+A(0,0,1.)*np.sin(a[:-1])[:,None]+sd*(roll*u[:-1]**1.5)[:,None])*st],0)+o; d=unit(np.gradient(P,axis=0)); x=unit(np.cross(d,A(0,0,1.)+.001*e)); n=np.cross(x,d); nm='frond_2' if mat=='fern_old' else 'frond_%d'%(0,1,3)[j%3]; q=LEAFK[nm]; w=q['w']*L/2*wide/.37; t=np.linspace(0,1,seg+1); I=lambda Y:np.stack([np.interp(t,u,Y[:,c]) for c in range(3)],-1); p,x,n=I(P),unit(I(x)),unit(I(n)); c=np.linspace(-1,1,2*half+1); drop=-.30*np.abs(c)**1.3*w
+            k=14; u=np.linspace(0,1,k); e=A(np.cos(az),np.sin(az),0); sd=np.cross((0,0,1.),e); a=rise-arch*u**1.25; st=L/(k-1); P=np.cumsum(np.r_[[np.zeros(3)],(e*np.cos(a[:-1])[:,None]+A(0,0,1.)*np.sin(a[:-1])[:,None]+sd*(roll*u[:-1]**1.5)[:,None])*st],0)+o; d=unit(np.gradient(P,axis=0)); x=unit(np.cross(d,A(0,0,1.)+.001*e)); n=np.cross(x,d); nm='frond_2' if mat=='fern_old' else 'frond_%d'%(0,1,3)[j%3]; ti=ti*np.array(LEAF[mat]['color'])/np.array(LEAF['fern_old' if mat=='fern_old' else 'fern']['color']); q=LEAFK[nm]; w=q['w']*L/2*wide/.37; t=np.linspace(0,1,seg+1); I=lambda Y:np.stack([np.interp(t,u,Y[:,c]) for c in range(3)],-1); p,x,n=I(P),unit(I(x)),unit(I(n)); c=np.linspace(-1,1,2*half+1); drop=-.30*np.abs(c)**1.3*w
             V=p[:,None]+x[:,None]*(c*w)[None,:,None]+n[:,None]*drop[None,:,None]+A(0,0,-.10)*np.abs(c)[None,:,None]*w; N=unit(n[:,None]+x[:,None]*(c*.45)[None,:,None]+A(0,0,.25)); UV=np.stack(np.broadcast_arrays((c+1)/2,t[:,None]),-1); m=V.shape[0]*V.shape[1]; ao=np.clip(.55+.5*t,0,1)[:,None]*np.ones(len(c)); Ls.append(dict(pos=V.reshape(-1,3),nrm=N.reshape(-1,3),uv=UV.reshape(-1,2),tint=(ti*ao[...,None]).reshape(-1,3),glow=np.zeros((m,1)),size=np.zeros((m,2)),mat=np.full(m,nm,object))); lod[lv].append(grid_tri(seg+1,2*half+1)+off); off+=m
     C={q:np.concatenate([x[q] for x in Ls]) for q in Ls[0]}; C['lod']=[np.concatenate(t) for t in lod]; C['lvl']=np.zeros(off,'f4'); return C
 def fewer(a,shares,seed=3):
@@ -122,32 +121,57 @@ def small_plant(name,caps,near,errs=(.002,.006,.02),**k):
     for b,a in R.items(): s=len(a['tri'])/sum(len(x['tri']) for x in R.values()); levels(a,list(errs)[:len(caps)],[int(c*s) for c in caps],'small',wn=.05,wu=.05); z=a['pos'][:,2]; h=max(z.max(),.05); a['tint']=a['tint']*np.clip(.55+.5*z/h,.5,1.05)[:,None]; a['lvl']=np.zeros(len(z),'f4'); B[b]=fewer(a,(.34,.10)[:len(caps)-1]) if b=='leaf' and len(caps)>1 else a
     P=np.concatenate([a['pos'] for a in B.values()]); store(k.pop('to',name),B,'cube',levels=1,z=[float(P[:,2].max()*.55)],rad=[float(np.percentile(np.linalg.norm(P[:,:2],axis=1),90)*.8)],near=near,r=float(np.linalg.norm(P,axis=1).max()),mid=float(P[:,2].max()*.5),H=float(P[:,2].max()),**k)
 def under():
-    sys.path.insert(0,HF+'/nature')
-    for v in range(4): C=fern(v); P=C['pos']; store('fern_'+'abcd'[v],{'leaf':C},'cube',levels=1,z=[.22],rad=[.35],near=[4.5,11.],far=34.,r=float(np.linalg.norm(P,axis=1).max()),mid=.2,H=.45,kind='under',sway=.4)
-    for v in 'abc': small_plant('sasa_'+v,(1100,340,110),[4.,10.],far=30.,kind='under',sway=.5)
-    for v in 'abc': small_plant('grass_'+v,(300,),[],far=9.,kind='under',sway=.6); small_plant('weed_'+v,(420,),[],far=7.,kind='under'); small_plant('seedling_'+v,(240,),[],far=9.,kind='under',sway=.4)
-    for v,c in zip('abc',(4200,1500,2600)): small_plant('under_%s_mid'%v,(c,c//4,c//12),[6.,16.],errs=(.004,.02,.05),far=60.,kind='under',sway=.8,to='under_'+v)
-    small_plant('shrub_a_near',(4200,1400,500),[6.,16.],errs=(.003,.01,.03),far=50.,kind='under',sway=.8,to='shrub_a')
-    for v in 'abcde':
-        m=Mesh.load(GEO+'/plants/moss_%s.npz'%v); R={'solid':rows(m)['solid']}; B=R['solid']; levels(B,[.0025,.01],(260,60),'moss',wn=.08,wu=0.); B['lvl']=np.zeros(len(B['pos']),'f4'); B['size']=B['size']*0; r=float(np.linalg.norm(B['pos'],axis=1).max()); store('moss_'+v,R,'cube',levels=1,z=[.05],rad=[r*.7],near=[4.],far=14.,r=r,mid=0.,H=.06,kind='under')
+    sys.path.insert(0,HF+'/nature'); from scene import model_of; names=sorted({model_of(e[1]) for e in places(['under'])}|{'moss_a','moss_b','moss_c','moss_d'})
+    CAP=dict(sasa=((1100,340,110),[4.,10.],dict(far=30.,sway=.5)),grass=((300,),[],dict(far=9.,sway=.6)),weed=((420,),[],dict(far=7.)),seedling=((240,),[],dict(far=9.,sway=.4)),under_a=((4200,1050,350),[6.,16.],dict(errs=(.004,.02,.05),far=60.,sway=.8)),under_b=((1500,375,125),[6.,16.],dict(errs=(.004,.02,.05),far=60.,sway=.8)),under_c=((2600,650,216),[6.,16.],dict(errs=(.004,.02,.05),far=60.,sway=.8)),shrub=((4200,1400,500),[6.,16.],dict(errs=(.003,.01,.03),far=50.,sway=.8)))
+    for n in names:
+        k,_,v=n.rpartition('_')
+        if k=='fern': C=fern('abcd'.index(v)); P=C['pos']; store(n,{'leaf':C},'cube',levels=1,z=[.22],rad=[.35],near=[4.5,11.],far=34.,r=float(np.linalg.norm(P,axis=1).max()),mid=.2,H=.45,kind='under',sway=.4)
+        elif k=='moss': R={'solid':rows(Mesh.load(GEO+'/plants/%s.npz'%n))['solid']}; B=R['solid']; levels(B,[.0025,.01],(260,60),'moss',wn=.08,wu=0.); B['lvl']=np.zeros(len(B['pos']),'f4'); B['size']=B['size']*0; r=float(np.linalg.norm(B['pos'],axis=1).max()); store(n,R,'cube',levels=1,z=[.05],rad=[r*.7],near=[4.],far=14.,r=r,mid=0.,H=.06,kind='under')
+        else:
+            caps,near,f=CAP.get(n) or CAP.get(k) or ((1500,400,120),[4.,10.],dict(far=30.,sway=.5)); f=dict(f); src=next(n+e for e in ('_mid','_near','') if os.path.exists(GEO+'/plants/%s%s.npz'%(n,e))); small_plant(src,caps,near,f.pop('errs',(.002,.006,.02)),kind='under',to=n,**f)
 # ---------------------------------------------------------------- what lies on the ground
 def flatcard(name,box,z,n=3,lift=.010):
     """one picture of a patch, a few folds so that it follows bent ground"""
     x=np.linspace(box[0],box[2],n); y=np.linspace(box[1],box[3],n); X,Y=np.meshgrid(x,y); m=n*n; return dict(pos=np.c_[X.ravel(),Y.ravel(),np.full(m,lift)],nrm=np.tile([0,0,1.],(m,1)),uv=np.c_[(X.ravel()-box[0])/(box[2]-box[0]),(Y.ravel()-box[1])/(box[3]-box[1])],tint=np.ones((m,3)),glow=np.zeros((m,1)),size=np.zeros((m,2)),mat=np.full(m,'top_'+name,object),lod=[grid_tri(n,n)])
 def litter():
-    for n,cap in (('litter_forest_a',900),('litter_forest_b',1900),('litter_maple_a',1500),('litter_maple_b',2600),('strip_a',150),('strip_b',240),('strip_c',380),('strip_d',520),('drift_forest_a',900),('drift_maple_a',1600)):
-        if not os.path.exists(GEO+'/plants/%s.npz'%n): continue
-        L=rows(Mesh.load(GEO+'/plants/%s.npz'%n))['leaf']; levels(L,[.0025],(cap,),'litter',wn=.02,wu=.12); c=flatcard(n,LEAFK['top_'+n]['box'],0) if 'top_'+n in LEAFK else None
+    for n in sorted({e[1].split('/')[1] for e in places(['leaves']) if '/fallen_' not in e[1]}):
+        L=rows(Mesh.load(GEO+'/plants/%s.npz'%n))['leaf']; tot=len(L['tri']); cap=int(np.clip(tot*.16,120,3200)); levels(L,[.0025],(cap,),'litter',wn=.02,wu=.12); c=flatcard(n,LEAFK['top_'+n]['box'],0) if 'top_'+n in LEAFK else None
         if c is not None: c['lod']=[np.zeros((0,3),int),c['lod'][0]]; L['lod']=[L['lod'][0],np.zeros((0,3),int)]; L=joinb([L,c])
         else: levels(L,[.0025,.008],(cap,cap//4),'litter',wn=.02,wu=.12)
-        L['lvl']=np.zeros(len(L['pos']),'f4'); store(n,{'leaf':L},'cube',levels=1,z=[.04],rad=[.2],near=[5.5],far=26. if 'strip' not in n else 20.,r=.85,mid=0.,H=.05,kind='litter',cast=0)
+        L['lvl']=np.zeros(len(L['pos']),'f4'); store(n,{'leaf':L},'cube',levels=1,z=[.04],rad=[.2],near=[4.2],far=26.,r=.85,mid=0.,H=.05,kind='litter',cast=0)
     for n in sorted({e[1].split('/')[1] for e in places(['leaves']) if '/fallen_' in e[1]}): L=rows(Mesh.load(GEO+'/plants/%s.npz'%n))['leaf']; levels(L,[.0008],(50 if 'maple' in n else 10,),'fall',wn=.02,wu=.1); L['lvl']=np.zeros(len(L['pos']),'f4'); store(n,{'leaf':L},'cube',levels=1,z=[.03],rad=[.03],near=[],far=12.,r=.1,mid=0.,H=.02,kind='litter',cast=0)
+# ---------------------------------------------------------------- clipped bushes, hedges, garden pines: a body with the picture of its leaves (surfaces.py: top_hedge), twigs of cards standing out of it
+def twigs(P,N,col,n,size,card,rs,small=True):
+    """n cards in the cloud of leaf places P with outward directions N; returns points and one triangle list"""
+    k=LEAFK['cards_'+card]['items']; names=sorted(k)[-2:] if small else sorted(k)[:2]; i=rs.choice(len(P),n,replace=n>len(P)); p=P[i]; z=unit(N[i]+rs.normal(0,.42,(n,3))); up=unit(A(0,0,1)+z*.5+rs.normal(0,.35,(n,3))); x=unit(np.cross(up,z)); y=np.cross(z,x); s=size*rs.uniform(.75,1.3,n)[:,None]; w=rs.integers(0,2,n); R=np.array([k[names[q]]['uv'] for q in w]); asp=np.array([k[names[q]]['w']/k[names[q]]['h'] for q in w])[:,None]; o=p-y*s*.45; X=x*s*asp/2
+    V=np.stack([o-X,o+X,o+X+y*s+z*s*.12,o-X+y*s+z*s*.12],1); U=np.stack([R[:,[0,1]],R[:,[2,1]],R[:,[2,3]],R[:,[0,3]]],1); m=4*n; nn=unit(z*.6+N[i]*.9); t=(np.array([(0,1,2),(0,2,3)])[None]+np.arange(n)[:,None,None]*4).reshape(-1,3); return dict(pos=V.reshape(-1,3),nrm=np.repeat(nn,4,0),uv=U.reshape(-1,2),tint=np.repeat(col[i],4,0),glow=np.zeros((m,1)),size=np.zeros((m,2)),mat=np.full(m,'cards_'+card,object)),t
+def bush(g):
+    R=rows(Mesh.load(GEO+'/%s.npz'%g)); L=R['leaf']; T=L['tri']; rs=np.random.default_rng(len(g)); q=T[::max(1,len(T)//30000)]; P=L['pos'][q].mean(1).astype(float); lo,hi=np.percentile(P,2,0),np.percentile(P,98,0); hedge='hedge' in g; pine='pine' in g; card='hinoki' if pine else 'shii'; from bake import avg; own=LEAF.get(str(L['mat'][q[0,0]]),{}).get('color',(.1,.16,.04)); col=np.clip(L['tint'][q].mean(1)*np.array(own)/avg('leaf','cards_'+card),.3,2.); B={}
+    if pine:      # needles in flat clouds
+        v=np.floor(P/.34).astype(int); _,inv=np.unique(v,axis=0,return_inverse=True); inv=inv.reshape(-1); c=np.stack([np.bincount(inv,P[:,i])/np.bincount(inv) for i in range(3)],-1)[inv]; N=unit((P-c)*(1,1,1.6)+A(0,0,.13)); S=R['solid']; levels(S,[.005,.02,.07],(3600,900,200),'pine',wn=.06,wu=.03); S['lod'].append(S['lod'][2]); B['solid']=S; sets=((1900,.50),(620,.84),(170,1.5),(60,2.3))
+    else:
+        cen=(lo+hi)/2; cen[2]=lo[2]+(hi[2]-lo[2])*.35; rel=(P-cen)/np.maximum(hi-cen,.05)
+        if hedge:      # a clipped box: how far out on which side
+            a=np.abs(rel)*(1,1,1); ax=a.argmax(1); N=np.zeros_like(P); N[np.arange(len(P)),ax]=np.sign(rel[np.arange(len(P)),ax]); N=unit(N+rel*.12); C=Mesh(); from kit import block; e=.05; block(C,lo+(-.055 if hi[0]-lo[0]>1.2 else 0,e*.5,0),hi-(-.055 if hi[0]-lo[0]>1.2 else 0,e*.5,e*.5),'top_hedge',bev=.06,seg=2)
+        else: N=unit(rel*(1,1,1.1)+A(0,0,.15)); C=Mesh(); from kit import skin; th=np.linspace(0,2*np.pi,21); ph=np.linspace(-.25,np.pi/2,8); r=np.stack([np.stack([cen[0]+(hi[0]-lo[0])/2*.95*np.cos(p_)*np.cos(th)*(1+.05*np.sin(3*th+p_*4)),cen[1]+(hi[1]-lo[1])/2*.95*np.cos(p_)*np.sin(th)*(1+.05*np.sin(2*th)),cen[2]+(hi[2]-cen[2])*.97*np.sin(p_)*np.ones(21)],-1) for p_ in ph]); skin(C,r,'top_hedge')
+        S=rows(C)['solid']; an=np.abs(S['nrm']); S['uv']=np.where(an[:,2:3]>.7,S['pos'][:,:2],np.where(an[:,:1]>an[:,1:2],S['pos'][:,[1,2]],S['pos'][:,[0,2]])).astype('f4'); S['tint']=np.tile(col.mean(0)/np.maximum(col.mean(0).mean(),1e-6),(len(S['pos']),1)).astype('f4'); S['size']=S['size']*0; from solid import finer; S['lod']=[S.pop('tri')]; finer(S,lambda p:np.full(len(p),.55)); S['lod']=[S['lod'][0]]*4; B['solid']=S; out=np.abs(rel).max(1)>.72 if hedge else np.linalg.norm(rel,axis=1)>.72; P,N,col=P[out],N[out],col[out]; area=(hi-lo)[0]*(hi-lo)[2]*2+(hi-lo)[1]*(hi-lo)[2]*2+(hi-lo)[0]*(hi-lo)[1]; n=int(np.clip(area*75,70,900)); sets=((n,.17),(n//3,.27),(n//9,.44),(0,1.))
+    W=[]; lod=[[],[],[],[]]; o=0
+    for i,(n,s) in enumerate(sets):
+        if n: a,t=twigs(P,N,col,n,s,card,rs,small=not pine or i==0); W.append(a); lod[i]=t+o; o+=len(a['pos'])
+        else: lod[i]=np.zeros((0,3),int)
+    B['leaf']=dict({k:np.concatenate([w[k] for w in W]) for k in W[0]},lod=lod); al=np.concatenate([a['pos'] for a in B.values()]); nl=np.concatenate([a['nrm'] for a in B.values()]); lp,ln,li,lw=spots(al,nl,72); o=0
+    for a in B.values(): q=len(a['pos']); a['li']=li[o:o+q]; a['lw']=lw[o:o+q]; o+=q
+    store(g.replace('/','__'),B,'pts',lp=lp,ln=ln,near=[7.,18.,42.] if not pine else [14.,34.,70.],r=float(np.linalg.norm(al,axis=1).max()),mid=0.,kind='common',far=250.)
+def bushes():
+    import re
+    for g in sorted({e[1] for e in places(['approach'])}):
+        if re.search(r'/(hedge|azalea|pine)_[a-z]+',g) and not re.search(r'litter|ring|support',g): bush(g)
 # ---------------------------------------------------------------- any other thing that occurs often
 def common(names=None):
     """everything placed four times or more that is not named above; level errors belong to the distance at which a level begins"""
     import collections; C=collections.Counter(e[1] for e in places(['props','approach','halls','stone']))
     for g,n in sorted(C.items()):
-        if n<4 or any(k in g for k in('/peb','/sett','plants/','torii/')) or (names and not any(k in g for k in names)): continue
+        if n<4 or any(k in g for k in('/peb','/sett','plants/','torii/','/hedge','/azalea','/pine_a','/pine_b','/pine_c')) or (names and not any(k in g for k in names)): continue
         R=rows(Mesh.load(GEO+'/%s.npz'%g)); tot=sum(len(a['tri']) for a in R.values()); P=np.concatenate([a['pos'] for a in R.values()]); r=float(np.linalg.norm(P,axis=1).max()); big=r>.9; caps=(min(tot,4600 if 'lantern' in g or 'lamp' in g else 5200 if big else 2600),1300 if big else 700,360 if big else 150); B={}
         for b,a in R.items(): s=len(a['tri'])/tot; levels(a,[.0022,.008,.03],[max(12,int(c*s)) for c in caps],'common',wn=.1,wu=.05); B[b]=a
         N=np.concatenate([a['nrm'] for a in B.values()]); K=72 if big else 40; lp,ln,li,lw=spots(P,N,K); o=0
@@ -155,5 +179,5 @@ def common(names=None):
         store(g.replace('/','__'),B,'pts',lp=lp,ln=ln,near=[5. if big else 4.,18. if big else 11.],r=r,mid=0.,kind='common',far=200. if big else 90.)
 if __name__=='__main__':
     if len(sys.argv)<2: REG.clear()
-    for k in sys.argv[1:] or ('torii','pebbles','trees','under','litter','common'): {'torii':torii,'pebbles':pebbles,'trees':trees,'under':under,'litter':litter,'common':common}[k](); json.dump(REG,open(GAME+'/models.json','w'))
+    for k in sys.argv[1:] or ('torii','pebbles','trees','under','litter','bushes','common'): {'torii':torii,'bushes':bushes,'pebbles':pebbles,'trees':trees,'under':under,'litter':litter,'common':common}[k](); json.dump(REG,open(GAME+'/models.json','w'))
     print('all levels together %.2f M triangles'%(sum(sum(v['tri']) for v in REG.values())/1e6))

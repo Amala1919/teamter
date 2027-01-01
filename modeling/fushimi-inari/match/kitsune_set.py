@@ -8,20 +8,24 @@ def sheet_(m,P,mat,**k):
     P=np.asarray(P,float); skin(m,P,mat,**k); skin(m,P[:,::-1],mat,**k)
 def house():
     """long low house: pan tiles, ridge of flat tiles, boarded wall under the eaves"""
-    m=Mesh(); a,b=K.ray(52,1386,30.),K.ray(430,1414,30.4); b[2]=a[2]-.10; d=unit(b-a); n=unit(A(d[1],-d[0],0.)); a0=a-d*.0; L_=11.; run=2.9; sl=.47; c=.235; pw=.265; nu=int(L_/pw*9); nv=int(run*1.1/c)
+    m=Mesh(); a,b=K.ray(52,1386,30.),K.ray(430,1414,30.4); b[2]=a[2]-.10; d=unit(b-a); n=unit(A(d[1],-d[0],0.)); a0=a-d*.0; L_=11.; run=1.45; sl=.47; c=.235; pw=.265; nu=int(L_/pw*9); nv=int(run*1.1/c)
     for j in range(nv):
-        s0,s1=j*c*.905,(j+1)*c*.905+.02; u=np.linspace(0,L_,nu+1); w=(u/pw)%1; h=.030*np.where(w<.72,-np.sin(np.pi*w/.72)*.75,np.sin(np.pi*(w-.72)/.28)*.9); P=[]
+        s0,s1=j*c*.905,(j+1)*c*.905+.02; u=np.linspace(0,L_,nu+1); w=(u/pw)%1; h=.013*np.where(w<.72,-np.sin(np.pi*w/.72)*.75,np.sin(np.pi*(w-.72)/.28)*.9); P=[]
         for s,o in ((s1,.034),(s1,.012),(s0,.0)): P.append(a0+d*u[:,None]+n*s+A(0,0,1.)*(-s*sl+h+o)[:,None]+A(0,0,1.)*(.006*np.sin(u*1.7+j))[:,None])
-        skin(m,np.array(P),'kawara',tint=(1.15+.12*np.sin(j*2.1),1.15,1.18))
-    for k,(h,w) in enumerate(((.05,.15),(.11,.13),(.17,.11))): block(m,(0,-w,-.02+h-.055),(L_,w,h),'kawara',bev=.01,M=frame(a0+A(0,0,.02),d,-n,A(0,0,1.)),tint=(1.3,1.3,1.35))
-    tube(m,[a0+A(0,0,.22),a0+d*L_+A(0,0,.22)],.075,'kawara',n=12,tint=(1.5,1.5,1.5)); e=a0+n*run*.97-A(0,0,run*.97*sl+.07); block(m,(0,-.03,-.10),(L_,.0,0.),'wood_dark',M=frame(e,d,-n,A(0,0,1.)),bev=.004,tint=(.9,.85,.8))
-    W0=frame(a0+n*(run-.85)-A(0,0,run*sl+.10),d,-n,A(0,0,1.)); block(m,(.2,0,-3.4),(L_-.2,.12,0.),'plaster',M=W0,tint=(.34,.32,.30),bev=.005)
+        skin(m,np.array(P),'kawara',tint=(.62+.07*np.sin(j*2.1),.63,.67))
+    for k,(h,w) in enumerate(((.02,.13),(.07,.11))): block(m,(0,-w,-.02+h-.055),(L_,w,h),'kawara',bev=.01,M=frame(a0+A(0,0,.02),d,-n,A(0,0,1.)),tint=(.8,.8,.82))
+    tube(m,[a0+A(0,0,.085),a0+d*L_+A(0,0,.085)],.050,'kawara',n=12,tint=(1.,.95,.88)); e=a0+n*run*.97-A(0,0,run*.97*sl+.07); block(m,(0,-.03,-.10),(L_,.0,0.),'wood_dark',M=frame(e,d,-n,A(0,0,1.)),bev=.004,tint=(.9,.85,.8))
+    W0=frame(a0+n*(run-.35)-A(0,0,run*sl+.06),d,-n,A(0,0,1.)); block(m,(.2,0,-3.4),(L_-.2,.12,0.),'plaster',M=W0,tint=(.17,.155,.145),bev=.005)
     for x in np.arange(.2,L_,.92): block(m,(x-.05,-.05,-3.4),(x+.05,.0,0.),'wood_dark',M=W0,bev=.005)
-    block(m,(.2,-.04,-.42),(L_-.2,.0,-.33),'wood_dark',M=W0,bev=.004); out('house',m)
+    block(m,(.2,-.04,-.42),(L_-.2,.0,-.33),'wood_dark',M=W0,bev=.004); 
+    for x0,x1,z0,z1 in ((1.0,2.3,-1.25,-.55),(3.1,4.2,-1.2,-.5),(5.0,6.6,-1.3,-.5)): block(m,(x0,-.02,z0),(x1,.02,z1),'wood_dark',M=W0,tint=(.22,.20,.19),bev=.004)
+    g=[K.ray(x,y,18.) for x,y in ((208,1499),(264,1466),(378,1533))]; back=unit(K.ray(264,1466,20.)-g[1])*2.5      # small gable behind the tent
+    for p,q in ((g[0],g[1]),(g[2],g[1])): e=(q-p)*A(1,1,1); P=np.array([[p-A(0,0,.03),q-A(0,0,.03)],[p+A(0,0,.06),q+A(0,0,.06)],[p+A(0,0,.06)+back,q+A(0,0,.06)+back]]); sheet_(m,P,'kawara',tint=(.42,.42,.45))
+    sheet_(m,np.array([[g[0]-A(0,0,1.5)+back*.1,g[2]-A(0,0,1.5)+back*.1],[g[0]-A(0,0,.03)+back*.1,g[2]-A(0,0,.03)+back*.1]]),'plaster',tint=(.12,.11,.10)); out('house',m)
 def tent():
     """market tent of green sheet, its eaves hanging in several layers"""
     m=Mesh(); R=np.random.default_rng(3); top=[(-60,1531,13.6),(95,1534,13.6),(150,1522,13.8),(205,1506,14.),(266,1488,14.2),(325,1516,13.9),(383,1545,13.6),(440,1572,13.3)]; eav=lambda x:1576+(x/378)*14
-    Q=np.array([K.ray(x,y,d) for x,y,d in top]); E=np.array([K.ray(x,eav(x),12.4) for x,_,_ in top]); from scipy.interpolate import PchipInterpolator as PI; s=np.linspace(0,1,len(top)); u=np.linspace(0,1,90); Q,E=PI(s,Q)(u),PI(s,E)(u); v=np.linspace(0,1,24)[:,None,None]; P=E[None]*(1-v)+Q[None]*v; P[...,2]+=-.05*np.sin(np.pi*v[...,0])*(.6+.4*np.sin(u*9))+.010*np.sin(u*34+v[...,0]*3)*np.sin(np.pi*v[...,0]); sheet_(m,P,'qf_tent',tint=(.060,.43,.20))
+    Q=np.array([K.ray(x,y,d) for x,y,d in top]); E=np.array([K.ray(x,eav(x),12.4) for x,_,_ in top]); from scipy.interpolate import PchipInterpolator as PI; s=np.linspace(0,1,len(top)); u=np.linspace(0,1,90); Q,E=PI(s,Q)(u),PI(s,E)(u); v=np.linspace(0,1,24)[:,None,None]; P=E[None]*(1-v)+Q[None]*v; P[...,2]+=-.05*np.sin(np.pi*v[...,0])*(.6+.4*np.sin(u*9))+.010*np.sin(u*34+v[...,0]*3)*np.sin(np.pi*v[...,0]); sheet_(m,P,'qf_tent',tint=(.050,.33,.155))
     def strip(y0,y1,dist,tint,amp=.01,k=40):
         x=np.linspace(-60,440,120); A_=np.array([[K.ray(a,eav(a)+y,dist) for a in x] for y in (y1,(y0+y1)/2,y0)]); A_[...,1]-=amp*np.sin(np.linspace(0,k,120)+1.5*np.sin(np.linspace(0,9,120)))*np.array([1.,.6,.1])[:,None]; sheet_(m,A_,'qf_tent',tint=tint)
     strip(-1,4,12.38,(.02,.10,.06),0.); strip(4,16,12.42,(.040,.27,.15)); strip(15,21,12.40,(.02,.09,.06),0.); strip(20,31,12.5,(.036,.27,.19),.012,31); strip(30,54,12.55,(.060,.33,.29),.014,23); strip(53,58,12.5,(.015,.06,.05),0.); strip(57,65,12.6,(.05,.28,.24),.01)
@@ -34,14 +38,33 @@ def lantern():
     """stone lantern with a broad low cap, open window: the green of the tent shows through"""
     c=K.ray(137,1530,8.8); z0=c[2]; 
     def f(p0):
-        p=p0+np.stack([vn(p0,5+i,.25) for i in range(3)],-1)*.0035; x,y,z=p.T; z=z-z0; x,y=x-c[0],y-c[1]; an=np.radians(-8); x,y=x*np.cos(an)+y*np.sin(an),-x*np.sin(an)+y*np.cos(an); R=np.hypot(x,y); ax,ay=np.abs(x),np.abs(y); sq=lambda a,r:np.hypot(np.maximum(ax-a+r,0),np.maximum(ay-a+r,0))+np.minimum(np.maximum(ax-a+r,ay-a+r),0)-r
-        m=np.maximum(ax,ay); cor=np.minimum(ax,ay)/np.maximum(m,1e-6); up=.040*np.clip(R/.43,0,1.1)**5*cor**2; zt=.030+.185*np.clip(1-(m/.385)**2.3,0,1)+up; zb=-.030+up*.9+.012*np.clip(m/.385,0,1); cap_=smax(smax((z-zt)*.75,(zb-z),.022),sq(.372,.10),.022)
-        d=cap_; d=smin(d,np.maximum(sq(.160,.03),np.maximum(z-.02,-.300-z)),.008); win=np.maximum(ax-.078,np.maximum(z+.058,-.205-z)); win2=np.maximum(ay-.078,np.maximum(z+.058,-.205-z)); d=smax(d,-np.minimum(win,win2),.006); d=smax(d,-np.maximum(sq(.118,.02),np.maximum(z+.03,-.262-z)),.006)
-        pl=smax(sq(.262,.05),np.maximum(z+.300,-.375-z),.016); d=smin(d,pl,.006); ta=np.maximum((R-np.interp(z,[-.62,-.50,-.44,-.37],[.130,.140,.175,.235]))*.8,np.maximum(z+.365,-2.4-z)); d=smin(d,ta,.012); d=smin(d,np.maximum(R-.135,np.maximum(z+.5,-2.4-z)),.02)
-        nk=np.maximum((R-np.interp(z,[.18,.215,.30,.325],[.160,.125,.122,.145]))*.85,np.maximum(z-.335,.15-z)); d=smin(d,nk,.012); q=np.stack([x,y,(z-.425)*1.12],-1); l=L(q); pol=np.arctan2(R,q[:,2]); d=smin(d,(l-.105*(1+.34*np.exp(-(pol/.27)**2)))*.85,.010); d=smin(d,np.hypot(R-.085,z-.345)-.022,.012); return d+.0030*vn(p0,9,.06)+.0016*vn(p0,10,.02)+.004*np.clip(vn(p0,11,.10)-1,0,1)
+        p=p0+np.stack([vn(p0,5+i,.25) for i in range(3)],-1)*.0025; x,y,z=p.T; z=z-z0; x,y=x-c[0],y-c[1]; an=np.radians(-8); x,y=x*np.cos(an)+y*np.sin(an),-x*np.sin(an)+y*np.cos(an); R=np.hypot(x,y); ax,ay=np.abs(x),np.abs(y); sq=lambda a,r:np.hypot(np.maximum(ax-a+r,0),np.maximum(ay-a+r,0))+np.minimum(np.maximum(ax-a+r,ay-a+r),0)-r
+        m=np.maximum(ax,ay); cor=np.minimum(ax,ay)/np.maximum(m,1e-6); up=.040*np.clip(R/.43,0,1.1)**5*cor**2; zt=.016+.150*(1-sst(.155,.350,m))+.020*np.clip(1-(m/.2)**2,0,1)+up; zb=-.016+up*.95; cap_=smax(smax((z-zt)*.72,(zb-z),.008),sq(.352,.07),.010)
+        d=cap_; d=smin(d,np.maximum(sq(.136,.02),np.maximum(z-.02,-.300-z)),.008); win=np.maximum(ax-.070,np.maximum(z+.058,-.205-z)); win2=np.maximum(ay-.070,np.maximum(z+.058,-.205-z)); d=smax(d,-np.minimum(win,win2),.006); d=smax(d,-np.maximum(sq(.100,.02),np.maximum(z+.03,-.262-z)),.006)
+        pl=smax(sq(.235,.03),np.maximum(z+.300,-.352-z),.010); d=smin(d,pl,.006); ta=np.maximum((R-np.interp(z,[-.62,-.50,-.44,-.37],[.118,.122,.145,.190]))*.8,np.maximum(z+.365,-2.4-z)); d=smin(d,ta,.012); d=smin(d,np.maximum(R-.120,np.maximum(z+.5,-2.4-z)),.02)
+        nk=np.maximum((R-np.interp(z,[.16,.185,.25,.268],[.128,.102,.100,.112]))*.85,np.maximum(z-.275,.13-z)); d=smin(d,nk,.012); q=np.stack([x,y,(z-.338)*1.22],-1); l=L(q); pol=np.arctan2(R,q[:,2]); d=smin(d,(l-.084*(1+.42*np.exp(-(pol/.27)**2)))*.85,.010); d=smin(d,np.hypot(R-.068,z-.282)-.016,.012); return d+.0015*vn(p0,9,.06)+.0008*vn(p0,10,.02)+.002*np.clip(vn(p0,11,.10)-1,0,1)
     v,t,n=mesh(f,c+A(-.48,-.48,-.75),c+A(.48,.48,.60),.008,60000); m=Mesh(); up=np.clip(n[:,2],0,1); a=np.clip(run(f,v+n*.03)/.03,0,1.2); boxuv(m,v,t,n,'qf_granite',tint=(.62+.55*up**.7)[:,None]*np.clip(a,.35,1)[:,None]*(1+.10*vn(v,3,.15))[:,None]*A(1,.985,.96)); out('lantern',m)
+def clump(name,seed,flat,mat,n=3000,r=1.,leaf=.060):
+    """a rounded tuft of foliage: small leaves on and just under the skin of a lumpy ball, thinner below"""
+    R=np.random.default_rng(seed); d=unit(R.normal(0,1,(n,3))); d[:,2]=np.where(d[:,2]<-.35,-d[:,2],d[:,2]); rad=r*(.74+.22*vn(d,seed+1,.50)+.16*vn(d,seed+2,.20))*(1-np.abs(R.normal(0,.20,n)))*np.where(R.random(n)<.05,1.22,1.); c=d*rad[:,None]*A(1,1,flat); nn=unit(d+R.normal(0,.55,(n,3))+A(0,0,.55)); t=unit(np.cross(nn,R.normal(0,1,(n,3)))); b=np.cross(nn,t); l=leaf*R.uniform(.7,1.3,n)[:,None]; P=np.stack([c-t*l,c+b*l*.48+nn*l*.10,c+t*l,c-b*l*.48+nn*l*.10],1).reshape(-1,3); q=np.arange(n)[:,None]*4; T_=np.r_[q+A(0,2,1).astype(int),q+A(0,3,2).astype(int)]; f=np.cross(P[T_[:,1]]-P[T_[:,0]],P[T_[:,2]]-P[T_[:,0]]); w=(f*np.repeat(nn,1,0)[T_[:,0]//4]).sum(1)<0; T_[w]=T_[w][:,::-1]; N=np.repeat(unit(nn*.6+d*.8),4,0)
+    m=Mesh(); m.add('leaf',P,T_,np.tile([[0,.5],[.5,0],[1,.5],[.5,1.]],(n,1)),mat,nrm=N,tint=np.repeat(R.uniform(.75,1.25,(n,1)),4,0)*np.ones(3)); a=np.linspace(-np.pi/2,np.pi/2,7); lathe(m,[(.42*r*np.cos(x),.42*r*flat*np.sin(x)) for x in a],'qf_core',n=10,crease=90); save('match/qf_'+name,m)
+def crown(name,poly,dist,deep,r,gap,seed,flat=.8,nv=3,keep=1.):
+    """fills an outline seen by the camera with tufts on a vaulted surface"""
+    import shapely; R=np.random.default_rng(seed); px=np.hypot(*(np.diff(K.see([K.ray(300,1200,dist),K.ray(300,1200,dist)+A(1,0,0)]),axis=0)[0])); g=shapely.Polygon(poly); inn=g.buffer(-r*px*.72); x0,y0,x1,y1=g.bounds; L_=[]
+    e=inn.exterior if inn.geom_type=='Polygon' else max(inn.geoms,key=lambda q:q.area).exterior; L_+=[e.interpolate(s).coords[0] for s in np.arange(0,e.length,gap*px*.62)]
+    for _ in range(6000):
+        p=(R.uniform(x0,x1),R.uniform(y0,y1))
+        if shapely.contains_xy(inn,*p) and min(np.hypot(p[0]-a,p[1]-b) for a,b in L_)>gap*px*.66: L_.append(p)
+    c=g.centroid; half=max(x1-x0,y1-y0)/2
+    for p in L_:
+        if R.random()>keep: continue
+        q=np.hypot(p[0]-c.x,(p[1]-c.y))/half; d=dist-deep*np.sqrt(max(0,1-min(q,1)**2))+R.normal(0,.55); w=K.ray(p[0]+R.normal(0,3),p[1]+R.normal(0,3),d); s=r*R.choice([.62,.85,1.1,1.35])*R.uniform(.9,1.1); T.append(('match/qf_%s_%d'%(name,R.integers(nv)),(place(w,R.uniform(0,6.28))@turn('x',R.normal(0,8))@np.diag([s,s,s,1.])).tolist()))
+    print(name,len(L_),'tufts')
 def trees():
-    pl=lambda g,x,y,z,a,s=1.:T.append((g,(place((x,y,z),math.radians(a))@np.diag([s,s,s,1.])).tolist()))
-    pl('match/rm_camphor_a',4.1,57.,-1.75,200,1.); pl('match/rm_camphor_b',1.0,47.5,-4.6,70,.66); pl('match/rm_camphor_b',9.5,50.,-5.2,250,.70); pl('plants/momiji_green_a_near',-1.9,35.5,-1.4,40,1.08); pl('match/rm_camphor_b',-6.5,44.,-5.0,10,.72)
+    for i in range(3): clump('clump_d_%d'%i,40+i,.86,'qf_leaf'); clump('clump_l_%d'%i,50+i,.62,'qf_leaf_l',2600,leaf=.055)
+    crown('clump_d',[(-60,1210),(8,1172),(28,1122),(58,1086),(100,1054),(160,1038),(232,1036),(256,1022),(292,1029),(330,1017),(366,1020),(402,1046),(434,1060),(472,1084),(502,1116),(522,1136),(556,1141),(590,1170),(600,1300),(560,1460),(-60,1460)],57.,6.5,.92,.86,7)
+    crown('clump_d',[(40,1180),(120,1110),(240,1075),(330,1060),(430,1090),(520,1150),(560,1230),(560,1460),(40,1460)],58.5,3.,1.25,1.0,17)
+    crown('clump_d',[(190,1290),(300,1275),(420,1290),(520,1310),(560,1480),(190,1480)],50.,2.,.80,.80,8); crown('clump_d',[(-60,1330),(60,1345),(120,1380),(70,1480),(60,1620),(-60,1620)],40.,1.5,.60,.62,9)
+    crown('clump_l',[(-60,1166),(40,1168),(118,1172),(168,1192),(203,1216),(200,1252),(172,1290),(150,1318),(96,1342),(-60,1346)],38.,2.6,.50,.48,10)
 if __name__=='__main__':
     house(); tent(); lantern(); trees(); json.dump(T,open(OUT+'/qf_things.json','w')); print(len(T),'things')

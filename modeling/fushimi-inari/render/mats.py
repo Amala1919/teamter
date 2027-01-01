@@ -5,6 +5,8 @@ import bpy; from fi import *
 def js(f): return json.load(open(f)) if os.path.exists(f) else {}
 MAT,SIGNS,LEAVES=js(TEX+'/materials.json'),js(TEX+'/signs.json'),js(TEX+'/leaves.json')
 FALL=dict(shu=(.60,.070,.016),black=(.018,.018,.02),granite=(.27,.255,.235),wood=(.20,.13,.08),moss=(.05,.07,.016),soil=(.05,.034,.02),hiwada=(.10,.075,.055),copper=(.16,.34,.28),plaster=(.75,.73,.68),gold=(.9,.6,.22),bark=(.12,.09,.065),leaf=(.045,.09,.02))
+GLOSS=dict(coat=None,rough=.14)      # fresh varnish on all posts of a picture
+FLOOR=dict(tint=1.,relief=1.)      # the paving of the tunnels: dry and pale or damp and dark, set per picture
 WET=dict(v=0.)      # how wet the world is, 0..1; set before the materials are made
 def image(f,data=False):
     i=bpy.data.images.load(f,check_existing=True)
@@ -48,6 +50,7 @@ def surface(name,glow=False):
         col=pick('a'); rough=g.sep(pick('r',True))[0] if q.get('r') else q.get('rough',.6); hgt=g.sep(pick('h',True))[0] if q.get('h') else None; nmap=g.tex(TEX+'/'+q['n'],co,True).outputs[0] if q.get('n') else None
     else: key=name.split('_')[0]; col=g.mix(1.,(*FALL.get(key,(.3,.3,.3)),1),(1,1,1,1),'MULTIPLY'); rough=q.get('rough',.55); hgt=fine; nmap=None
     col=g.mix(1.,col,g.attr('tint'),'MULTIPLY')
+    if name=='granite_pave' and FLOOR['tint']!=1.: col=g.mix(1.,col,(FLOOR['tint'],)*3,'MULTIPLY'); q=dict(q,n_gain=q.get('n_gain',1.)*FLOOR['relief'])
     v=g.math('ADD',g.ramp(big,.3,.7,-.10,.10,False),g.ramp(mid,.25,.75,-.07,.07,False)); hs=g.n('HueSaturation'); g.put(col,hs.inputs['Color']); g.put(g.math('ADD',1.,g.math('MULTIPLY',v,q.get('macro',1.))),hs.inputs['Value']); g.put(g.ramp(rnd,0,1,.5-.006*q.get('vary',1.),.5+.006*q.get('vary',1.),False),hs.inputs['Hue']); col=hs.outputs[0]; rough=g.math('ADD',rough,g.ramp(mid,.25,.75,-.07,.09,False),clamp=True)
     # wear: dust and rain marks; run down upright faces, gather low
     if q.get('dirt',.35)>0: st=g.n('Mapping'); g.put(pos,st.inputs[0]); st.inputs[3].default_value=(7.,7.,.55); run=g.ramp(g.noise(st.outputs[0],1.6,5,.6),.5,.78); up=g.math('ABSOLUTE',nz); d=g.math('MULTIPLY',g.math('MULTIPLY',run,g.ramp(up,.9,.3)),g.math('MULTIPLY',wear_k,q.get('dirt',.35))); col=g.mix(d,col,tuple(q.get('dirt_col',(.055,.048,.038)))); rough=g.lerp(d,rough,.85)
@@ -67,7 +70,7 @@ def surface(name,glow=False):
     bp=q.get('micro',.4)
     if bp: x=g.n('Bump'); x.inputs['Strength'].default_value=.5; x.inputs['Distance'].default_value=bp/1000; g.put(fine,x.inputs['Height']); g.put(nrm,x.inputs['Normal']) if nrm is not None else None; nrm=x.outputs[0]
     if mk is not None: x=g.n('Bump'); x.inputs['Strength'].default_value=1.; x.inputs['Distance'].default_value=.006; g.put(g.math('MULTIPLY',mk,g.math('ADD',.5,fine)),x.inputs['Height']); g.put(nrm,x.inputs['Normal']); nrm=x.outputs[0]
-    g.put(col,p.inputs['Base Color']); g.put(rough,p.inputs['Roughness']); g.put(nrm,p.inputs['Normal']); g.put(nrm,p.inputs['Coat Normal']) if nrm is not None else None; p.inputs['Metallic'].default_value=q.get('metal',0.); p.inputs['Coat Weight'].default_value=q.get('coat',0.); p.inputs['Coat Roughness'].default_value=q.get('coat_rough',.15); p.inputs['IOR'].default_value=q.get('ior',1.5)
+    g.put(col,p.inputs['Base Color']); g.put(rough,p.inputs['Roughness']); g.put(nrm,p.inputs['Normal']); g.put(nrm,p.inputs['Coat Normal']) if nrm is not None else None; p.inputs['Metallic'].default_value=q.get('metal',0.); p.inputs['Coat Weight'].default_value=q.get('coat',0.) if GLOSS['coat'] is None or name[:4] not in('shu_','sumi') else GLOSS['coat']; p.inputs['Coat Roughness'].default_value=q.get('coat_rough',.15) if GLOSS['coat'] is None or name[:4] not in('shu_','sumi') else GLOSS['rough']; p.inputs['IOR'].default_value=q.get('ior',1.5)
     if glow: g.put(col,p.inputs['Emission Color']); g.put(g.attr('glow',out='Fac'),p.inputs['Emission Strength'])
     return m
 def picture(name,glow=False):

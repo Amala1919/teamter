@@ -44,7 +44,7 @@ def pictures(src,name,size,q,fmt='AVIF',mode=None):
         i.save(k,fmt,quality=q,**(dict(subsampling='4:4:4' if name.endswith('_n') else '4:2:0',speed=int(OPT['speed'])) if fmt=='AVIF' else {}))
     return open(k,'rb').read()
 def main():
-    import time; t0=time.time(); man=dict(version=1); start=A(-50.,-3.9,0); SOL=js(GAME+'/solid.json'); sc=js(GAME+'/scene.json'); S_=np.load(GAME+'/scene.npz'); SETS=[w for w in ('day','dusk') if w=='day' or os.path.exists(LT+'/dusk.npz')]; RD={w:reader(w) for w in SETS}; B=[]; tri=np.zeros(3); hidden=0
+    import time; t0=time.time(); man=dict(version=1); start=A(-50.,-3.9,0); SOL=js(GAME+'/solid.json'); sc=js(GAME+'/scene.json'); S_=np.load(GAME+'/scene.npz'); SETS=[w for w in ('day','dusk') if w=='day' or os.path.exists(LT+'/dusk.npz') or os.environ.get('TRYDUSK')]; RD={w:reader(w) for w in SETS}; B=[]; tri=np.zeros(3); hidden=0
     for n in sorted(SOL):
         z=np.load(GAME+'/mesh/s_%s.npz'%n,allow_pickle=True); bx=SOL[n]['box']; c=(np.array(bx[:3])+bx[3:])/2; d=float(np.hypot(*(np.clip(start[:2],bx[:2],bx[3:5])-start[:2]))); q=np.clip(start[:2]+(30.,2.),bx[:2],bx[3:5]); seen=any((v:=np.array(k)-start[:2])[0]>0 and abs(v[1])<.72*v[0]+6 for k in (q,(bx[0],q[1]),(bx[3],q[1]),c[:2])); pri=10+d/10 if d<9 or seen and d<48 and not (n in('outer','inner','main','gon','kagura')) else 32+d/20
         for b in ('solid','land','leaf','sign'):
@@ -54,7 +54,11 @@ def main():
             for i in range(3): k=~dark[lod[i]].all(1); hidden+=int((~k).sum()); lod[i]=lod[i][k]      # faces that no light ever reaches lie inside something
             if not len(lod[0]): continue
             tri+=[len(t) for t in lod]; a['seed']=seeds(a,lod[0]); ext=np.c_[np.clip(a['size']/3*255,0,255),a['dry']*255,np.clip(e0[2],0,1)*255].round().astype('u1') if 'dry' in a else np.c_[np.clip(a['size']/3*255,0,255),np.zeros(len(a['pos'])),np.clip(e0[2],0,1)*255].round().astype('u1')
-            by,f,keep=encode(a,lod,b,ext,fine=1/1024 if b=='land' else 1/2048); f.update(give(by,pri),b=b,name=n,box=bx); f['light']={w:give(b''.join(d8(v) for v in np.c_[log8(E[w][0][keep],1. if w=='day' else 64.),np.clip(E[w][1][keep],0,1)*255].round().astype('u1').T),pri+(0 if w=='day' else 400)) for w in SETS}; B.append(f)
+            def one(lods,p_):
+                by,f,keep=encode(a,lods,b,ext,fine=1/1024 if b=='land' else 1/2048); f.update(give(by,p_)); f['light']={w:give(b''.join(d8(v) for v in np.c_[log8(E[w][0][keep],1. if w=='day' else 64.),np.clip(E[w][1][keep],0,1)*255].round().astype('u1').T),p_+(0 if w=='day' else 400)) for w in SETS}; return f
+            if pri<30 and b=='solid' and len(a['pos'])>14000 and len(lod[1]): f=one(lod,30.2+(pri-10)/50); f['pre']=dict(one([lod[1],lod[1],lod[2]],pri),b=b,name=n,box=bx)      # large blocks in the first picture: a coarse version first, all of it a moment later
+            else: f=one(lod,pri)
+            f.update(b=b,name=n,box=bx); B.append(f)
     man['blocks']=B; print('blocks',len(B),'triangles',tri,'left out as hidden',hidden,'%.0f s'%(time.time()-t0),flush=True)
     # models: geometry, copies, light of the copies
     MD=[]; G={w:[] for w in SETS}; off=0; mats=[]; fl=[]; at=0
@@ -68,7 +72,7 @@ def main():
             w8=lambda v:np.clip(np.round(v*255),0,255); s=np.clip(a['size']/3*255,0,255).round(); n=len(a['pos'])
             if r['mode']=='pts': ext=np.c_[s,w8(a['lw'][:,0]),w8(a['lw'][:,1])].astype('u1'); j=np.c_[a['li'],np.zeros(n)].astype('u1')
             else: ext=np.c_[s,np.zeros((n,2))].astype('u1'); j=np.c_[np.zeros((n,3)),w8(a['lvl']/max(r['levels']-1,1))].astype('u1')
-            e0=np.zeros((0,3),int); cuts=[([e0]+lod[1:],pri),([lod[0]]+[e0]*(len(lod)-1),33)] if r['kind']=='tree' else [(lod,pri)]      # trees: the version for near by comes later than those seen from far
+            e0=np.zeros((0,3),int); cuts=[([e0]+lod[1:],pri),([lod[0]]+[e0]*(len(lod)-1),33)] if r['kind']=='tree' or (len(a['pos'])>6000 and r['kind']=='common') else [(lod,pri)]      # trees: the version for near by comes later than those seen from far
             for L_,p_ in cuts:
                 by,f,keep=encode(a,L_,b,ext,j,fine=1/4096 if r['r']<12 else 1/2048); f.update(give(by,p_),b=b)
                 if r.get('shapes'): f.update(shapes(m,keep,pri))
@@ -76,16 +80,16 @@ def main():
         e['parts']=parts; MD.append(e); off+=len(P); mats.append(M); fl.append(F); at+=len(M)
     X=np.concatenate(mats).astype('<f4'); man['models']=MD; man['copies']=dict(n=at,m=give(np.ascontiguousarray(X).view('u1').reshape(-1,4).T.tobytes(),8),f=give(np.concatenate(fl).astype('u1').T.tobytes(),8)); man['copylight']={w:dict(n=off,**give(np.concatenate(G[w]).T.tobytes(),8 if w=='day' else 420)) for w in SETS}; print('models',len(MD),'copies',at,'light places',off,'%.0f s'%(time.time()-t0),flush=True)
     # surfaces: small ones first, full size later
-    def two(f,nm,pri,near): return [give(pictures(GAME+'/tex/%s_a.png'%f,nm+'_a',size,q),p,False) for size,p,q in ((256,5,48),(TEXN,pri,56 if near else 44))],[give(pictures(GAME+'/tex/%s_n.png'%f,nm+'_n',size,q),p,False) for size,p,q in ((256,5,56),(TEXN if near else TEXN//2,pri,66 if near else 60))]
+    def two(f,nm,pri,near,n): return [give(pictures(GAME+'/tex/%s_a.png'%f,nm+'_a',size,q),p,False) for size,p,q in ((256,5,48),(TEXN,pri,56 if near else 44))],[give(pictures(GAME+'/tex/%s_n.png'%f,nm+'_n',size,q),p,False) for size,p,q in ((256,5,56),(TEXN if near and n not in('moss','soil','hiwada') else TEXN//2,pri,64 if near else 60))]
     NEAR=('granite_pave','shu_new','shu_mid','shu_old','sumi_foot','granite_rough','granite_old','litter','top_sett0','top_sett1','top_sett2','hiwada','gold','moss','soil'); man['layers']=[]
-    for n in LN: a,nn=two('l_'+n,'l_'+n,31 if n in NEAR else 75,n in NEAR); man['layers'].append(dict(name=n,a=a,n=nn,**LAY[n]))
+    for n in LN: a,nn=two('l_'+n,'l_'+n,31 if n in NEAR else 75,n in NEAR,n); man['layers'].append(dict(name=n,a=a,n=nn,**LAY[n]))
     man['leaf']=dict(pages=[give(pictures(GAME+'/tex/leaf_%d.png'%i,'leaf_%d'%i,1024,66),11,False) for i in range(LEAFJ['layers'])],kinds=[dict(name=k,**{a:b for a,b in LEAFJ['kinds'][k].items() if a in('layer','rough','trans','through','cut')}) for k in KN])
     sg=js(TEX+'/signs.json'); man['sheets']=[dict(name=n,alpha=bool(sg[n].get('alpha')),rough=sg[n].get('rough',.6),**give(pictures(TEX+'/'+sg[n]['file'],'sheet_'+n,2048,60,mode='RGBA'),30.5,False)) for n in SH if os.path.exists(TEX+'/'+sg[n]['file'])]
     man['letters']={}
     for n,k2 in (('donor',2),('honou',2)):      # lettering: only where the ink is
         src=TEX+'/'+sg[n]['file']; size=tuple(x//k2 for x in sg[n]['px']); k=ENC+'/ink_%s_%d.avif'%(n,size[0])
         if not os.path.exists(k) or os.path.getmtime(k)<os.path.getmtime(src): Image.open(src).convert('RGBA').split()[3].resize(size,Image.BOX).save(k,'AVIF',quality=60,speed=6)
-        man['letters'][n]=dict(strips=sg[n].get('strips'),px=size,**give(open(k,'rb').read(),14,False))
+        man['letters'][n]=dict(strips=sg[n].get('strips'),px=size,**give(open(k,'rb').read(),30.1,False))
     man['sky']={}
     for n in ('a','f','dusk'):
         f=LT+'/sky_%s.npz'%n

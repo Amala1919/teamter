@@ -9,7 +9,7 @@ def ball(rs,n): return unit(rs.normal(0,1,(n,3)))
 def quant(m):
     """short numbers, so that the files pack well"""
     for B in m.b.values():
-        for k,q in (('pos',8192.),('nrm',127.),('uv',1024.),('tint',64.),('size',16.)): B[k]=[(np.round(v*q)/q).astype('f4') for v in B[k]]
+        for k,q in (('pos',8192.),('nrm',127.),('uv',1024.),('tint',256.),('size',16.)): B[k]=[(np.round(v*q)/q).astype('f4') for v in B[k]]
     return m
 def turn_right(m):
     """the few pinched faces that look away from their normals are turned"""
@@ -20,13 +20,13 @@ def keep(name,m,**f): save('plants/'+name,turn_right(quant(m)),**f); print('   %
 # ---------------------------------------------------------------- colours of leaves (linear, light and shadow left out)
 def leaves_json(add=None):
     f=TEX+'/leaves.json'; q=json.load(open(f)) if os.path.exists(f) else {}
-    P=dict(sugi=((.056,.088,.027),.58,.26,(1.5,1.35,.5)),sugi_bronze=((.120,.090,.030),.62,.28,(1.5,1.2,.5)),sugi_dead=((.170,.088,.036),.8,.15,(1.3,1.1,.7)),
-        hinoki=((.050,.105,.030),.52,.24,(1.5,1.4,.5)),hinoki_dead=((.20,.105,.04),.8,.15,(1.3,1.1,.7)),
-        ever_new=((.165,.225,.055),.34,.42,(1.5,1.5,.5)),kusu=((.088,.150,.038),.36,.36,(1.65,1.6,.5)),kusu_old=((.42,.10,.022),.4,.42,(1.5,1.3,.6)),
-        shii=((.090,.130,.040),.38,.34,(1.65,1.55,.5)),kashi=((.072,.122,.040),.34,.34,(1.65,1.6,.5)),ever_old=((.38,.235,.05),.5,.35,(1.4,1.25,.6)),
+    P=dict(sugi=((0.048,0.088,0.035),.58,.26,(1.5,1.35,.5)),sugi_bronze=((.120,.090,.030),.62,.28,(1.5,1.2,.5)),sugi_dead=((.170,.088,.036),.8,.15,(1.3,1.1,.7)),
+        hinoki=((0.043,0.105,0.038),.52,.24,(1.5,1.4,.5)),hinoki_dead=((.20,.105,.04),.8,.15,(1.3,1.1,.7)),
+        ever_new=((0.142,0.225,0.070),.34,.42,(1.5,1.5,.5)),kusu=((0.076,0.150,0.049),.36,.36,(1.65,1.6,.5)),kusu_old=((.42,.10,.022),.4,.42,(1.5,1.3,.6)),
+        shii=((0.077,0.130,0.051),.38,.34,(1.65,1.55,.5)),kashi=((0.062,0.122,0.051),.34,.34,(1.65,1.6,.5)),ever_old=((.38,.235,.05),.5,.35,(1.4,1.25,.6)),
         momiji_red=((.50,.030,.011),.46,.52,(1.55,1.5,.7)),momiji_orange=((.60,.135,.016),.46,.54,(1.45,1.5,.7)),momiji_gold=((.70,.33,.030),.48,.55,(1.3,1.35,.7)),momiji_green=((.20,.255,.030),.46,.52,(1.5,1.5,.5)),momiji_wine=((.25,.014,.012),.45,.45,(1.9,1.5,.8)),
-        under=((.055,.100,.033),.32,.30,(1.7,1.6,.5)),bamboo=((.145,.225,.045),.42,.45,(1.5,1.5,.5)),bamboo_old=((.46,.34,.12),.6,.40,(1.3,1.2,.7)),
-        fern=((.088,.132,.036),.64,.34,(1.5,1.5,.5)),fern_mid=((.170,.165,.045),.68,.34,(1.4,1.35,.5)),fern_old=((.25,.150,.065),.80,.20,(1.2,1.1,.7)),sasa=((.085,.155,.032),.38,.38,(1.5,1.5,.45)),ivy=((.050,.105,.026),.30,.28,(1.6,1.55,.45)),grass=((.105,.170,.035),.5,.42,(1.5,1.5,.45)),straw=((.42,.30,.14),.8,.30,(1.2,1.1,.8)),mossy=((.085,.130,.022),.85,.45,(1.5,1.5,.5)),
+        under=((0.047,0.100,0.042),.32,.30,(1.7,1.6,.5)),bamboo=((.145,.225,.045),.42,.45,(1.5,1.5,.5)),bamboo_old=((.46,.34,.12),.6,.40,(1.3,1.2,.7)),
+        fern=((0.084,0.132,0.043),.64,.34,(1.5,1.5,.5)),fern_mid=((.170,.165,.045),.68,.34,(1.4,1.35,.5)),fern_old=((.25,.150,.065),.80,.20,(1.2,1.1,.7)),sasa=((0.073,0.155,0.041),.38,.38,(1.5,1.5,.45)),ivy=((0.043,0.105,0.033),.30,.28,(1.6,1.55,.45)),grass=((.105,.170,.035),.5,.42,(1.5,1.5,.45)),straw=((.42,.30,.14),.8,.30,(1.2,1.1,.8)),mossy=((.085,.130,.022),.85,.45,(1.5,1.5,.5)),
         lit_brown=((.235,.120,.050),.62,.22,(1.3,1.1,.7)),lit_red=((.205,.070,.028),.50,.22,(1.4,1.1,.7)),lit_grey=((.215,.165,.120),.72,.15,(1.2,1.1,.8)),lit_dark=((.105,.060,.032),.55,.12,(1.3,1.1,.7)),stalk=((.20,.10,.04),.6,.1,(1.2,1.1,.8)),stalk_red=((.34,.035,.018),.5,.15,(1.3,1.1,.8)))
     for k,(c,r,t,th) in P.items(): q[k]=dict({a:b for a,b in q.get(k,{}).items() if a in('file','px','alpha')},color=c,rough=r,trans=t,through=th,vary=.6 if 'momiji' in k else 1.)
     if add: q.update(add)
@@ -186,7 +186,7 @@ class Foliage:
                 i=np.nonzero(w==k)[0]
                 if not len(i): continue
                 f=lambda Q,u: u[i][:,None]*0+Q[None,:,0:1]*x[i][:,None]+Q[None,:,1:2]*d[i][:,None]+Q[None,:,2:3]*z[i][:,None]
-                P=O[i][:,None]+f(t['V'],O)*sz[i][:,None,None]; N=f(t['N'],O); v=len(t['V']); T=(t['T'][None]+np.arange(len(i))[:,None,None]*v).reshape(-1,3); C=(ti[i][:,None]*t['C'][None]).reshape(-1,3); m.add(bucket,P.reshape(-1,3),T,np.tile(t['UV'],(len(i),1)),mat,nrm=N.reshape(-1,3),tint=np.clip(C,.45,1.7))
+                P=O[i][:,None]+f(t['V'],O)*sz[i][:,None,None]; N=f(t['N'],O); v=len(t['V']); T=(t['T'][None]+np.arange(len(i))[:,None,None]*v).reshape(-1,3); C=(ti[i][:,None]*t['C'][None]).reshape(-1,3); m.add(bucket,P.reshape(-1,3),T,np.tile(t['UV'],(len(i),1)),mat,nrm=N.reshape(-1,3),tint=np.clip(C,.2,1.7))
 def tone(rs,n,val=.13,hue=.07):
     """tint per leaf: brightness, and green to yellow"""
     v=np.exp(rs.normal(0,val,n)); h=rs.normal(0,hue,n); return np.clip(np.c_[v*(1+1.3*h),v*(1+.3*h),v*(1-1.2*h)],.6,1.45)

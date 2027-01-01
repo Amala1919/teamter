@@ -6,6 +6,15 @@ from fi import *; from plan import *
 from scipy.spatial import cKDTree
 GAME=WORK+'/game'; PAGE=WORK+'/web'; TMP=os.environ.get('WTMP',WORK+'/game/tmp')
 for p in (GAME,PAGE,TMP,GAME+'/mesh',GAME+'/light',GAME+'/tex'): os.makedirs(p,exist_ok=True)
+_load=Mesh.load
+def _patient(f):
+    """somebody may be writing the file right now"""
+    import time,zipfile
+    for k in range(20):
+        try: return _load(f)
+        except (zipfile.BadZipFile,EOFError,ValueError): time.sleep(4)
+    return _load(f)
+Mesh.load=staticmethod(_patient)
 EYE=1.6; PX=1080/2/math.tan(math.radians(30))      # pixels per metre at one metre: 1080 lines, 60 degrees
 def js(f,d=None): return json.load(open(f)) if os.path.exists(f) else ({} if d is None else d)
 def places(names):

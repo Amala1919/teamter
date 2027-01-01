@@ -226,5 +226,5 @@ void main(){
 export const SKYV = `in vec2 position; out vec2 u; void main(){ u = position; gl_Position = vec4(position, .999999, 1.); }`;
 export const SKYF = /* glsl */`
 in vec2 u; uniform mat4 uInvVP; out vec4 oC;
-void main(){ vec4 a = uInvVP*vec4(u, 1., 1.); vec3 d = normalize(a.xyz/a.w-cameraPosition); vec3 c = d.z > -.09 ? skyAt(d, 0.) : skyAt(normalize(vec3(d.xy, -.02)), 2.)*.6; float mu = dot(d, uSunD); c += uSun*uDay*(smoothstep(.99995, .99998, mu)*400.+exp((mu-1.)*900.)*.9);
+void main(){ vec4 a = uInvVP*vec4(u, 1., 1.); vec3 d = normalize(a.xyz/a.w-cameraPosition); vec3 c = d.z > -.09 ? skyAt(d, 0.) : skyAt(normalize(vec3(d.xy, .1)), 4.)*vec3(.16, .15, .12); float mu = dot(d, uSunD); c += uSun*uDay*(smoothstep(.99995, .99998, mu)*400.+exp((mu-1.)*900.)*.9);
   float m = mistAmount(cameraPosition, d, 900.), T = exp(-m); vec3 mist = uMistC+uSun*(.4816/pow(1.5184-1.44*mu, 1.5)*.25/PI)*uMist.w; c = c*T+mist*(1.-T); oC = vec4(min(c, vec3(200.)), 1.); }`;

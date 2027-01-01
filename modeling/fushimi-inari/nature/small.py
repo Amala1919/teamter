@@ -109,7 +109,7 @@ def fallen():
     """single leaves, lying, each about its own middle"""
     L=library(); rs=RNG(990)
     for nm,lf,mat,i in (('maple_red','maple','momiji_red',0),('maple_orange','maple','momiji_orange',1),('maple_gold','maple','momiji_gold',2),('maple_wine','maple','momiji_wine',3),('camphor','camphor','kusu_old',0),('camphor_b','camphor','ever_old',1),('oak','oak','dry_tan',0),('shii','shii','dry_brown',1),('long_a','long','dry_tan',0),('long_b','long','dry_red',1),('long_c','long','dry_brown',2),('long_d','long','dry_pale',3),('long_e','long','dry_grey',4),('long_f','long','dry_brown',5)):
-        m=Mesh(); F=Foliage(); F.add(mat,[L[lf][i]],np.array([(0,0,.0012)]),A(0,1,0)[None],UP[None],np.mean(SZ[lf]),np.ones((1,3))); F.build(m,rs); keep('fallen_'+nm,m,kind='fallen')
+        m=Mesh(); F=Foliage(); F.add(mat,[L[lf][i]],np.array([(0,0,.0012)]),A(0,1,0)[None],UP[None],np.mean(SZ[lf]),np.ones((1,3))*(.48 if mat.startswith('dry') else .75)); F.build(m,rs); keep('fallen_'+nm,m,kind='fallen')
     m=Mesh(); F=Foliage(); tw=[]; cedar_twig(rs,F,tw,A(-.08,0,0),0.,.17,'sugi_dead'); F.build(m,rs); rods(m,tw,'stalk',4,bucket='leaf'); keep('fallen_cedar',m,kind='fallen')
 def strips():
     """thick dead leaves between paving and posts: 1 m along x, |y| < .30"""

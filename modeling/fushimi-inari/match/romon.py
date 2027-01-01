@@ -23,7 +23,7 @@ def things():
     T+=[('match/rm_basin',np.eye(4))]
     T+=[('match/rm_board',L_(4.87,-9.5,-1.43,0,(.92,1,1.)))]+[('approach/barrels',L_(x,-5.55,-.03)) for x in (-10.4,-7.2,8.4)]
     Gi=np.linalg.inv(G); T+=[('match/rm_outer',Gi@plan.at('outer'))]+[(e['geo'],Gi@np.r_[np.array(e['m']).reshape(3,4),[[0,0,0,1]]]) for e in json.load(open(OUT+'/place_halls.json')) if 'zodiac' in e['geo'] and abs((Gi@np.r_[np.array(e['m']).reshape(3,4)[:,3],1])[0])<3]
-    T+=[('match/rm_camphor_a',L_(12.6,16.,-7.5,40)),('match/rm_camphor_b',L_(9.0,18.5,-8.1,10)),('match/rm_camphor_b',L_(19.0,24.,-9.3,150))]
+    T+=[('match/rm_camphor_a',L_(x,y,z,t,q)) for x,y,z,t,q in ((12.0,17.,-7.0,40,1.),(14.2,20.,-6.6,170,1.),(11.0,21.,-6.9,280,1.))]+[('match/rm_camphor_b',L_(x,y,z,t,q)) for x,y,z,t,q in ((7.4,18.5,-7.9,10,1.),(5.6,22.,-7.0,100,1.),(20.5,28.,-8.3,150,1.))]
     if os.path.exists(OUT+'/rm_things.json'): T+=[(a,np.array(b)) for a,b in json.load(open(OUT+'/rm_things.json'))]
     return [(g,M) for g,M in T if os.path.exists(GEO+'/%s.npz'%g)]
 def own(s,k):
@@ -34,7 +34,7 @@ def own(s,k):
 def backdrop(s):
     """white sky: thin bright clouds without a sun, a little blue between them; the light on the ground is that of an overcast noon"""
     import bpy; from mats import Net; S=bpy.context.scene; w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; g=Net(nt); d=g.n('TexCoord').outputs['Generated']; x,y,z=g.sep(d); up=g.math('MAXIMUM',z,0.)
-    a=g.noise(d,2.1,6,.55,.5); b=g.noise(d,5.5,5,.5,.3); t=g.math('ADD',g.math('MULTIPLY',a,.7),g.math('MULTIPLY',b,.3)); col=g.mix(g.ramp(t,.36,.60),(.86,.95,1.10),(.965,1.0,1.06)); sd=unit(G[:3,:3]@A(-.35,-.75,.62)); dp=g.n('VectorMath',operation='DOT_PRODUCT'); g.put(d,dp.inputs[0]); dp.inputs[1].default_value=tuple(sd)      # the bright part of the cloud cover is behind the camera
+    a=g.noise(d,2.1,6,.55,.5); b=g.noise(d,5.5,5,.5,.3); t=g.math('ADD',g.math('MULTIPLY',a,.7),g.math('MULTIPLY',b,.3)); col=g.mix(g.ramp(t,.36,.60),(.80,.94,1.16),(.955,1.0,1.075)); sd=unit(G[:3,:3]@A(-.35,-.75,.62)); dp=g.n('VectorMath',operation='DOT_PRODUCT'); g.put(d,dp.inputs[0]); dp.inputs[1].default_value=tuple(sd)      # the bright part of the cloud cover is behind the camera
     lum=g.math('MULTIPLY',g.math('ADD',.85,g.math('MULTIPLY',up,.45)),s.get('cloud',6.)); lum=g.math('MULTIPLY',lum,g.ramp(t,.30,.64,.90,1.06)); lum=g.math('MULTIPLY',lum,g.ramp(dp.outputs['Value'],-.55,1.,1.,s.get('glow',1.95))); g.put(col,nt.nodes['Background'].inputs[0]); g.put(lum,nt.nodes['Background'].inputs[1])
 def jpg(a,out,ev=0.,wb=(1.,1.,1.),sat=1.06,sharp=.75,noise=.0035,toe=.0,seed=3):
     """what a plain digital camera makes of the light: white balance, its tone curve, sRGB, sharpening, a trace of noise"""

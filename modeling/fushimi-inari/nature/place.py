@@ -96,9 +96,9 @@ def trees():
     for i,(x,y) in enumerate(Q):      # young evergreens: a green wall at 4 to 14 m from the way, loose, with openings
         w=dt[i] if x>190 else dw[i]; lim=(.95 if w<15 else .45)*(yd[i]>.24)*(w>3.2)*(w<34)
         if rs.random()>lim or dp[i]<1.5 or ob[i]<1.2 or pr[i]<.9 or kd[ok][i]!=0: continue
-        if any((a[0]-x)**2+(a[1]-y)**2<(2.7+2.2*(1-yd[i]))**2 for a in Y): continue
+        if any((a[0]-x)**2+(a[1]-y)**2<(2.6+1.8*(1-yd[i]))**2 for a in Y): continue
         if len(lanes) and ((lambda t,l:(t>1)&(t<12)&(l<1.5))((x-lanes[:,0])*lanes[:,3]+(y-lanes[:,1])*lanes[:,4],np.abs(-(x-lanes[:,0])*lanes[:,4]+(y-lanes[:,1])*lanes[:,3]))).any(): continue
-        Y.append((x,y)); N.append((x,y,'young','ab'[int(rs.random()<.45)],rs.uniform(.62,1.15)))
+        Y.append((x,y)); N.append((x,y,'young','ab'[int(rs.random()<.45)],rs.uniform(.70,1.15)))
     P=np.array([(a[0],a[1]) for a in N]); dw=d_walk(P); sl=slope(P); cnt={}
     for (x,y,k,v,s),w,q in zip(N,dw,sl):
         lv='near' if w<(25 if k!='bamboo' else 12) else 'mid' if w<70 else 'far'; v=POOL[k][int(x*7+y*3)%len(POOL[k])] if lv=='near' else 'ab'[int(x*5+y*3)%2] if lv=='mid' and k!='bamboo' else 'a' if lv=='mid' else v; cnt[(k,lv)]=cnt.get((k,lv),0)+1; r=.06 if k=='young' else .5 if k=='kusu' else .3 if k in('sugi','hinoki','shii') else .15; put(T_,'%s_%s_%s'%(k,v,lv),x,y,s=s,sink=.06+min(q,.8)*r*s*.8)
@@ -122,7 +122,7 @@ def under(P,K):
         elif c[i]>.975 and not far: g,r='seedling_'+'abc'[rs.integers(0,3)],.15
         elif c[i]>.93 and dp[i]<1.5: g,r='grass_'+'abc'[rs.integers(0,3)],.12
         elif c[i]>.915 and dp[i]<1.2: g,r='weed_'+'abc'[rs.integers(0,3)],.10
-        elif c[i]>.87 and dp[i]<6 and (foot>.3 or sl[i]>.3): g,r='moss_'+'abcde'[rs.integers(0,5)],.16
+        elif c[i]>.87 and dp[i]<6 and (foot>.3 or sl[i]>.3): g,r='moss_'+'abc'[rs.integers(0,3)],.16
         else: continue
         if dt[i]<2.3 and dp[i]<.8 and r>.5: continue
         if not free(x,y,r): continue
@@ -134,7 +134,7 @@ def under(P,K):
         if d_walk(A(x,y)[None])[0]<14 and 'bam' not in k:
             for _ in range(rs.integers(1,5)):
                 a=rs.uniform(0,6.28); r=(.62 if k=='kusu' else .42)*rs.uniform(.85,1.5); u=A(x+np.cos(a)*r,y+np.sin(a)*r)
-                if d_path(u[None])[0]>.1 and ground([u],'kind')[0]==0: put(U_,*(('moss_'+'abcd'[rs.integers(0,4)],u[0],u[1]) if rs.random()<.6 else ('fern_'+'bd'[rs.integers(0,2)],u[0],u[1])),s=rs.uniform(.7,1.15),sink=.01)
+                if d_path(u[None])[0]>.1 and ground([u],'kind')[0]==0: put(U_,*(('moss_'+'abc'[rs.integers(0,3)],u[0],u[1]) if rs.random()<.6 else ('fern_'+'bd'[rs.integers(0,2)],u[0],u[1])),s=rs.uniform(.7,1.15),sink=.01)
     # set by hand: the bare-stemmed shrub and ferns between the two tunnels at the fork
     for g,s_,d,s,a in (('shrub_a_near',1.15,0.,1.,.4),('seedling_b',1.9,.1,1.2,0.),('under_c_near',3.0,-.1,.55,1.),('fern_d',2.3,.35,1.,2.),('under_b_near',4.3,.25,.75,2.),('under_a_near',5.9,-.2,.55,.6),('seedling_a',3.6,.4,1.3,1.),('under_b_near',7.4,.1,.85,4.),('under_c_near',9.2,-.5,.8,2.5),('under_a_near',11.,.6,.75,3.),('fern_b',8.3,.8,.9,.2)):      # s_ metres up between the two rows, d to the left of their middle
         p=(LEFT.at(s_)[0][0]+RIGHT.at(s_)[0][0])/2; n=LEFT.at(s_)[0][0]-RIGHT.at(s_)[0][0]; q_=p+unit(n)*d; put(U_,g,q_[0],q_[1],a,s,.01)
@@ -152,7 +152,7 @@ def leaves(P,K):
     for i,(x,y) in enumerate(q):      # pieces of a square metre, close together near the ways, sorted into thick and thin by a slow noise
         st=.72 if w[i]<3.6 else .95; cell=(int(x/st),int(y/st),st)
         if cell in g or c[i]>np.exp(-max(w[i]-4.5,0)/3.5): continue
-        g.add(cell); m=mix(x,y); v=f[i]+rs.normal(0,.10)+(.10 if dt[i]<4 else 0)-(.28 if dh[i]<2.1 and dt[i]>3 else 0); k='floor_'+('full' if v>.50 else 'mid' if v>.30 else 'thin')+'_'+'abc'[rs.integers(0,3)] if m=='forest' or rs.random()<.35 else 'litter_%s_%s'%(m,'ab'[int(rs.random()<.6)]); put(L_,k,x,y,M=lying(x,y,rs.uniform(0,6.28),rs.uniform(.9,1.1),.004))
+        g.add(cell); m=mix(x,y); v=f[i]+rs.normal(0,.10)+(.10 if dt[i]<4 else 0)-(.28 if dh[i]<2.1 and dt[i]>6 else .10 if dh[i]<2.1 else 0); k='floor_'+('full' if v>.50 else 'mid' if v>.30 else 'thin')+'_'+'abc'[rs.integers(0,3)] if m=='forest' or rs.random()<.35 else 'litter_%s_%s'%(m,'ab'[int(rs.random()<.6)]); put(L_,k,x,y,M=lying(x,y,rs.uniform(0,6.28),rs.uniform(.9,1.1),.004))
     for n in ('hill','back1','back2','inner'):      # blown together on the steps, in the corners against the next riser
         q=STAIRS[n]; p,e=np.array(q['foot'][0],float),np.array(q['foot'][1],float); r=unit(e-p); g=A(-r[1],r[0]); W=np.linalg.norm(e-p); rise=(q['z1']-q['z0'])/q['n']; yaw=np.arctan2(-g[0],g[1])
         for k in range(1,q['n']):

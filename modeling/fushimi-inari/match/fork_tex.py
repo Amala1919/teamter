@@ -1,0 +1,86 @@
+"""Surfaces of the picture `q_fork`, made to lie where they lie: paving in the coordinates of the ground, the front posts unrolled. fork_tex.py [names]"""
+import sys,os; H_=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H_+'/../tex',H_]
+from tx import *; import tx,p07; from s_paint import coat,cracks,knocks,grey_wood
+V=np.array(json.load(open(H_+'/fork.json'))['v']); CAM,zz,_,_,_=p07.parts(V); S_=lambda a,b,x:smooth(a,b,x)
+def view(x,y):
+    """pixel of the photograph where a point of the ground stands"""
+    P=np.stack([x,y,zz(x,y)],-1).astype(float); p,w=CAM.see(P); return p[...,0].astype(f4),p[...,1].astype(f4)
+g_=lambda x,m,s:np.exp(-((x-m)/s)**2/2)
+def granite(t,worn,dirt,big=.0088,lo=(.060,.053,.050),hi=(.47,.475,.485),sharp=1.):
+    """hammered granite: pale knobs, dark hollows with dirt in them; worn 0..1 = knobs rubbed together to a pale smooth face"""
+    a=t.band(big,.50,1.,1.3); b=t.band(big*2.2,.5); f=t.noise(.0042,.0011,.25); s=t.band(.0040,.45); k=.74*a+.36*b+.46*s; th=mix(f4(.02),f4(1.55),worn); pit=S_(-.35/sharp,.55/sharp,k-th); deep=S_(.3,1.5,k-th); sp=t.cells(.0036,.5)[2]; n=int(sp.max())+1; gr=t.per(sp,n,0,1); mica=(gr<.10).astype(f4); qz=(gr>.80).astype(f4)
+    c=rgb(A(*hi),1+.07*f+.05*t.noise(.35,.04,.8)); c=mix(c,c*A(.62,.60,.58),mica*.55); c=mix(c,rgb(A(1.03,1.02,1.,),.56*np.ones_like(f)),qz*.28); d=mix(A(*lo),A(.17,.155,.148),S_(-1,1.2,f+.4*b)); c=mix(c,d,pit*(.80+.15*deep)); film=S_(-.6,2.,t.crumb(.16)+1.2*dirt-.4); c=mix(c,rgb(A(.150,.135,.125),1+.08*f),film*dirt*.62); h=-1.25*pit*(1+.5*deep)+.18*s*(1-.6*worn)+.35*t.band(.05,.5); return c,h,np.clip(.84+.05*f-.16*worn*(1-pit)+.06*pit,.5,.97),pit
+@layer('q7_front',4.4,2.2,4096,porous=.5,moss=.05,dirt=.0,micro=.0,macro=.15,vary=.0,note='front paving of q_fork in the coordinates of its ground: u = x + 2.2, v = y - 1.5 (metres)')
+def q7_front(t):
+    px,py=view(t.X-2.2,t.Y+1.5); n=t.noise(.30,.03,.7); py=py+14*n; px=px+30*t.noise(.35,.05,.8)
+    worn=S_(742,764,py)*S_(822,792,py)*S_(330,430,px)*S_(1000,900,px); worn=np.maximum(worn,.55*S_(985,1040,px)*S_(735,760,py)); worn=np.maximum(worn,.50*S_(250,215,px)*S_(742,765,py)*S_(815,780,py)); worn=np.clip(worn*.95+.16*n+.06,0,1); worn=np.maximum(worn,.30*S_(700,712,py)*S_(760,744,py)*g_(px,640,150))
+    dirt=S_(765,722,py)*(.62+.25*n)*S_(1060,960,px)+.10; near=S_(798,822,py); c,h,r,pit=granite(t,worn*(1-near),np.clip(dirt,0,1)); return dict(col=c,h=h,rough=r)
+@layer('q7_kerb',2.,2.,2048,porous=.5,moss=.1,dirt=.0,micro=.0,macro=.3,vary=.2)
+def q7_kerb(t): n=t.noise(.35,.04,.7); c,h,r,_=granite(t,np.clip(.25+.22*n,0,1),np.clip(.55+.3*t.noise(.25,.03),0,1)); return dict(even=.4,reach=.3,col=c,h=h,rough=r)
+@layer('q7_way',2.,2.,4096,porous=.5,moss=.1,dirt=.0,micro=.0,macro=.35,vary=.2,note='paving inside the tunnels: trodden, dirt in the hollows')
+def q7_way(t): n=t.noise(.45,.05,.7); c,h,r,_=granite(t,np.clip(.42+.20*n,0,1),np.clip(.42+.25*t.noise(.3,.03),0,1),.0088,hi=(.40,.395,.395)); return dict(even=.5,reach=.35,col=c,h=h*.9,rough=r)
+@layer('q7_chisel',1.2,1.2,2048,porous=.5,moss=.1,dirt=.0,micro=.0,macro=.3,vary=.2,note='slanting strokes of the pick')
+def q7_chisel(t):
+    wa=t.warp(t.band(.0125,.35,1.,5.),.45*t.Y*0+.0*t.X,0*t.X); a=nd.rotate(np.tile(wa,(2,2)),-58,reshape=False,mode='wrap',order=1)[t.R//2:t.R//2+t.R,t.R//2:t.R//2+t.R].astype(f4); a/=a.std(); f=t.noise(.0042,.0011,.25); b=t.band(.022,.5); k=.95*a+.30*b+.25*f; pit=S_(-.15,.75,k-.10); c=rgb(A(.46,.455,.455),1+.08*f); c=mix(c,mix(A(.080,.070,.066),A(.19,.17,.16),S_(-1,1,f)),pit*.9); return dict(col=c,h=-1.7*pit+.1*f,rough=.88)
+@layer('q7_column',1.5,3.,4096,porous=.6,moss=.0,dirt=.0,micro=.0,macro=.35,vary=.0,note='weathered granite column: small dark pits between pale grains, green and grey clouds')
+def q7_column(t):
+    I=t.cells(.0034,.5)[2]; n=int(I.max())+1; u=t.per(I,n,0,1); f=t.noise(.0024,.0007,.2); s=t.band(.0058,.5); m=t.band(.014,.5); v=.40*np.exp(.20*s+.10*f+.06*m); c=rgb(A(.985,1.,1.01),v); c=mix(c,A(.150,.145,.145),((u<.10)*.7).astype(f4)); c=mix(c,A(.62,.615,.61),((u>.86)*.45).astype(f4)); pit=S_(.55,1.55,-s-.45*m+.3*f); c=mix(c,A(.115,.110,.102),pit*.80)
+    gr=S_(.0,1.7,t.crumb(.40,2.4)+.6*t.noise(.9,.2)); c=mix(c,c*A(.80,.86,.56),gr*.72); dk=S_(.9,2.4,t.crumb(.16,4.)); c=mix(c,c*A(.72,.70,.64),dk*.5); warm=S_(.4,2.,t.crumb(.3,2.)); c=mix(c,c*A(1.,.93,.82),warm*.5); return dict(col=c,h=.25*s+.14*m+.08*f-.75*pit,rough=np.clip(.84+.05*f,.6,.95))
+@layer('q7_collar',1.5,1.5,2048,porous=.6,moss=.3,dirt=.0,micro=.0,macro=.3,vary=.0)
+def q7_collar(t):
+    I=t.cells(.0034,.5)[2]; n=int(I.max())+1; u=t.per(I,n,0,1); f=t.noise(.0024,.0007,.2); s=t.band(.006,.5); c=rgb(A(1.,1.005,1.),.36*np.exp(.15*s+.10*f)); c=mix(c,A(.13,.13,.125),((u<.14)*.7).astype(f4)); dk=S_(.0,2.,t.crumb(.22)); c=mix(c,c*A(.62,.62,.58),dk*.7); return dict(col=c,h=.2*s+.1*f,rough=.84)
+@layer('q7_iron',1.,1.,1024,porous=.3,moss=.0,dirt=.0,micro=.0,macro=.5,vary=.0,note='cast iron covers: brown rust rubbed grey, dust')
+def q7_iron(t):
+    f=t.noise(.004,.0012,.25); r=S_(-1.,1.4,t.crumb(.07)); c=mix(A(.070,.070,.074),A(.120,.072,.052),r); c=rgb(c,1+.10*f); c=mix(c,A(.19,.175,.16),.5*S_(.3,2.2,t.crumb(.10))); return dict(col=c,h=.15*f+.1*r,rough=.72)
+@layer('q7_mortar',.8,.8,1024,porous=.7,moss=.0,dirt=.0,micro=.0,macro=.5,vary=.0)
+def q7_mortar(t): f=t.noise(.003,.0009,.2); c=mix(A(.30,.215,.145),A(.20,.155,.115),S_(-1,1.4,t.crumb(.09))); return dict(col=rgb(c,1+.14*f),h=.25*f,rough=.93)
+# ---- the front posts, unrolled: v = height above the ground (0 to 2.4 m), u = round the post, 0 = towards the camera (pictures run from -half to +half)
+W_=.42
+def bleach(t,d,lo,hi,c0,c1,k=1.):
+    """paint that the sun has turned salmon: from height lo (none) over the middle (c0) to hi (c1)"""
+    z=t.Y+.10*t.noise(.10,.01,.7,1,5)+.05*t.noise(.02,.003,.5,1,14); a=S_(lo,(lo+hi)/2,z)*k; b=S_((lo+hi)/2,hi,z)*k; L=d['col']@A(.2126,.7152,.0722); r=(L/L.mean())[...,None]; c=mix(d['col'],A(*c0)*r,a); d['col']=mix(c,A(*c1)*r,b); return d
+def post(t,c0,c1,hair,slit,knock,ticks,wear,chalk,rough,seed=0):
+    """paint on a round post of the front pair; wear = list of (u, z, half width, half height, how much paint is gone)"""
+    d=coat(t,c0,c1,hair,slit,knock,ticks,.0,chalk,rough,-.2); c,h,ro=d['col'],d['h'],d['rough']; u=(t.X+W_/2)%W_-W_/2; z=t.Y; gone=np.zeros_like(u); edge=t.noise(.030,.0016,.45,1,6)
+    for (a,b,w,hh,k) in wear: gone=np.maximum(gone,k*np.exp(-(((u-a)/w)**2+((z-b)/hh)**2)))
+    sway=.006*t.noise(.10,.02,1.,1,3); g=t.warp(t.noise(.0060,.0010,.35,1,26),sway,0*sway); swirl=np.sin(2*np.pi*((u+.018*np.sin(7*z+1)+.010*t.noise(.06,.01,1.,1,2))/.0105)); ring=.55*swirl+.8*g
+    off=S_(.42,.62,gone+.16*edge-.10*g); rim=S_(.26,.44,gone+.16*edge-.10*g)*(1-off); wood=mix(A(.20,.155,.085),A(.40,.335,.205),S_(-1.2,1.3,ring)); wood=mix(wood,A(.24,.235,.175),.55*S_(-.5,1.5,t.crumb(.10,3.))); wood=mix(wood,A(.055,.036,.022),.8*S_(1.05,1.9,-ring+.5*edge)); wood=mix(wood,A(.52,.20,.07),.35*S_(.2,1.6,t.crumb(.03,3.)))
+    c=mix(c,rgb(c*A(.92,.80,.70),.92),rim*.55); c=mix(c,wood,off); wa=(.004*t.noise(.10,.02,1.1,1,3),0*u); m=S_(.05,.35,gone); op=np.maximum(cracks(t,60,.16,.0016,wa),cracks(t,26,.30,.0022,wa))*m; c=mix(c,A(.030,.018,.012),op*.92); h=h-.35*op-.18*off+.07*g*off; ro=mix(ro,np.full_like(u,.86),off); return dict(col=c,h=h,rough=ro)
+def long_crack(t,d,u0,z0,z1,w=.0012,slant=0.,seed=1,dark=.95):
+    """one old crack that runs nearly the whole length of the post"""
+    u=(t.X+W_/2)%W_-W_/2; n=.0035*np.interp(t.Y.ravel(),np.linspace(0,2.4,60),nd.gaussian_filter1d(np.random.default_rng(seed).normal(0,1,60),4)*2.5).reshape(u.shape).astype(f4); x=u-(u0+slant*(t.Y-z0)+n); th=w*(.55+.45*np.clip(t.noise(.10,.01,.6,1,8)*.5+.8,0,1.4))*S_(z0-.02,z0+.10,t.Y)*S_(z1+.02,z1-.16,t.Y); k=np.clip(1.2-np.abs(x)/np.maximum(th,1e-5),0,1)*(th>1e-4); d['col']=mix(d['col'],A(.028,.014,.009),k*dark); li=np.clip(1-np.abs(x-th*1.6)/np.maximum(th*.8,1e-5),0,1)*(th>1e-4); d['col']=mix(d['col'],rgb(d['col'],1.18),li*.5); d['h']=d['h']-.45*k; return d
+def grime(t,d,z0,z1,k,tone=(.17,.105,.032)):
+    """brown-green water that comes down from under the lintel"""
+    run=S_(.0,1.9,t.noise(.016,.003,.5,1,26)+.4*t.noise(.1,.02))*S_(z0,z1,t.Y+.06*t.noise(.03,.006,.6,1,10)); d['col']=mix(d['col'],A(*tone),run*k); return d
+P7=dict(coat=.0,porous=.1,moss=.0,dirt=.0,micro=.0,macro=.15,vary=.0)
+@layer('q7_post_la',W_,2.4,2048,**P7)
+def q7_post_la(t):
+    d=bleach(t,post(t,(.660,.140,.030),(.690,.158,.036),60,26,160,260,[(.045,.76,.032,.20,.82),(.030,1.35,.012,.18,.58),(-.040,1.05,.016,.24,.60),(.052,.62,.03,.10,.75),(.00,.85,.02,.35,.46)],.30,.44),1.15,2.05,(.715,.180,.080),(.715,.285,.240)); d=long_crack(t,d,.022,.60,1.62,.0011,.004,3); d=long_crack(t,d,-.046,.95,1.55,.0009,.0,5,.8); return grime(t,d,1.95,2.15,.75)
+@layer('q7_post_lb',W_,2.4,2048,**P7)
+def q7_post_lb(t):
+    d=bleach(t,post(t,(.640,.138,.032),(.685,.160,.044),50,20,120,240,[(-.022,.72,.062,.24,1.25),(.034,.66,.040,.20,1.10),(-.030,1.04,.040,.26,.80),(.014,1.20,.03,.18,.56),(.0,.62,.07,.10,.9)],.35,.42),1.25,2.08,(.715,.165,.062),(.715,.270,.215)); d=long_crack(t,d,-.030,.80,1.50,.0012,.006,7); d=long_crack(t,d,.046,.60,1.95,.0010,.010,8,.75); return grime(t,d,1.98,2.12,.7)
+@layer('q7_post_ra',W_,2.4,2048,**P7)
+def q7_post_ra(t):
+    d=post(t,(.705,.165,.030),(.735,.185,.036),34,7,90,190,[(.05,.9,.012,.3,.44)],.18,.36); return long_crack(t,d,.004,.55,1.70,.0009,-.004,9,.85)
+@layer('q7_post_rb',W_,2.4,2048,**P7)
+def q7_post_rb(t):
+    d=post(t,(.710,.175,.034),(.745,.200,.042),40,12,520,420,[(.012,1.25,.013,.22,.45),(-.046,1.10,.012,.30,.46)],.22,.36); d=long_crack(t,d,.004,.52,1.78,.0016,.001,11); return long_crack(t,d,-.050,.60,1.40,.0010,.0,12,.7)
+# ---- beams of the front torii: u .004 to .122 front of the tie beam (from below), .123 to .211 front of the lintel; v = along, 0 = middle
+def beams(t,c0,c1,rough,chalk=.3): d=coat(t,c0,c1,30,2,40,60,.0,chalk,rough,-.4); return d,t.X,(t.Y+1.2)%2.4-1.2
+def runs(t,h,k,a=1.): return S_(.9-.5*k,2.3-.6*k,.9*t.noise(.020,.0030,.6,24,1)+.5*t.noise(.40,.06,.9,3,1)+.5*h)*a
+PB=dict(coat=.0,porous=.1,moss=.0,dirt=.0,micro=.0,macro=.15,vary=.0)
+@layer('q7_beam_l',1.2,2.4,2048,**PB)
+def q7_beam_l(t):
+    d,u,x=beams(t,(.700,.205,.140),(.735,.240,.165),.45); c=d['col']; li=((u>.1225)&(u<.30)).astype(f4); h=np.clip((u-.123)/.088,0,1); low=S_(.35,.0,h+.15*t.noise(.03,.004,.5,8,1)); f=t.noise(.003,.0008,.2); c=mix(c,A(.68,.255,.145),li*.6); c=mix(c,rgb(A(.33,.205,.060),1+.07*f),li*runs(t,1-h,.55)*.55); c=mix(c,rgb(A(.17,.130,.040),1+.08*f),li*low*S_(.1,1.6,t.noise(.15,.01,.6,2,1)+.6)*.70); c=mix(c,rgb(A(.20,.145,.045),1+.07*f),li*runs(t,1-h,.9)*S_(.95,1.15,x)*.8); c=mix(c,c*A(.94,.86,.80),.35*S_(.6,2.,t.crumb(.2,1,2.))); d.update(col=c); return d
+@layer('q7_beam_2',1.2,2.4,2048,**PB)
+def q7_beam_2(t):
+    d,u,x=beams(t,(.690,.190,.110),(.730,.240,.165),.50); c=d['col']; li=((u>.1225)&(u<.30)).astype(f4); h=np.clip((u-.123)/.088,0,1); f=t.noise(.003,.0008,.2); c=mix(c,A(.70,.395,.350),li*.9); r=runs(t,1-h,1.05); c=mix(c,rgb(A(.30,.215,.060),1+.08*f),li*r*.9); c=mix(c,rgb(A(.115,.110,.030),1+.10*f),li*np.clip(r*1.5-.55,0,1)*.9); c=mix(c,rgb(mix(A(.34,.225,.085),A(.16,.130,.045),S_(-1,1.2,t.noise(.03,.004,.5,10,1))),1+.08*f),li*S_(.45,.75,x+.1*t.noise(.05,.01))*.85); d.update(col=c); return d
+@layer('q7_beam_r',1.2,2.4,2048,**PB)
+def q7_beam_r(t):
+    d,u,x=beams(t,(.705,.158,.029),(.735,.178,.035),.37,.15); c=d['col']; li=((u>.1225)&(u<.30)).astype(f4); h=np.clip((u-.123)/.088,0,1); c=mix(c,A(.50,.115,.026),li*runs(t,h,.35)*.5); c=mix(c,c*A(.93,.82,.72),.4*S_(.4,2.,t.crumb(.2,1,2.))); d.update(col=c); return d
+@layer('q7_beam_o',1.2,2.4,2048,**PB)
+def q7_beam_o(t):
+    """years of brown-green water over the lintel"""
+    d,u,x=beams(t,(.660,.150,.034),(.700,.185,.050),.50); c=d['col']; li=((u>.1225)&(u<.30)).astype(f4); h=np.clip((u-.123)/.088,0,1); f=t.noise(.003,.0008,.2); k=S_(-1.3,.9,t.crumb(.16,1,3.)+.5*t.noise(.022,.003,.5,18,1)); c=mix(c,rgb(mix(A(.42,.205,.045),A(.225,.170,.042),k),1+.09*f),li*.92); c=mix(c,rgb(A(.120,.115,.030),1+.10*f),li*S_(.7,2.,t.noise(.05,.005,.6,6,1)+.4*t.noise(.3,.05))*.8); d.update(col=c,rough=np.clip(d['rough']+.2*li,.2,.95)); return d
+if __name__=='__main__':
+    for n in sys.argv[1:] or [k for k in tx.L if k.startswith('q7_')]: print(n,make(n) or '',flush=True)

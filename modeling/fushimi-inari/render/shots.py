@@ -35,28 +35,30 @@ def scene(s,k):
     L=dict(LIGHT[s['light']]); L.update(s.get('sky',{})); sky(**L); c=s['cam'](); near=c[:2]; R=k.get('far',90.)
     for n in ('land/near','land/far')+tuple('stone/'+os.path.basename(f)[:-4] for f in glob.glob(GEO+'/stone/*.npz') if not any(q in f for q in ('/peb','/sett'))): put(n)
     layout(['torii'],near,R); layout(['stone'],near,s.get('stone',26))
-    LIT['v']='_on' if s['light']=='yoi' else '_off'; LIT['near']=s.get('near',45.); LIT['skip']=s.get('skip'); LIT['sun']=s['sunny']() if s.get('sunny') else None
+    LIT['v']='_on' if s['light']=='yoi' else '_off'; LIT['near']=s.get('near',45.); LIT['skip']=s.get('skip'); LIT['clear']=LIT['clear'][:2]+[(float(x),float(y),1.25) for l in (RIGHT,LEFT) for x,y in l.p[::6]]; LIT['sun']=s['sunny']() if s.get('sunny') else None
     for n in ('strip','props','extra','approach','halls','trees','under','leaves'):
         if os.path.exists(OUT+'/place_%s.json'%n) and k.get('plants',1): layout([n],near,dict(strip=s.get('strip',24),extra=70,trees=170,under=45,leaves=22,props=70,approach=140,halls=70)[n])
     for h in HALLS:
         if os.path.exists(GEO+'/halls/%s.npz'%h) and h in s.get('halls',HALLS) and np.hypot(*(HALLS[h]['at']-near))<130: put('halls/'+h,at(h)); [put('halls/'+x,at(h)) for x in ((('gate_wing',)+(('gate_lamps',) if s['light']=='yoi' else ())) if h=='gate' else ()) if os.path.exists(GEO+'/halls/%s.npz'%x)]
     if s.get('mist'): mist(**s['mist'])
     if s.get('more'): s['more']()
+    LAMP.clear(); LAMP.update(s.get('lamp',{}))
     if s['light']=='yoi': lanterns(near)
     print('triangles %.2f M'%(sum(len(m.polygons) for m in bpy.data.meshes)/1e6),flush=True); camera(c,s['look'](),s['mm'],s.get('f'),s.get('focus'),s.get('roll',0),s.get('shift',(0,0)))
+LAMP={}
 def lanterns(near,R=60):
     """light of its own in every lantern that is switched on"""
     for n in ('props','halls'):
         f=OUT+'/place_%s.json'%n
         for e in json.load(open(f)) if os.path.exists(f) else []:
             g=e['geo']; M=np.array(e['m']).reshape(3,4)
-            if g.endswith(('_on','_off')) and np.hypot(M[0,3]-near[0],M[1,3]-near[1])<R: z,w=next(((z,w) for k,z,w in (('black',-.28,.45),('red',2.15,3.),('chochin',-1.05,1.6),('zodiac',-.60,1.6),('gilt',-.32,.7),('porch',-.55,1.8)) if k in g),(0,0)); w and lamp(M[:,3]+(0,0,z),w,r=.05)
+            if g.endswith(('_on','_off')) and np.hypot(M[0,3]-near[0],M[1,3]-near[1])<R: z,w=next(((z,w) for k,z,w in (('black',-.28,.45),('red',2.15,3.),('chochin',-1.05,1.6),('zodiac',-.60,1.6),('gilt',-.32,.7),('porch',-.55,1.8)) if k in g),(0,0)); w and lamp(M[:,3]+(0,0,z),w*LAMP.get('gain',1.),color=LAMP.get('color',(1,.62,.30)),r=.05)
     if np.hypot(*(HALLS['gate']['at']-near))<R and os.path.exists(GEO+'/halls/gate_lamps.npz'):      # the four lanterns of the gate
         B=Mesh.load(GEO+'/halls/gate_lamps.npz').b['solid']['pos'][0].reshape(-1,3); M=at('gate'); K=np.round(B[:,:2]/.5).astype(int)
         for q in np.unique(K,axis=0): c=np.array([*np.mean(B[(np.abs(K-q)<=1).all(1)],0)-(0,0,.5),1.]); lamp((M@c)[:3],1.6/max(1,sum((np.abs(u-q)<=1).all() for u in np.unique(K,axis=0))),r=.05)
 if __name__=='__main__':
     from seat import seat; seat(8.5 if any(x.startswith('w=') and int(float(x[2:]))>1300 for x in sys.argv) else 7.)
-    name,out=sys.argv[1:3]; k=dict(spp=32,w=720,thr=.04,threads=3); k.update({a:float(b) for a,b in (x.split('=') for x in sys.argv[3:])}); s=SHOT[name]; w=int(k['w']); h=int(round(w*s['size'][1]/s['size'][0])); WET['v']=s.get('wet',0.); S=start(int(k['spp']),k['thr'],int(k['threads']),w,h); tl=int(k.get('tl',1024 if w<1100 else 0)); S.render.use_simplify=tl>0; S.cycles.texture_limit_render=str(tl) if tl else 'OFF'; import time; t=time.time(); scene(s,k); print('built in %.0f s'%(time.time()-t),flush=True); f='%s/%s'%(out,name); shoot(f+'.exr'); d=dict(s['dev']); 
+    name,out=sys.argv[1:3]; k=dict(spp=32,w=720,thr=.04,threads=3); k.update({a:float(b) for a,b in (x.split('=') for x in sys.argv[3:])}); s=SHOT[name]; w=int(k['w']); h=int(round(w*s['size'][1]/s['size'][0])); WET['v']=s.get('wet',0.); FLOOR.update(s.get('floor',{})); GLOSS.update(s.get('gloss',{})); S=start(int(k['spp']),k['thr'],int(k['threads']),w,h); tl=int(k.get('tl',1024 if w<1100 else 0)); S.render.use_simplify=tl>0; S.cycles.texture_limit_render=str(tl) if tl else 'OFF'; import time; t=time.time(); scene(s,k); print('built in %.0f s'%(time.time()-t),flush=True); f='%s/%s'%(out,name); shoot(f+'.exr'); d=dict(s['dev']); 
     if 'exp' in k: d['exposure']=k['exp']
     if s.get('jpg'): d.pop('exposure',None) if 'exp' not in k else d.update(ev=d.pop('exposure')); s['jpg'](dev.load(f+'.exr'),f+'.jpg',**d)
     else: dev.develop(dev.load(f+'.exr'),f+'.jpg',**d)

@@ -16,7 +16,7 @@ def carve(im,px,seed,size,grow=.016,age=0.):
     chip=N(.0028)+.65*N(.0012)+.45*N(.014)+.9*N(.09); lost=np.clip((chip-(4.4-1.7*age))*6,0,1)*m; wear=np.clip((N(.0022)+.6*N(.02)-(1.9-1.0*age))*2.5,0,1); rim=np.clip(1-np.abs(d+.00035)/.00055,0,1)*wear*(~m); top=np.clip(1-d/.0008,0,1)*wear*m
     c=np.empty((h,w,3),'f4'); c[:]=np.array([.0062,.0058,.0060],'f4')*(1+.25*age*(2+N(.03)))[...,None]; c+=np.array([.030,.027,.023],'f4')*(age*np.clip(.5+.5*N(.008),0,1)*.55)[...,None]
     for q,k in ((top*.75,(.52,.17,.055)),(lost*.9,(.33,.155,.070))): c=c*(1-q[...,None])+np.array(k,'f4')*q[...,None]
-    c=np.where(m[...,None],c,np.array([.74,.27,.085],'f4')); al=np.maximum(d,np.where(rim>.35,.0004-np.abs(d+.0004),-1)); al=np.clip(.5+al/px/8,0,1); ro=np.clip(.17+.035*N(.006)+.18*age+.35*np.maximum(lost,top*.6),.1,.9)
+    c=np.where(m[...,None],c,np.array([.74,.27,.085],'f4')); al=np.maximum(d,np.where(rim>.35,.0004-np.abs(d+.0004),-1)); al=np.clip(.5+al/px/8,0,1); ro=np.clip(.135+.035*N(.006)+.18*age+.35*np.maximum(lost,top*.6),.1,.9)
     c=_down(c); c=np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055); nn=_down(nn); nn/=np.linalg.norm(nn,axis=2,keepdims=True); u=lambda x:(np.clip(x,0,1)*255+.5).astype('u1'); return np.dstack([u(c),u(_down(al))]),u(nn*.5+.5),u(_down(ro))
 def glyph(c,px,size=.9):
     f=ImageFont.truetype(FONT,int(px*size)); im=Image.new('L',(px,px)); d=ImageDraw.Draw(im); b=d.textbbox((0,0),c,font=f); d.text(((px-b[0]-b[2])/2,(px-b[1]-b[3])/2),c,font=f,fill=255); return im

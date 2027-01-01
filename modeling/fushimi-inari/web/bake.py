@@ -24,6 +24,7 @@ def avg(b,name):
     if (b,name) not in AVG:
         q={'solid':MAT,'leaf':LEAF,'sign':SIGN,'land':MAT}[b].get(name,{}); c=q.get('color'); c=np.array(c if c is not None else (.35,.33,.3),float)
         if name.startswith('top_peb'): c=np.array(MAT['pebble']['color'])*.8
+        elif name=='top_hedge': c=np.array(js(GAME+'/layers.json').get(name,{}).get('mean',(.05,.08,.02)))
         elif name.startswith('top_sett'): c=np.array(MAT['granite_rough']['color'])*.85
         elif b=='leaf' and name.startswith('cards_'): p=picture(q['file'],256,'RGBA'); a=p[...,3]; c=(lin(p[...,:3])*a[...,None]).sum((0,1))/a.sum()
         elif b=='leaf' and name.startswith('frond'): c=np.array(LEAF['fern_old' if name=='frond_2' else 'fern']['color'])
@@ -68,6 +69,7 @@ def scene(which,z,dusk):
         if M is not None: o.matrix_world=Matrix(np.r_[np.asarray(M).reshape(3,4),[[0,0,0,1]]].tolist())
         return o
     lo,hi=(-1e9,150.) if z=='a' else (35.,1e9); tri=0
+    if os.environ.get('TRY'): lo,hi=map(float,os.environ['TRY'].split(','))      # a trial on a slice of the place: TRY=190,215
     for k,s in SOL.items():
         if s['box'][3]<lo or s['box'][0]>hi: continue
         q=np.load(GAME+'/mesh/s_%s.npz'%k,allow_pickle=True); me=mesh(k,[(b,bucket(q,b),q[b+'.t1'] if k[0]!='c' else q[b+'.t0']) for b in('solid','land','leaf','sign') if b+'.pos' in q.files]); 
@@ -80,7 +82,9 @@ def scene(which,z,dusk):
         for a,f in zip(M[w],F[w]): obj(me,a,f[3]>0 or dusk); n+=1
     say('scene',z,'objects',n,'triangles %.2f M'%(tri/1e6)); return S
 def run(which,z,spp=128):
-    import bpy,rk; from mathutils import Vector; dusk=which=='dusk'; Q=np.load(LT+'/points.npz'); zone=zone_of(Q['p'][:,0])==z; p,n=Q['p'][zone].astype(float),Q['n'][zone].astype(float); S=scene(which,z,dusk); k=len(p); s=SUN[z]
+    import bpy,rk; from mathutils import Vector; dusk=which=='dusk'; Q=np.load(LT+'/points.npz'); zone=zone_of(Q['p'][:,0])==z
+    if os.environ.get('TRY'): a,b=map(float,os.environ['TRY'].split(',')); w=np.flatnonzero((Q['p'][:,0]>a+5)&(Q['p'][:,0]<b-5)); zone=np.zeros(len(zone),bool); zone[w[::max(1,len(w)//6000)]]=True; which='try_'+which
+    p,n=Q['p'][zone].astype(float),Q['n'][zone].astype(float); S=scene(which,z,dusk); k=len(p); s=SUN[z]
     if dusk: rk.sky(az=245,el=-4.5,sun=0,strength=.55,veil=.6,veil_seed=5.1)
     else: rk.sky(az=s['az'],el=s['el'],**s['sky'])
     white=bpy.data.materials.new('white'); white.use_nodes=True; nt=white.node_tree; nt.nodes.clear(); o_=nt.nodes.new('ShaderNodeOutputMaterial'); d_=nt.nodes.new('ShaderNodeBsdfDiffuse'); d_.inputs[0].default_value=(1,1,1,1); nt.links.new(d_.outputs[0],o_.inputs[0]); tx=nt.nodes.new('ShaderNodeTexImage'); nt.nodes.active=tx; W=2048; H=int(np.ceil(k/W))

@@ -16,7 +16,7 @@ def pairs(name,n,left,right,row,thick=()):
         a=None if xr is None else find(C,line,xr,dr-.075+RI,1.25,v[0],16.,near=.3); b=None if xl is None else find(C,line,xl,dl+.075-RI,1.25,v[0],16.,near=.3)
         if a is None and b is None: continue
         t=0. if a is None or b is None else math.degrees(math.atan2(b-a,W)); D.append(t); s=(a+b)/2 if a and b else (a or b); T.append([round(s-RF,3),round(t,2),.093 if i in thick else .0755,a is None or b is None])
-    T=[t for i,t in enumerate(T) if i==0 or abs(t[0]-T[i-1][0])>.14]
+    for i in range(1,len(T)): T[i][0]=min(T[i][0],round(T[i-1][0]-.155,3))      # two that seem to touch are kept just apart
     m=float(np.median([t[1] for t in T if not t[3]] or [0.])); T=[[t[0],m if t[3] else float(np.clip(t[1],m-4,m+4)),t[2]] for t in T]; print(name,'inner faces %.3f'%(dl-dr),[(round(v[0]-t[0],2),round(t[1],1)) for t in T]); out[name]=dict(line=row,T=T,mid=(dl+dr)/2)
 # ---- photograph 10
 pairs('bend','q_bend',[27,155,193,253,293,319,345,368,383,400,425,440,455],[1352,1230,1120,1027,977,937,907,885,862,845,832,820,809],'RIGHT',(1,2,3))
@@ -31,5 +31,5 @@ pairs('long','q_long',[35,113,180,245,305,328,372,400,430,455,482,500,523,542,56
 # ---- lanterns: place on the way where a point of known height stands at a pixel
 def on(C,line,x,y,z,s1,reach):
     S,D=np.meshgrid(s1-np.arange(.6,reach,.02),np.arange(-1.,1.01,.02),indexing='ij'); P,w=C.see(along(line,S.ravel(),-D.ravel(),z)); e=np.hypot(P[:,0]-x,P[:,1]-y)+1e6*(w<.3); i=e.argmin(); return float(S.ravel()[i]),float(D.ravel()[i]),float(e[i])
-C,line,v=cam('q_bend'); a=on(C,line,370,80,1.85+v[11],v[0],4.); C,line,v=cam('q_night'); b=on(C,line,868,172,1.85+v[11]-.30,v[0],13.); print('lanterns: 10 at s %.2f d %.2f (%.0f px), 36 at s %.2f d %.2f (%.0f px)'%(a+b)); out['lanterns']=dict(RIGHT=[[a[0],a[1]]],LEFT=[[b[0],b[1]]])
+C,line,v=cam('q_bend'); a=on(C,line,370,80,1.85+v[11],v[0],4.); C,line,v=cam('q_night'); b=on(C,line,868,172,1.66,v[0],10.); print('lanterns: 10 at s %.2f d %.2f (%.0f px), 36 at s %.2f d %.2f (%.0f px)'%(a+b)); out['lanterns']=dict(RIGHT=[[a[0],a[1]]],LEFT=[[b[0],b[1]]])
 json.dump(out,open(H+'/posts.json','w'),indent=0)

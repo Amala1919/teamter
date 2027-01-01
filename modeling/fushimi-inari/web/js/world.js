@@ -30,8 +30,9 @@ export class World {
   mesh(geo, kind, o, scene, mat) { const m = new THREE.Mesh(geo, this.material(kind, o)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.matrixWorld.copy(mat); m.matrixWorld.determinant = () => 1; m.visible = false; m.userData = { kind, o }; scene.add(m); return m; }
   async chunk(f) {      // a block that stands once
     const [a, l] = await Promise.all([this.ld.gz(f), this.ld.gz(f.light[this.hour] || f.light.day)]), b = block(a, f), g = geometry(b), M = matrix(f); g.setAttribute('aE', new THREE.BufferAttribute(this.lamp(l, f.nv), 4, true)); const box = new THREE.Box3(new V3(...f.box.slice(0, 3)), new V3(...f.box.slice(3)));
-    const m = this.mesh(g, f.b, {}, this.scene, M), s = this.mesh(g, f.b === 'leaf' ? 'leaf' : 'solid', { shadow: true }, this.shade, M); m.renderOrder = f.b === 'land' ? 3 : 1; this.blocks.push({ f, m, s, g, box, mid: box.getCenter(new V3()), half: box.getSize(new V3()).multiplyScalar(.5) }); this.drop(g);
+    const m = this.mesh(g, f.b, {}, this.scene, M), s = this.mesh(g, f.b === 'leaf' ? 'leaf' : 'solid', { shadow: true }, this.shade, M); m.renderOrder = f.b === 'land' ? 3 : 1; const k = { f, m, s, g, box, mid: box.getCenter(new V3()), half: box.getSize(new V3()).multiplyScalar(.5) }; this.blocks.push(k); this.drop(g); return k;
   }
+  unblock(k) { const i = this.blocks.indexOf(k); if (i < 0) return; this.blocks.splice(i, 1); this.scene.remove(k.m); this.shade.remove(k.s); k.g.dispose(); }
   lamp(u8, n) { const o = new Uint8Array(n * 4), r = planes(u8, 0); for (let c = 0; c < 4; c++) r.u8(o, n, 4, c); return o; }
   drop(g) { const e = function () { this.array = new this.array.constructor(0); }; for (const k in g.attributes) if (k !== 'aI') { const a = g.attributes[k]; a.onUpload(e); } g.index.onUpload(e); }      // the graphics card has its own copy
   async copies() {      // matrices, facts and light of everything that stands often
@@ -59,9 +60,10 @@ export class World {
     own.sp = data(T, v, n * 3, THREE.RGBAFormat, THREE.FloatType); own.strip = data(new Float32Array(s.strips.flat()), 10, n, THREE.RGBAFormat, THREE.FloatType); own.toJSON = () => 'shapes' + v;
   }
   // ---- pictures
-  async surfaces(full) {
-    const q = this.q, n = this.man.layers.length, mk = () => { this.la?.free(); this.ln?.free(); this.la = new Layers(this.r, n, q.tex[0], { aniso: q.aniso }); this.ln = new Layers(this.r, n, q.tex[1], { srgb: false, aniso: q.aniso }); this.U.uA.value = this.la.tex; this.U.uN.value = this.ln.tex; this.texKey = q.tex.join(); this.fullLay = {}; }; if (this.texKey !== q.tex.join()) { mk(); full = false; }
-    const job = this.texJob = (this.texJob || 0) + 1; for (const k of full ? [1] : [0]) { const L = this.man.layers.map((l, i) => i).filter(i => !this.fullLay[i]); await pool(L, async i => { const l = this.man.layers[i], [a, b] = await Promise.all([this.ld.bitmap(l.a[k]), this.ld.bitmap(l.n[k])]); if (job !== this.texJob) return; this.la.set(i, a); this.ln.set(i, b); if (k) this.fullLay[i] = 1; }, k ? 2 : 6); }
+  async surfaces(full) {      // the old pictures stay until the small ones of the new size are in place
+    const q = this.q, n = this.man.layers.length, key = q.tex.join(), job = this.texJob = (this.texJob || 0) + 1, fresh = this.texKey !== key; let la = this.la, ln = this.ln; if (fresh) { la = new Layers(this.r, n, q.tex[0], { aniso: q.aniso }); ln = new Layers(this.r, n, q.tex[1], { srgb: false, aniso: q.aniso }); full = false; } const done = fresh ? {} : this.fullLay, k = full ? 1 : 0;
+    await pool(this.man.layers.map((l, i) => i).filter(i => !done[i]), async i => { const l = this.man.layers[i], [a, b] = await Promise.all([this.ld.bitmap(l.a[k]), this.ld.bitmap(l.n[k])]); if (job !== this.texJob) return; la.set(i, a); ln.set(i, b); if (k) done[i] = 1; }, k ? 2 : 6);
+    if (fresh) { if (job !== this.texJob) { la.free(); ln.free(); return; } this.la?.free(); this.ln?.free(); this.la = la; this.ln = ln; this.U.uA.value = la.tex; this.U.uN.value = ln.tex; this.texKey = key; this.fullLay = done; }
   }
   async leaves() { const q = this.q, P = this.man.leaf.pages; if (this.ll?.size === q.leaf) return; const old = this.ll, l = new Layers(this.r, P.length, q.leaf, { repeat: false, aniso: 2 }); await pool(P, async (p, i) => l.set(i, await this.ld.bitmap(p)), 4); this.ll = l; this.U.uLeaf.value = l.tex; old?.free(); }
   async sheets() { const q = this.q, P = this.man.sheets; if (!P.length || this.ls?.size === q.sheet) return; const old = this.ls, l = new Layers(this.r, P.length, q.sheet, { repeat: false }); await pool(P, async (p, i) => l.set(i, await this.ld.bitmap(p)), 2); this.ls = l; this.U.uSheet.value = l.tex; old?.free(); }
@@ -70,10 +72,10 @@ export class World {
     const t = data(T, e.w, e.h, THREE.RGBAFormat, THREE.FloatType, 'RGBA16F', true); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; let s = [0, 0, 0], w = 0; for (let y = 0; y < e.h * .93; y += 4) { const g = Math.sin(y / e.h * 96 * rad); for (let x = 0; x < e.w; x += 8) { const o = (y * e.w + x) * 4; for (let c = 0; c < 3; c++) s[c] += T[o + c] * g; w += g; } } t.userData = { mean: s.map(x => x / w) }; return this.skies[k] = t; }
   // ---- hour and place: the sun stands a little higher over the forest than over the approach
   setLight(x) {
-    const U = this.U, S = this.man.sun, t0 = Math.min(1, Math.max(0, (x - 70) / 28)), t = Math.round(t0 * t0 * (3 - 2 * t0) * 24) / 24, day = this.hour === 'day', az = S.a.az + (S.f.az - S.a.az) * t, el = S.a.el + (S.f.el - S.a.el) * t; if (this.lk === t + this.hour) return false; this.lk = t + this.hour; U.uSunD.value.copy(sunDir(az, el)); U.uSun.value.copy(sunLight(el)); U.uDay.value = day ? 1 : 0; U.uLamp.value = day ? 0 : 1; if (!day) U.uSun.value.set(0, 0, 0); U.uGain.value = 1 / (this.man.light.gain[this.hour] || 1);
+    const U = this.U, S = this.man.sun, t0 = Math.min(1, Math.max(0, (x - 70) / 28)), t = Math.round(t0 * t0 * (3 - 2 * t0) * 24) / 24, day = this.hour === 'day', az = S.a.az + (S.f.az - S.a.az) * t, el = S.a.el + (S.f.el - S.a.el) * t; if (this.lk === t + this.hour) return false; this.lk = t + this.hour; this.lt = t; U.uSunD.value.copy(sunDir(az, el)); U.uSun.value.copy(sunLight(el)); U.uDay.value = day ? 1 : 0; U.uLamp.value = day ? 0 : 1; if (!day) U.uSun.value.set(0, 0, 0); U.uGain.value = 1 / (this.man.light.gain[this.hour] || 1);
     const sk = day ? (t > .5 && this.skies.f ? this.skies.f : this.skies.a) : this.skies.dusk || this.skies.a; U.uSky.value = sk; this.skyNow = sk; this.mist(); return true;
   }
-  mist(m = this.haze) { this.haze = m ?? 0; const s = this.skyNow?.userData.mean || [1, 1.4, 2]; this.U.uMist.value.set(50, 15, .0006 + .020 * this.haze * this.haze + .004 * this.haze, .55); this.U.uMistC.value.set(...s.map(v => v * .42)); }
+  mist(m = this.haze) { this.haze = m ?? 0; const s = this.skyNow?.userData.mean || [1, 1.4, 2]; this.U.uMist.value.set(50, 15, .0006 + .020 * this.haze * this.haze + .004 * this.haze, .55); const k = this.hour !== 'day' ? [.42, .42, .42] : this.lt > .5 ? [.34, .30, .24] : [.46, .42, .36]; this.U.uMistC.value.set(...s.map((v, i) => v * k[i])); }
   // ---- choice for one picture. box = shadow picture in the axes of the sun, else the cone of view
   cull(eye, planes_, scale, box) {
     const q = this.q, S = box ? 'sh' : 'me', IA = box ? 'is' : 'im', B = this.ball, F = this.facts, n = this.man.copies.n; let tri = 0, calls = 0; const sc = this.U.uSunD.value, detail = scale / q.detail;

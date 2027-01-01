@@ -46,7 +46,7 @@ def stairs():
             dy,dz,g=R.normal(0,.006),R.normal(0,.004),R.uniform(.004,.010); s=i*17+j; tone=np.exp(R.normal(0,.07)); warm=R.normal(0,.02); zt,zb=Z_(i)+dz,Z_(i-1)-.03 if i>1 else -T_-.05; wb=Wave(300+s,.05,.35); wt=Wave(400+s,.2,1.2)
             def shade(P,N,zt=zt,zb=zb,wb=wb,wt=wt):
                 up=np.clip(N[:,2],0,1); f=np.clip(-N[:,1],0,1); h=(zt-P[:,2])/(zt-zb-.03); edge=np.exp(-((zt-P[:,2])/.016)**2)      # dark face with a pale worn edge, grime in the corner below
-                face=(.56+.05*wb(P)-.30*np.clip(h-.72,0,1)+.05*wt(P))*(1-edge)+1.15*edge; back=np.clip((P[:,1]-(Y_(i)+TR-.12))/.12,0,1); top=1.45+.08*wt(P)-.85*back**1.5
+                face=(.56+.05*wb(P)-.45*np.clip((h-.78)/.22,0,1)+.05*wt(P))*(1-edge)+1.15*edge; back=np.clip((P[:,1]-(Y_(i)+TR-.12))/.12,0,1); top=1.68+.08*wt(P)-.95*back**1.5
                 side=.45; v=np.where(up>.5,top,face*f+side*(1-f)*(up<.5)); return g3(v)*A(1+warm,1,1-warm*1.3)*tone
             rbox(m,(a+g/2,Y_(i)+dy,zb),(b-g/2,Y_(i)+TR+.05,zt),'q_step',.013,.05,(.0025,.0015,.0008),shade=shade,size=(.35,.35),skip='zY',chip=.012,seed=s,uv0=(R.uniform(0,2),R.uniform(0,2)))
     # the low kerb of the gate floor and the floor behind it
@@ -60,7 +60,7 @@ def cheeks():
     for s in (-1,1):
         L=5.62; p0=A(0,-7.83,-.08); d=A(0,-math.cos(a),-math.sin(a)); up=A(0,-math.sin(a),math.cos(a)); Ls=[0,1.35,3.4,L] if s<0 else [0,1.75,3.3,L]
         for j,(u0,u1) in enumerate(zip(Ls[:-1],Ls[1:])):
-            w=Wave(500+j+10*s,.3,1.6); w2=Wave(540+j,.05,.3); q=Mesh(); rbox(q,(0,0,-.5),(1,u1-u0-.005,0),'q_smooth',.012,.07,(.0015,.0008,.0005),shade=lambda P,N,w=w,w2=w2:g3((1.02+.04*w(P)-.10*np.clip(w2(P)-.6,0,1))*np.where(N[:,2]>.3,1,.80)),size=(.25,.25),skip='z',seed=j+5)
+            w=Wave(500+j+10*s,.3,1.6); w2=Wave(540+j,.05,.3); q=Mesh(); rbox(q,(0,0,-.5),(1,u1-u0-.005,0),'q_smooth',.012,.07,(.0015,.0008,.0005),shade=lambda P,N,w=w,w2=w2:g3((1.13+.04*w(P)-.10*np.clip(w2(P)-.6,0,1))*np.where(N[:,2]>.3,1,.80)),size=(.25,.25),skip='z',seed=j+5)
             for B in q.b.values():
                 for i_,(P,Nn) in enumerate(zip(B['pos'],B['nrm'])):
                     P=P.astype(float); O=p0+d*(u0+P[:,1:2])+up*P[:,2:]; xi=XI(s,O[:,1]); O[:,0]=xi+s*.45*(P[:,0] if s>0 else 1-P[:,0]); B['pos'][i_]=O.astype('f4'); B['nrm'][i_]=(Nn@np.stack([A(1,0,0),d,up],1).T).astype('f4')
@@ -110,10 +110,10 @@ def stain(k=.6,lo=.0,drip=.25):
 def kerbs():
     m=Mesh(); R=RNG(8); zl=lambda x:.021*(x-4.)
     X=[3.94,4.90,5.93,6.52,7.35,8.05,8.9]; 
-    def sh(P,N,s): up=N[:,2]>.5; e=np.exp(-((P[:,2]-(-2.145+zl(P[:,0])))/.02)**2); return g3(np.where(up,1.45+.08*SW(P),(.62+.22*SV(P*1.3))*(1-e)+1.15*e))
+    def sh(P,N,s): up=N[:,2]>.5; e=np.exp(-((P[:,2]-(-2.145+zl(P[:,0])))/.02)**2); mo=(np.exp(-((P[:,2]-(-2.285+zl(P[:,0])))/.03)**2)*np.clip(.3+.8*SW(P*1.7),0,1)*(~up))[:,None]; return (1-mo*A(.15,.25,.75))*g3(np.where(up,1.45+.08*SW(P),(.66+.10*SV(P*1.3))*(1-e)+1.05*e))
     course(m,-13.5,-2.37,-2.135,X,.42,seed=3,tone=(.92,1.08),shade=sh,zf=zl,mat='q_step',chip=.02,r=.022,amp=(.008,.006,.003),size=(.6,.6))
-    def sh2(P,N,s): up=N[:,2]>.5; b=np.clip(.75*SW(P*1.2+.3)+.25+.3*np.clip((P[:,0]-6.4)/.3,0,1),0,1); return g3(np.where(up,1.45,1.35-1.05*b*np.clip(.55+.5*SV(P*1.6),0,1)))
-    course(m,-13.06,-2.19,-1.965,[4.69,6.55,8.4,10.],.26,seed=4,tone=(.98,1.05),shade=sh2,zf=lambda x:.024*(x-5.),mat='q_step',chip=.008,size=(.5,.5))
+    def sh2(P,N,s): up=N[:,2]>.5; b=np.clip(.60*SW(P*1.2+.3)+.10+.55*np.clip((P[:,0]-6.45)/.15,0,1),0,1)*.8; return g3(np.where(up,1.45,1.35-1.05*b*np.clip(.55+.5*SV(P*1.6),0,1)))
+    course(m,-13.06,-2.19,-1.965,[4.72,6.55,8.4,10.],.26,seed=4,tone=(.98,1.05),shade=sh2,zf=lambda x:.024*(x-5.),mat='q_step',chip=.008,size=(.5,.5))
     # left: low kerb before the basin house, plinth of the lantern
     course(m,-13.33,-2.36,-2.245,split(-8.3,-5.2,.9,1.5,R),.16,seed=5,tone=(.75,.95),r=.014,mat='q_step',size=(.8,.8)); course(m,-13.47,-2.36,-2.118,[-5.42,-4.52],.55,seed=6,tone=(.98,1.),shade=lambda P,N,s:g3(np.where(N[:,2]>.5,1.5,.85+.1*SV(P))),r=.02,mat='q_step',chip=.02)
     return m
@@ -123,14 +123,14 @@ def terraces():
     # left, upper wall: cover stones, two courses of pale stones of all shapes
     course(m,-7.72,-.19,-.045,split(-15,-4.5,1.1,1.9,R),.40,seed=21,tone=(.95,1.15),shade=stain(.42,.0),size=(.6,.7),r=.01,amp=(.003,.003,.001),chip=.008); 
     Y=-7.62; m.box((-15,Y+.05,-1.4),(-4.5,Y+.1,-.15),'soil',tint=(.3,.28,.25),skip='xXYzZ')
-    for k,(z0,z1) in enumerate(((-.40,-.20),(-.60,-.41),(-.86,-.61),(-1.2,-.87))): course(m,Y,z0,z1,split(-15,-4.5,.30,.95,R),.2,seed=22+k,tone=(1.15,1.65),shade=stain(.42,-.22,.5),cream=.13,r=.012,amp=(.006,.006,.002),gap=.004,size=(.9,.8))
+    for k,(z0,z1) in enumerate(((-.40,-.20),(-.60,-.41),(-.86,-.61),(-1.2,-.87))): course(m,Y,z0,z1,split(-15,-4.5,.30,.95,R),.2,seed=22+k,mat='q_smooth',tone=(.62,.92),shade=stain(.42,-.22,.5),cream=.13,r=.012,amp=(.006,.006,.002),gap=.004,size=(.9,.8))
     # left, lower wall: large dark blocks, run with black
     course(m,-9.02,-1.265,-1.14,split(-15,-4.5,1.2,2.,R),.45,seed=31,tone=(.95,1.15),shade=stain(.5,.0),size=(.7,.8),r=.01,amp=(.003,.003,.001),chip=.008); Y=-8.95; m.box((-15,Y+.05,-2.5),(-4.5,Y+.1,-1.2),'soil',tint=(.3,.28,.25),skip='xXYzZ')
     for k,(z0,z1) in enumerate(((-1.60,-1.27),(-1.95,-1.605),(-2.36,-1.955))): course(m,Y,z0,z1,split(-15,-4.5,.7,1.3,R),.2,seed=32+k,tone=(.60,.72),shade=stain(.55,.12,.16),r=.010,gap=.004,amp=(.004,.004,.002),chip=.006,size=(.7,1.0),cream=-.02)
     # right: cover stones, a course of pale blocks, below them rough dark stones with moss
     course(m,-7.42,-.235,-.085,split(4.55,16,1.2,2.,R),.40,seed=41,tone=(.68,.85),shade=stain(.5,.1),size=(1,1),r=.012,amp=(.004,.003,.001),chip=.01); Y=-7.32; m.box((4.55,Y+.06,-1.7),(16,Y+.1,-.15),'soil',tint=(.28,.26,.22),skip='xXYzZ')
-    X=split(4.55,16,.26,.52,R); course(m,Y,-.60,-.245,X,.2,seed=42,tone=(1.15,1.6),shade=stain(.70,-.05,.35),cream=.09,r=.016,amp=(.008,.007,.003),gap=.008,size=(1.2,1))
-    for k,(z0,z1) in enumerate(((-.96,-.61),(-1.30,-.97),(-1.7,-1.31))): course(m,Y-.01*k,z0,z1,split(4.55,16,.42,.95,R),.25,seed=43+k,tone=(.55,.95),shade=stain(.72,.25,.5),r=.05,amp=(.03,.018,.004),gap=.03,size=(3.0,1.2),step=.05)
+    X=split(4.55,16,.26,.52,R); course(m,Y,-.60,-.245,X,.2,seed=42,tone=(.95,1.35),shade=stain(.70,-.05,.35),cream=.09,r=.016,amp=(.008,.007,.003),gap=.008,size=(1.2,1))
+    for k,(z0,z1) in enumerate(((-.96,-.61),(-1.30,-.97),(-1.7,-1.31))): course(m,Y-.01*k,z0,z1,split(4.55,16,.42,.95,R),.25,seed=43+k,tone=(.50,.78),shade=stain(.72,.25,.5),r=.05,amp=(.03,.018,.004),gap=.03,size=(3.0,1.2),step=.05)
     return m
 def sheet_(m,f,X,Y,mat,shade=None,size=(1,1)):
     """ground as a height field; rows run away from the viewer"""
@@ -180,11 +180,11 @@ def setts():
             x0=4.0+1.41*ix; y0=-26.5+iy*s*1.02; n=11+iy%2
             for j in range(n):
                 a=(j-(n-1)/2)*s*1.0/rad; x=x0+rad*math.sin(a); y=y0+rad*(math.cos(a)-1); 
-                if y<-25 or y>-13.53 or x<Rr(y)+.05: continue
+                if y<-25 or y>-13.53 or x<Rr(y)+.01: continue
                 T.append((R.integers(6),place((x+R.normal(0,.003),y+R.normal(0,.003),zg(x)+R.normal(0,.003)),-a+R.normal(0,.05)+math.pi/2*R.integers(4)),np.exp(R.normal(0,.055))))
     from wood import many
     for v in range(6): Q=[(M,t) for i,M,t in T if i==v]; many(m,k[v],[q[0] for q in Q],tint=[(q[1],q[1],q[1]*1.0) for q in Q])
-    sheet_(m,lambda X,Y:zg(X)-.022,np.linspace(3.0,18,40),np.linspace(-26,-13.4,40),'q_pave',lambda P:g3(np.full(len(P),.30))); print('setts',len(T)); return m
+    sheet_(m,lambda X,Y:zg(X)-.022,np.linspace(3.0,18,40),np.linspace(-26,-13.4,40),'q_pave',lambda P:g3(np.full(len(P),.50))); print('setts',len(T)); return m
 # ---- small things ------------------------------------------------------------------------------------------------------------------
 def feet():
     """stones below the two red lanterns, the dark stone with the inscription side turned away, the fence of the gate floor"""
@@ -194,11 +194,11 @@ def feet():
         if x<0: rbox(m,(x-.74,-12.9,z-.80),(x+1.3,-11.3,z-.66),'q_stone',.02,.07,(.004,.003,.001),shade=lambda P,N:g3(np.where(N[:,2]>.5,.95,.6)),size=(.6,.5),seed=9)
     # dark slab, run with white
     w=Wave(830,.05,.4); w2=Wave(831,.02,.09)
-    def dark(P,N): v=np.clip(w(P*A(3.5,1.,.06))*.55+.30*w2(P*A(1.6,1,.10))+.55*np.exp(-((P[:,0]-8.40)/.10)**2)+.3*np.exp(-((P[:,0]-8.68)/.05)**2)-.20,0,1); return A(.17,.16,.175)*(1-v[:,None])+A(.55,.60,.66)*v[:,None]
-    q=Mesh(); rbox(q,(8.13,-8.64,-.62),(9.19,-8.36,1.30),'q_stone',.03,.05,(.012,.006,.002),shade=dark,size=(.5,.2),chip=.02,skip='z',seed=3)
+    def dark(P,N): v=np.clip(w(P*A(3.5,1.,.06))*.55+.30*w2(P*A(1.6,1,.10))+.55*np.exp(-((P[:,0]-8.40)/.10)**2)+.3*np.exp(-((P[:,0]-8.68)/.05)**2)-.20,0,1); return A(.105,.10,.115)*(1-v[:,None])+A(.40,.44,.50)*v[:,None]
+    q=Mesh(); rbox(q,(8.13,-8.64,-.62),(9.19,-8.36,1.30),'q_smooth',.02,.04,(.008,.004,.001),shade=dark,size=(.5,.2),chip=.02,skip='z',seed=3)
     for B in q.b.values():
         for P in B['pos']: P[:,2]+=((P[:,2]+.62)/1.92*(.10*(P[:,0]-8.13)+.03*np.sin(P[:,0]*9))).astype('f4')
-    m.join(q); rbox(m,(7.72,-8.95,-1.45),(9.50,-8.05,-.56),'q_stone',.03,.08,(.008,.005,.002),shade=lambda P,N:g3(.34+.05*SW(P)),size=(.8,.6),seed=6,chip=.015)
+    m.join(q); rbox(m,(7.72,-8.95,-1.45),(9.50,-8.05,-.56),'q_smooth',.02,.08,(.004,.003,.001),shade=lambda P,N:g3(.155+.03*SW(P)),size=(.8,.6),seed=6,chip=.015)
     # fence of stone posts with a flat rail behind the hedges, barrels behind it stand on wood
     for a,b in ((-15.,-4.95),(5.2,16.)):
         course(m,-6.36,.60,.745,split(a,b,1.3,1.9,R),.24,seed=int(95+a),tone=(.66,.85),shade=stain(.45,.05),size=(1.2,1))
@@ -216,7 +216,7 @@ def things_():
     a,b=A(-9.6,-13.12,-1.68),A(-5.57,-13.5,-1.655); n=18; L=b-a
     for i in range(n): p,q=a+L*i/n,a+L*(i+1)/n; s=lambda t:A(0,0,-.012*math.sin(math.pi*t)); tube(m,[p+s(i/n),q+s((i+1)/n)],.0155,W_ if i%2 else 'cloth_red',12,ends=False,tint=(1.1,1.12,1.15) if i%2 else (1.2,1.3,1.3))
     # notice: how to use the basin, invented drawing of lines only
-    F=frame((-8.95,-12.45,-1.0),(1,0,0),(0,0,1),(0,-1,0)); plate(m,rect(-.60,0,.66,.52),.012,W_,.002,1,F,tint=(.62,.66,.74)); R=RNG(7)
+    F=frame((-8.95,-12.45,-1.0),(1,0,0),(0,0,1),(0,-1,0)); plate(m,rect(-.60,0,.66,.52),.012,W_,.002,1,F,tint=(.40,.43,.49)); R=RNG(7)
     from halls.fittings import letters_gilt
     for i,c in enumerate('つかいかた'): g=letters_gilt(c,.085,.085,seed=50+i); plate(m,affinity.translate(g,.02+i*.105,.43),.003,'sumi',0,1,F@move(0,0,.0115),back=False)
     for k,(x,y) in enumerate(((-.05,.20),(.22,.18),(.47,.19))):
@@ -230,17 +230,26 @@ def things_():
     from halls.gate import ROOF
     for s in (-1,1):
         t=np.linspace(0,1,40); x=5.25+.25*t+.95*t**2.2; y=.30+(3.9-.30)*t**1.25; z=ROOF.F(6.2-y,8.29-x); P=np.c_[s*x,-y,z+.035]; P=gate_z(P); tube(m,P,.017,'iron',8,tint=(9,9,9)); tube(m,gate_z(np.array([(s*5.25,-.31,13.05),(s*5.25,-.42,13.35),(s*5.25,-.30,13.62)],float)),.014,'iron',6,tint=(4,3.8,3.6))
-    for x0,x1,zz in ((-8.06,-7.35,1),(7.62,8.15,1)): t=np.linspace(0,1,14); tube(m,np.c_[x0+(x1-x0)*(1-t if x0<0 else t),-.30-1.5*t,4.62-.75*t+.02],.013,'iron',7,tint=(8,8.5,9))
+    for p,q in ((on(957,438,1,-.30),on(990,476,1,-1.8)),(on(318,443,1,-.30),on(286,490,1,-1.9))): t=np.linspace(0,1,14)[:,None]; P=p+(q-p)*t; P[:,2]-=.05*np.sin(np.pi*t[:,0]); tube(m,P,.014,'paper',7,tint=(.55,.55,.56))
     return m
 def notes():
     """small signs and papers: two plates at the posts of the passage, a wooden board behind the hedge, four paper zigzags"""
     m=Mesh(); R=RNG(17)
     for u in (561,720):
-        c=on(u,609,1,-3.05); M=frame(c,(1,0,0),(0,0,1),(0,-1,0)); plate(m,rect(-.075,-.16,.075,.17),.02,'paper',.004,1,M,tint=(1.1,1.1,1.1)); plate(m,rect(-.045,-.12,.045,.13),.022,'cloth_red',.002,1,M,back=False,tint=(1.3,2.,2.)); plate(m,rect(-.012,-.09,.012,.10),.024,'paper',0,1,M,back=False)
+        c=on(u,609,1,-3.05); M=frame(c,(1,0,0),(0,0,1),(0,-1,0)); plate(m,rect(-.05,-.15,.05,.12),.02,'paper',.004,1,M,tint=(1.1,1.1,1.1)); plate(m,rect(-.030,-.115,.030,.09),.022,'cloth_red',.002,1,M,back=False,tint=(1.3,2.,2.)); plate(m,rect(-.008,-.09,.008,.07),.024,'paper',0,1,M,back=False)
     c=on(213,598,1,-7.15); M=frame(c,(1,0,0),(0,0,1),(0,-1,0)); plate(m,Polygon([(-.14,-.30),(.14,-.30),(.14,.20),(0,.27),(-.14,.20)]),.025,'wood_hinoki',.004,1,M,tint=(.95,.80,.52)); plate(m,Point(0,-.14).buffer(.085).difference(Point(0,-.14).buffer(.062)),.028,'sumi',0,1,M,back=False); plate(m,affinity.rotate(rect(-.07,-.15,.07,-.13),40),.028,'sumi',0,1,M,back=False); plate(m,rect(-.018,-.02,.018,.18),.028,'sumi_old',0,1,M,back=False,tint=(2,2,2))
     for u in (587,622,660,696):
         c=on(u,537,1,13.3); x=0.; 
         for i in range(4): w=.11; P=[(c[0]+x-.02-w/2*(1 if i else .5),c[1],c[2]-.14*(i+1)),(c[0]+x-.02+w/2,c[1],c[2]-.14*(i+1)-.03),(c[0]+x+w/2,c[1],c[2]-.14*i+.02),(c[0]+x-w/2,c[1],c[2]-.14*i+.05)]; m.quad('solid',P,'paper',tint=(1.1,1.1,1.1)); x+=(.045 if i%2 else -.045)
+    for _ in range(26):      # crumbs and bits of leaf on the swept stone
+        x,y=R.uniform(-6.5,6.5),R.uniform(-17.5,-13.7); r=R.uniform(.006,.016); a=R.uniform(0,6.28); m.add('solid',[(x+r*k_*math.cos(a+t),y+r*math.sin(a+t),Z0+.004+.004*(t>2)) for t,k_ in ((0,1.6),(1.6,.6),(3.1,1.5),(4.6,.5))],[(0,1,2),(0,2,3)],[(0,0),(.01,0),(.01,.01),(0,.01)],'wood_dark',nrm=(0,0,1),tint=(1.,.8,.6) if _%3 else (2.5,1.8,.9))
+    for i,u in enumerate((612,624,635,648,660,671,682)):
+        c=on(u+R.normal(0,1),571+R.normal(0,2),1,20.5); tube(m,[c+A(.07*math.sin(t),0,.30*math.cos(t)) for t in np.linspace(0,2*np.pi,16)],.035,'paper',6,tint=(.85,.85,.85),ends=False)
+    for u0,u1 in ((577,597),(608,628),(632,655),(660,678),(688,703)): a_,b_=on(u0,589,1,21.),on(u1,589,1,21.); m.quad('solid',[a_-A(0,0,.12),b_-A(0,0,.12),b_+A(0,0,.12),a_+A(0,0,.12)],'paper',tint=(.55,.54,.52))
+    for u in (588,695): c=on(u,584,1,13.6); rbox(m,(c[0]-.16,13.5,c[2]-.9),(c[0]+.16,13.8,c[2]+.05),'q_shu',.01,.3,(0,0,0),skip='z'); rbox(m,(c[0]-.24,13.45,c[2]+.05),(c[0]+.24,13.85,c[2]+.14),'plaster',.01,.3,(0,0,0),skip='z')
+    for u0,u1 in ((571,601),(603,629),(661,684),(686,714)):
+        a_,b_=on(u0,617.5,1,13.45),on(u1,606,1,13.45); w_,h_=b_[0]-a_[0],b_[2]-a_[2]; n_=max(2,int(round(w_/.155))); plate(m,rect(0,0,w_,h_).difference(unary_union([Point((i_+.5)*w_/n_,h_*.55).buffer(.045,8) for i_ in range(n_)])),.03,'q_shu',.004,1,frame(a_,(1,0,0),(0,0,1),(0,-1,0)),tint=(1.1,1.1,1.1))
+    a_,b_=on(631,607,1,12.9),on(657,600,1,12.9); rbox(m,(a_[0],12.9,a_[2]),(b_[0],13.3,b_[2]),'plaster',.02,.3,(0,0,0),skip='z',tint=(.8,.8,.8))
     return m
 # ---- plants ----------------------------------------------------------------------------------------------------------------------
 def recolor(m,f):
@@ -251,14 +260,14 @@ def hedges():
     """the clipped rows on the walls: shaggy, olive above, dark between the stems, with shoots that stand out"""
     from plants import hedge,coat,dome,azalea
     m=Mesh(); R=RNG(5)
-    def row(x0,x1,y,z,h,seed,ends,base=(1.95,1.32,.50),w=.58,lump=.035):
-        L=x1-x0; q=hedge(L,w,h,(.030,.013),seed,base,mat='grass',foot=.13,rnd=.10,lump=lump,cover=1.25,sprig=.010,ends=ends,deep=.13,old=.07,oldc=(1.9,.75,.55)); v=Wave(seed+60,.4,2.2)
-        recolor(q,lambda b,P,t:t*(g3((.30+.95*np.clip((P[:,2]-.14)/(h*.75),0,1)**1.7)*(1+.16*v(P)))*np.stack([1+.16*np.clip(v(P*1.7),-1,1),np.ones(len(P)),1-.1*np.clip(v(P*1.7),-1,1)],-1) if b=='leaf' else 1.))
+    def row(x0,x1,y,z,h,seed,ends,base=(1.95,1.32,.50),w=.58,lump=.060):
+        L=x1-x0; q=hedge(L,w,h,(.021,.012),seed,base,mat='grass',foot=.13,rnd=.10,lump=lump,cover=1.5,sprig=.030,ends=ends,deep=.13,old=.07,oldc=(1.9,.75,.55)); v=Wave(seed+60,.4,2.2); c2=Wave(seed+160,.035,.13)
+        recolor(q,lambda b,P,t:t*(g3((.62+1.55*np.clip((P[:,2]-.12)/(h*.72),0,1)**1.5)*(1+.16*v(P))*np.exp(.30*c2(P)))*np.stack([1+.16*np.clip(v(P*1.7),-1,1),np.ones(len(P)),1-.1*np.clip(v(P*1.7),-1,1)],-1) if b=='leaf' else 1.))
         for B in q.b.values():
             for P in B['pos']: P[:,2]+=(.025*v(P*A(1,0,0))*np.clip(P[:,2]/h,0,1)).astype('f4')
         m.join(q,place(((x0+x1)/2,y,z)))
-    row(-15,-4.72,-7.42,-.06,.44,11,'r'); row(4.78,7.95,-7.12,-.10,.44,12,'lr',(1.80,1.22,.50)); row(9.3,16.,-7.12,-.10,.46,13,'l',(1.0,1.15,.55)); row(-15,-4.95,-8.72,-1.17,.47,14,'r',(1.75,1.48,.40),.62,.018)
-    q=Mesh(); m_=m; m=q; row(-2.1,2.1,0,-.12,.50,15,'lr',(1.90,1.48,.42),.55,.03); m=m_; t=math.atan2(-1.05+2.02,3.7); m.join(q,frame((-5.14,-10.40,-1.44),(0,math.cos(t),math.sin(t)),(-1,0,0),(0,-math.sin(t),math.cos(t))))
+    row(-15,-4.60,-7.42,-.06,.47,11,'r'); row(4.78,7.95,-7.12,-.10,.44,12,'lr',(1.80,1.22,.50)); row(9.3,16.,-7.12,-.10,.46,13,'l',(1.0,1.15,.55)); row(-15,-4.95,-8.72,-1.17,.47,14,'r',(1.75,1.48,.40),.62,.018)
+    q=Mesh(); m_=m; m=q; row(-2.1,2.1,0,-.12,.50,15,'lr',(.95,.80,.34),.46,.03); m=m_; t=math.atan2(-1.05+2.02,3.7); m.join(q,frame((-5.14,-10.40,-1.44),(0,math.cos(t),math.sin(t)),(-1,0,0),(0,-math.sin(t),math.cos(t))))
     return m
 AZ=[(7.84,-8.6,-1.48,1.15,.75,0),(9.49,-7.6,-1.32,.94,.53,1),(10.48,-8.,-1.34,1.14,.62,2),(7.08,-9.7,-1.64,.96,.58,0),(8.90,-8.55,-1.45,1.,.50,1),(8.30,-9.65,-1.60,.94,.44,2),(9.90,-9.35,-1.52,.92,.42,0),(5.53,-12.62,-2.03,.84,.47,3),(6.22,-11.65,-1.88,.68,.40,4),(6.63,-12.40,-1.95,.84,.53,3),(7.46,-12.0,-1.88,.67,.52,4),(8.09,-12.3,-1.91,1.07,.58,4),(10.9,-8.9,-1.45,.72,.66,1),(11.6,-10.2,-1.6,1.,.6,2)]
 def cull(q,M,c):
@@ -269,8 +278,8 @@ def azaleas():
     from plants import azalea
     m=Mesh(); R=RNG(6); base=[(1.50,1.42,.42),(1.85,1.72,.36),(1.75,1.60,.38),(1.95,1.38,.45),(1.70,1.38,.45)]
     for i,(x,y,z,w,h,c) in enumerate(AZ):
-        q=azalea(w/2,h,40+i,2.0,base=base[c]); v=Wave(640+i,.12,.6); ang=R.uniform(0,6.28); M=place((x,y,z-.02),ang); cull(q,M,A(x,y,z+h*.35))
-        recolor(q,lambda b,P,t:t*(g3((.40+.72*np.clip(P[:,2]/h,0,1)**1.1)*(1+.12*v(P)))*(1+np.clip(v(P*1.4)-.55-(.0 if c==3 else .45),0,1)[:,None]*A(.32,-.22,-.2)) if b=='leaf' else 1.)); m.join(q,M)
+        q=azalea(w/2*1.06,h*1.10,40+i,1.45,base=base[c]); v=Wave(640+i,.12,.6); c2=Wave(740+i,.028,.085); ang=R.uniform(0,6.28); M=place((x,y,z-.02),ang); cull(q,M,A(x,y,z+h*.35))
+        recolor(q,lambda b,P,t,v=v,c2=c2,c=c,h=h:t*(g3((.30+.88*np.clip(P[:,2]/h,0,1)**1.1)*(1+.14*v(P))*np.exp(.36*c2(P)))*(1+np.clip(v(P*1.4)-.55-(.0 if c==3 else .45),0,1)[:,None]*A(.32,-.22,-.2)) if b=='leaf' else 1.)); m.join(q,M)
     return m
 PADS=[(1188,205,18,12),(1172,212,14,10),(1205,198,14,14),(1216,190,12,11),(1246,186,12,10),(1258,178,8,6),(1262,205,16,12),(1240,212,14,12),(1185,226,16,8),(1202,232,16,8),(1158,250,14,9),(1180,255,16,9),(1195,250,12,8),(1180,274,16,6),(1205,270,12,8),(1255,240,18,10),(1277,226,12,10),(1232,272,16,10),(1185,292,14,8),(1201,300,14,8),(1215,297,10,8),(1165,316,16,8),(1185,319,18,9),(1205,319,14,8),(1262,285,18,13),(1280,280,10,12),(1255,302,14,8),(1215,345,10,9),(1238,350,16,11),(1262,335,16,8),(1280,330,12,10),(1160,355,14,7),(1180,362,16,8),(1200,355,16,8),(1158,371,14,7),(1176,376,18,7),(1205,371,18,8),(1131,378,11,5),(1143,386,12,6),(1156,393,14,7),(1260,370,18,10),(1280,366,12,10),(1150,406,18,10),(1170,401,20,11),(1190,396,20,11),(1205,411,22,13),(1180,416,22,11),(1146,426,16,7),(1166,428,18,7),(1216,391,16,10),(1262,401,16,10),(1278,396,14,10),(1252,421,16,10),(1278,421,14,12)]
 PADF=[(1180,450,26,13),(1206,460,24,12),(1165,466,14,9),(1226,466,18,11),(1256,446,22,14),(1277,456,14,13),(1250,476,26,12),(1142,480,16,7),(1151,491,20,10),(1181,493,26,12),(1216,496,28,12),(1256,491,28,14),(1135,512,12,6),(1161,520,22,9),(1191,523,24,11),(1226,526,26,12),(1263,521,24,14),(1096,546,10,7),(1124,531,20,6),(1191,556,20,11),(1184,573,22,9),(1276,571,18,11),(1200,606,24,9),(1241,621,18,10),(1266,613,18,11)]
@@ -289,14 +298,14 @@ def pines():
         for c,a,b in Pads:
             n=int(np.pi*a*a*dens)+14; r=a*np.sqrt(R.random(n)); f=R.uniform(0,6.28,n); At.append(c+np.c_[r*np.cos(f),r*np.sin(f)*.8,b*(1-(r/a)**2)*R.uniform(-.55,1.0,n)+R.normal(0,.02,n)])
         At=np.concatenate(At); n0=s.grow(R,At,.055,.55,.058,up=.06,keepdir=.45,wob=.18,iters=90,low=low*.8); s.finish(r0,.0032,smooth=1); m=Mesh(); c0=next(c for c in s.ch if c[0]==0); PN.trunk(m,s.P[c0],s.R[c0],R,1.,tint=(.42,.38,.37)); s.ch=[c for c in s.ch if c[0]!=0]; timber(m,s,'bark_kusu',R,'matsu',tint=(.42,.38,.36),moss=.2,q=1.,nmax=60,thick=.02,cut=0.)
-        term=np.array([i for i in range(n0,len(s.P)) if s.main[i]<0 or (s.R[i]<.0062 and R.random()<.45)]); O=s.P[term]; D=unit(s.dir[term]*.7+UP*.75+R.normal(0,.28,(len(term),3))); PC=np.array([p[0] for p in Pads]); PA=np.array([p[1] for p in Pads]); j=np.argmin(np.linalg.norm((O[:,None]-PC[None])*A(1,1,1.5),axis=2)/PA,1); out=unit((O-PC[j])/PA[j][:,None]*A(1,1,.5)+UP*.75); dpt=np.clip((O-PC[j])[:,2]/.2,-.6,1); v=R.normal(0,.12,len(O)); tn=np.exp(R.normal(0,.16,len(O)))*(.62+.40*dpt)*bright; tint=np.c_[tn*(1.15+1.3*np.maximum(v,0)),tn*(1.02+.35*v),tn*(.66-.4*v)]
+        term=np.array([i for i in range(n0,len(s.P)) if s.main[i]<0 or (s.R[i]<.0062 and R.random()<.45)]); O=s.P[term]; D=unit(s.dir[term]*.7+UP*.75+R.normal(0,.28,(len(term),3))); PC=np.array([p[0] for p in Pads]); PA=np.array([p[1] for p in Pads]); j=np.argmin(np.linalg.norm((O[:,None]-PC[None])*A(1,1,1.5),axis=2)/PA,1); out=unit((O-PC[j])/PA[j][:,None]*A(1,1,.5)+UP*.75); dpt=np.clip((O-PC[j])[:,2]/.2,-.6,1); v=R.normal(0,.12,len(O)); tn=np.exp(R.normal(0,.16,len(O)))*(.62+.40*dpt)*bright; tint=np.c_[tn*(1.20+1.3*np.maximum(v,0)),tn*(.86+.35*v),tn*(.74-.4*v)]
         num=40; PN.tufts(m,R,O,D,num,R.uniform(.085,.120,len(O))[np.repeat(np.arange(len(O)),num)],.0052,tint,out,False)
         if candles:
             i=np.where((R.random(len(O))<candles)&(dpt>.3))[0]; 
             for p,d in zip(O[i],D[i]): l=R.uniform(.04,.13); dd=unit(d*.3+UP); tube(m,[p,p+dd*l*.6,p+dd*l],[.0055,.006,.002],'bamboo',5,tint=(2.3,1.5,.7))
         print('tufts',len(O)); M_.join(m,place(foot))
-    tree(3,[(1246,655),(1241,560),(1235,470),(1233,410),(1232,340),(1229,300),(1227,262),(1226,246)],PADS,-8.9,.45,.25,1100,.80,.0,1.2)
-    tree(4,[(1252,640),(1246,590),(1238,540),(1228,500),(1215,470),(1205,455)],PADF,-9.9,.45,.11,1000,1.25,.05,.3)
+    tree(3,[(1246,655),(1241,560),(1235,470),(1233,410),(1232,340),(1229,300),(1227,262),(1226,246)],PADS,-8.9,.45,.25,800,.66,.0,1.2)
+    tree(4,[(1252,640),(1246,590),(1238,540),(1228,500),(1215,470),(1205,455)],[(u,v,a*1.3,b*1.25) for u,v,a,b in PADF],-9.9,.45,.11,700,1.10,.05,.3)
     return M_
 # ---- other coats for things that exist -------------------------------------------------------------------------------------------
 def variant(src,out,mats={},tint={},bend=None,drop=(),size={}):
@@ -318,7 +327,7 @@ def gate_z(P):
     """small corrections read from the picture: the whole 2 % taller, a few floors shifted by centimetres"""
     Q=P.copy(); z=P[:,2]; Q[:,2]=z*1.019+np.interp(z,[0,1.6,4.3,5.7,6.9,7.7,8.6,9.6,13.,14.5],[0,0,.075,.05,.03,-.07,-.03,.02,-.06,-.08]); return Q
 GN=Wave(81,.5,3.); GF=Wave(82,.08,.5)
-def paint_low(P,N,t): v=1+.05*GN(P)+.035*GF(P*A(1,1,.25)); foot=np.clip(1-P[:,2]/2.2,0,1)*np.clip(.5+.6*GN(P*1.7),0,1); return (1+(t-1)*.5)*g3(v)*(1+foot[:,None]*A(.10,.55,.75))
+def paint_low(P,N,t): v=1+.022*GN(P)+.012*GF(P*A(1,1,.25)); foot=np.clip(1-P[:,2]/2.2,0,1)*np.clip(.5+.6*GN(P*1.7),0,1); beam=((P[:,2]>3.25)&(P[:,2]<4.5)&(N[:,1]<-.6)&(np.abs(P[:,0])<4.6))[:,None]; return (1+(t-1)*.5)*g3(v)*(1+foot[:,None]*A(.10,.45,.60))*np.where(beam,A(1.42,1.75,2.1),1.)
 CREAM=(.95,1.12,1.32)      # old gilding under a white sky: pale, not orange
 def plaque_dress(M):
     """the carved frame of the name board: scrolls, gold over deep green and blue"""
@@ -333,22 +342,41 @@ def plaque_dress(M):
 GILT_='gold'; upright_=lambda o:frame(o,(1,0,0),(0,0,1),(0,-1,0))
 def guards(P):
     """the two figures sit higher than built: heads behind the blinds, sleeves and white trousers above the pickets"""
-    Q=P.copy(); d=np.abs(P[:,0])-3.535; k=(np.abs(d)<.98)&(P[:,1]>-1.75)&(P[:,1]<-.14)&(P[:,2]>1.37)&(P[:,2]<3.2); Q[k,0]=np.sign(P[k,0])*3.535+(P[k,0]-np.sign(P[k,0])*3.535)*1.12; Q[k,2]=1.37+.40+(P[k,2]-1.37)*1.12; return Q
+    Q=P.copy(); sx=np.sign(P[:,0]); L=(np.abs(np.abs(P[:,0])-2.35)<.42)&(P[:,1]<-2.875)&(P[:,1]>-3.5)&(P[:,2]<3.72)&(P[:,2]>2.44)
+    Q[L]=np.stack([sx[L]*2.35+(P[L,0]-sx[L]*2.35)*1.10,-2.875+(P[L,1]+2.875)*1.10,3.60+(P[L,2]-3.68)*1.06-.02],-1)
+    C=(np.abs(P[:,0])<1.90)&(P[:,1]<-.05)&(P[:,1]>-.34)&(P[:,2]>2.2)&(P[:,2]<3.60); Q[C,2]=3.555+(P[C,2]-3.585)*.87
+    d=np.abs(P[:,0])-3.535; k=(np.abs(d)<.98)&(P[:,1]>-1.75)&(P[:,1]<-.14)&(P[:,2]>1.37)&(P[:,2]<3.2); Q[k,0]=np.sign(P[k,0])*3.535+(P[k,0]-np.sign(P[k,0])*3.535)*1.12; Q[k,2]=1.37+.40+(P[k,2]-1.37)*1.12; return Q
+def comb(q):
+    """takes the upright pickets out of the red fence: this picture shows rails only"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as CC
+    k=q.names.index('q_shu'); B=q.b['solid']
+    for i,(P,T,mt) in enumerate(zip(B['pos'],B['tri'],B['mat'])):
+        o=sum(B['n'][:i]); T=T-o; z=(mt[:,0]==k)&(np.abs(P[:,1]+5.575)<.14)&(np.abs(P[:,0])<4)
+        if not z.any(): continue
+        _,w=np.unique(np.round(P*2000).astype(int),axis=0,return_inverse=True); w=w.ravel(); n=w.max()+1; E=np.r_[w[T[:,:2]],w[T[:,1:]]]; _,c=CC(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),shape=(n,n)),False); c=c[w]; m_=c.max()+1
+        lo=np.full((m_,3),1e9); hi=-lo
+        for a in range(3): np.minimum.at(lo[:,a],c,P[:,a]); np.maximum.at(hi[:,a],c,P[:,a])
+        h=hi-lo; out=(h[:,2]>.35)&(h[:,0]<.10)&(np.abs((lo+hi)[:,1]/2+5.575)<.12); B['tri'][i]=(T[~out[c[T[:,0]]]]+o); print('pickets',int(out.sum()))
 def outer():
     """the hall behind the passage: ochre blinds, red rails, dark beyond"""
-    Gi=np.linalg.inv(G); q=variant('halls/outer','rm_outer',dict(shu_new='q_shu'),{'wood_hinoki':lambda P,N,t:t*A(.95,.85,.60),'gold':CREAM,'q_shu':(1.05,1.05,1.05)}); B=Gi@plan.at('outer'); m=Mesh(); m.quad('solid',[(-9,6.1,-1),(9,6.1,-1),(9,6.1,5.5),(-9,6.1,5.5)],'sumi_old',tint=(1.1,.9,.8)); m.quad('solid',[(-9,-3.5,1.2),(9,-3.5,1.2),(9,6,1.2),(-9,6,1.2)],'sumi_old'); q.join(m); save('match/rm_outer',q)
-def board(): variant('approach/board_gate','rm_board',{},{'wood_old':(.85,.9,1.05),'wood_hinoki':(1.22,1.55,2.1),'approach':(1.12,1.3,1.6)})
+    Gi=np.linalg.inv(G); q=variant('halls/outer','rm_outer',dict(shu_new='q_shu'),{'wood_hinoki':lambda P,N,t:t*A(1.45,1.20,.70),'gold':CREAM,'q_shu':(1.05,1.05,1.05)}); B=Gi@plan.at('outer'); comb(q); m=Mesh(); m.quad('solid',[(-9,6.1,-1),(9,6.1,-1),(9,6.1,5.5),(-9,6.1,5.5)],'sumi_old',tint=(1.1,.9,.8)); m.quad('solid',[(-9,-3.5,1.2),(9,-3.5,1.2),(9,6,1.2),(-9,6,1.2)],'sumi_old'); q.join(m); save('match/rm_outer',q)
+def board(): variant('approach/board_gate','rm_board',{},{'wood_old':(.55,.58,.70),'wood_hinoki':(1.22,1.55,2.1),'approach':(1.12,1.3,1.6)})
 def gate():
     up=dict(shu_new='q_shu',shu_mid='q_shu_low',hiwada='q_bark',hiwada_cut='q_cut',copper_green='q_patina',green='q_green',gate_cloth='q_cloth',sumi_old='sumi_old'); inp=lambda P:(np.abs(P[:,0])<.66)&(P[:,1]<-2.85)&(P[:,2]>6.4)&(P[:,2]<8.7)
-    tn={'q_shu':paint_low,'q_shu_low':paint_low,'gold':lambda P,N,t:np.where(((P[:,2]>8.0)&(P[:,2]<9.1)&(np.abs(N[:,2])<2))[:,None],A(.66,.66,.52),A(*CREAM)),'plaster':lambda P,N,t:np.where(inp(P)[:,None],t*.35,A(1.10,1.13,1.24)),'q_green':lambda P,N,t:np.where(inp(P)[:,None],A(.34,.34,.55),(1+(t-1)*.3)),'q_patina':(.72,.95,1.0),'copper_brown':(.9,.85,.95),'sumi':lambda P,N,t:np.where(inp(P)[:,None],t*A(1.3,1.4,1.7),t),'iron':(2.5,2.4,2.3),'paper':(1.12,1.06,.72),
+    tn={'q_shu':paint_low,'q_shu_low':paint_low,'gold':lambda P,N,t:np.where(((P[:,2]>8.0)&(P[:,2]<9.1)&(np.abs(N[:,2])<2))[:,None],A(.66,.66,.52),A(*CREAM)),'plaster':lambda P,N,t:np.where(inp(P)[:,None],t*.35,A(1.16,1.24,1.36)),'q_green':lambda P,N,t:np.where(inp(P)[:,None],A(.34,.34,.55),(1+(t-1)*.3)*A(1.45,1.65,1.75)),'q_patina':(.72,.95,1.0),'copper_brown':(1.35,1.55,1.9),'sumi':lambda P,N,t:np.where(inp(P)[:,None],t*A(1.3,1.4,1.7),t),'iron':(2.5,2.4,2.3),'cloth_red':lambda P,N,t:np.where(((P[:,1]<-.14)&(P[:,1]>-1.75))[:,None],np.where((P[:,0]>0)[:,None],t*A(1.6,1.6,1.7)+.02,t*A(2.6,1.9,2.6)),t),'cloth_white':(1.15,1.12,1.1),'paper':(1.12,1.06,.72),
         'gate':lambda P,N,t:np.where((P[:,2]>3.18)[:,None],t*A(1.,1.,1.05),t*A(.88,.72,.42)),'q_cloth':(1.28,1.28,1.34)}
     q=variant('halls/gate','rm_gate',up,tn,guards,size=dict(plaster=(0,.06),q_shu=(.1,.25),q_shu_low=(.1,.35))); d=plaque_dress(place((0,-3.20,7.60))@turn('x',11)); recolor(d,lambda b,P,t:t*A(*CREAM)); q.join(d)
-    for B in q.b.values(): B['pos']=[gate_z(p.astype(float)).astype('f4') for p in B['pos']]
+    k=q.names.index('q_patina')
+    for B in q.b.values():
+        for i,(p,mt,ti) in enumerate(zip(B['pos'],B['mat'],B['tint'])):
+            p=p.astype(float); g_=(mt[:,0]==k)&(np.abs(p[:,0])>7.95)&(np.abs(p[:,1])<3.9)&(p[:,2]>8.0)&(p[:,2]<8.9)
+            if g_.any(): p[g_,0]-=np.sign(p[g_,0])*.17; p[g_,2]+=.14; ti=ti.copy(); ti[g_]*=.35; B['tint'][i]=ti
+            B['pos'][i]=gate_z(p).astype('f4')
     save('match/rm_gate',q); variant('halls/gate_wing','rm_wing',up,tn,gate_z,size=dict(plaster=(0,.1),q_shu=(.1,.3),q_shu_low=(.1,.35)))
 def lantern():
-    def post(P,N,t): k=np.clip(1-(P[:,2]-.5)/.9,0,1)[:,None]; e=np.clip((P[:,2]-1.9)/.3,0,1)[:,None]; return (1+(t-1)*.5)*(1+k*A(.04,.55,.95))*(1-e*A(.16,.50,.55))*g3(1+.04*GF(P))
+    def post(P,N,t): k=np.clip(1-(P[:,2]-.5)/.9,0,1)[:,None]; e=np.clip((P[:,2]-1.9)/.3,0,1)[:,None]; return (1+(t-1)*.5)*(1+k*A(.04,.40,.65))*(1-e*A(.16,.50,.55))*g3(1+.04*GF(P))
     def f(P): Q=P.copy(); k=np.clip((P[:,2]-3.0)/.15,0,1); Q[:,0]*=1+.075*k; return Q
-    variant('props/lantern_red_off','rm_lantern',dict(shu_mid='q_shu_rot',copper_green='q_patina',copper_brown='q_patina'),{'q_shu_rot':post,'gold':lambda P,N,t:np.where(((P[:,2]<2.28)&(np.hypot(P[:,0],P[:,1])>.30))[:,None],t*A(.10,.42,.95),t*A(*CREAM)),'props':(.13,.155,.165),'q_patina':(1.25,1.3,1.35),'green':(1.3,1.45,1.8)},f,drop=('granite_smooth',))
+    variant('props/lantern_red_off','rm_lantern',dict(shu_mid='q_shu_rot',copper_green='q_patina',copper_brown='q_patina'),{'q_shu_rot':post,'gold':lambda P,N,t:np.where(((P[:,2]<2.28)&(np.hypot(P[:,0],P[:,1])>.30))[:,None],t*A(.13,.62,1.35),t*A(*CREAM)),'props':(.13,.155,.165),'q_patina':(1.25,1.3,1.35),'green':(1.3,1.45,1.8)},f,drop=('granite_smooth',))
 def foxes():
     w=Wave(970,.05,.22)
     def skin_(P,N,t): d=np.clip(w(P*A(1,1,.6))*.8+.5*w(P*2.7)-.75,0,1)[:,None]; return A(1,1,1)*(1-.72*d)*g3(1+.10*N[:,2])
@@ -357,12 +385,12 @@ def basin():
     """the near end of the basin house: gable with its thick copper edge, white and red boards, rafters, purlins, painted noses; the rest is out of the picture"""
     from wood import bar,bow,masu,tone,cap,hijiki,arm_shape,stand
     from halls.fittings import letters_gilt
-    m=Mesh(); XG,YR=-7.6,-11.39; RD='q_shu_low'; from scipy.interpolate import PchipInterpolator as I
+    m=Mesh(); XG,YR=-7.6,-11.39; RD='q_shu'; from scipy.interpolate import PchipInterpolator as I
     F_=I([0,.13,.5,1.02,1.58,2.21,2.9,3.54,4.0],[3.36,3.28,2.74,2.31,2.03,1.81,1.70,1.70,1.74]); K_=I([0,.34,.83,1.28,2.17,2.64,3.3,3.9],[3.30,2.85,2.27,1.95,1.60,1.45,1.36,1.38]); prof=lambda y:np.where(y<YR,F_(np.clip(YR-y,0,4.)),K_(np.clip(y-YR,0,3.9)))
-    Zr=lambda x,y:prof(y)+np.clip(np.abs(y-YR)/1.1,0,1)*(-.36*(1-np.exp(-np.maximum(XG-.45-x,0)/1.0))+.11*np.exp(-((XG-.42-x)/.22)**2))+.02      # rows sink towards the middle of the house and roll over at the verge
+    Zr=lambda x,y:prof(y)+np.where(y<YR,np.clip((YR-y)/1.1,0,1),0)*(-.36*(1-np.exp(-np.maximum(XG-.45-x,0)/1.0))+.11*np.exp(-((XG-.42-x)/.22)**2))+.02      # rows sink towards the middle of the house and roll over at the verge
     R=RNG(33)
     for s,D in ((-1,3.95),(1,3.85)):      # copper sheets in rows, lapped; a dark line under every lap
-        nr=40; ds=np.linspace(D,.10,nr+1)
+        nr=31; ds=np.linspace(D,.10,nr+1)
         for i in range(nr):
             c=[XG+.0]; 
             while c[-1]>-16: c.append(c[-1]-R.uniform(.55,.75) if len(c)>1 else XG-.30-.25*(i%2))
@@ -378,10 +406,10 @@ def basin():
             for P in (lo,hi): P[:,1]=np.minimum(P[:,1],YR) if a==0 else np.maximum(P[:,1],YR)
             skin(m,np.stack([lo,hi]),mat,tint=tint,size=size); in_=lo.copy(); in_[:,0]-=th; skin(m,np.stack([in_,lo]),mat,tint=tuple(.8*q for q in tint),size=size)
     for k,(x,t0,t1) in enumerate(((XG,-.01,.07),(XG-.015,.07,.15),(XG-.03,.15,.215))): band(x,t0,t1,.30,'q_patina',(1.15,1.2,1.15) if k==0 else (.55,.62,.62) if k==1 else (.85,.9,.9))
-    band(XG-.05,.205,.30,.1,'sumi_old',(.9,.9,1.)); band(XG-.10,.30,.42,.08,'plaster',(1.1,1.1,1.16),(0,.1)); band(XG-.15,.42,.52,.05,RD); band(XG-.18,.52,.66,.07,RD,(.9,.85,.85)); band(XG-.20,.655,.69,.06,'sumi',(2.2,2.2,3.0))
+    band(XG-.05,.205,.31,.1,'sumi_old',(.9,.9,1.)); band(XG-.10,.31,.385,.08,'plaster',(.95,.95,1.0),(0,.1)); band(XG-.15,.385,.52,.05,RD); band(XG-.18,.52,.60,.07,RD,(.9,.85,.85)); band(XG-.20,.595,.63,.06,'sumi',(2.2,2.2,3.0))
     # under the roof: white boards, rafters, purlins
     for s,D in ((-1,3.7),(1,3.6)):
-        y=YR+s*np.linspace(.02,D,24); z=prof(y)-.56+.48*np.clip((np.abs(y-YR)-.25)/1.6,0,1); X=A(-16,XG-.34); P=np.stack([np.c_[np.full(2,X),np.full(2,a),np.full(2,b)] for a,b in zip(y,z)]); q=Mesh(); skin(q,P,'plaster',flip=s<0,tint=(1.0,1.0,1.06),size=(0,.1)); m.join(q)
+        y=YR+s*np.linspace(.02,D,24); z=prof(y)-.56+(.50 if s>0 else .0)*np.clip((np.abs(y-YR)-.25)/1.6,0,1)*(1-.75*np.clip((np.abs(y-YR)-2.05)/1.2,0,1)); X=A(-16,XG-.34); P=np.stack([np.c_[np.full(2,X),np.full(2,a),np.full(2,b)] for a,b in zip(y,z)]); q=Mesh(); skin(q,P,'plaster',flip=s<0,tint=(1.0,1.0,1.06),size=(0,.1)); m.join(q)
         for i in range(22): x=XG-.62-.44*i; bow(m,np.c_[np.full(24,x),y,z-.085],.12,.08,RD)
     zp=lambda y:float(prof(np.array(y)))-.60-.14
     for y,x1,z in ((YR,-7.98,zp(YR)-.20),(-9.45,-8.28,1.21),(-13.35,-7.87,1.15)): bar(m,(-16,y,z),(x1,y,z),.24,.34 if y>-13 else .26,RD,b=.01); cap(m,(x1,y,z),(1,0,0),.24,.34 if y>-13 else .26,.05,M=None)
@@ -401,9 +429,9 @@ def basin():
     M=frame((-9.52+.10,-11.55,.89),(0,1,0),(0,0,1),(1,0,0)); g=Polygon([(-.72,0),(-.55,.02),(-.42,.30),(-.20,.46),(.20,.46),(.42,.30),(.55,.02),(.72,0),(.72,-.02),(-.72,-.02)]); plate(m,g,.10,RD,.01,2,M@move(0,0,-.05)); gi=Polygon([(-.40,.02),(-.30,.27),(-.14,.38),(.14,.38),(.30,.27),(.40,.02)]); plate(m,gi.buffer(.018),.008,'plaster',.001,1,M@move(0,0,.051)); plate(m,gi,.012,'sumi',.001,1,M@move(0,0,.051),tint=(1.2,2.4,7.))
     for x,y,r,c,tt in ((0,.27,.075,'cloth_red',(1.5,5.,5.)),(-.17,.20,.075,'green',(1.5,1.9,2.4)),(.17,.20,.075,'green',(1.5,1.9,2.4)),(-.26,.08,.06,'sumi',(4,9,26)),(.26,.08,.06,'sumi',(4,9,26)),(-.08,.09,.065,'green',(2.,2.6,3.2)),(.08,.09,.065,'sumi',(4,9,26))): t=np.linspace(0,2.6*np.pi,26); k=r*(1-.85*t/t[-1]); tube(m,[(M@A(x+a*math.cos(b),y+a*math.sin(b),.066,1))[:3] for a,b in zip(k,t)],np.linspace(.016,.008,26),c,6,tint=tt)
     # pendant: pale pink with gilt rim
-    o=Polygon([(-.10,.34),(.10,.34),(.15,.22),(.09,.10),(.19,.02),(.21,-.12),(.12,-.22),(.03,-.24),(0,-.31),(-.03,-.24),(-.12,-.22),(-.21,-.12),(-.19,.02),(-.09,.10),(-.15,.22)]).buffer(.02).buffer(-.02).difference(unary_union([Point(-.09,-.09).buffer(.028),Point(.09,-.09).buffer(.028)])); M=frame((-7.84,YR,2.02),(0,1.45,0),(0,0,1.45),(1,0,0)); plate(m,o,.05,'cloth_white',.006,2,M,tint=(1.25,.72,.68)); plate(m,o.buffer(.016).difference(o.buffer(-.012)),.046,'gold',.004,1,M,tint=CREAM); lathe(m,[(.065,0),(.06,.02),(.03,.03),(0,.032)],'sumi',M=M@move(0,.20,.05),n=20,tint=(1.5,1.5,1.8))
+    o=Polygon([(-.10,.34),(.10,.34),(.15,.22),(.09,.10),(.19,.02),(.21,-.12),(.12,-.22),(.03,-.24),(0,-.31),(-.03,-.24),(-.12,-.22),(-.21,-.12),(-.19,.02),(-.09,.10),(-.15,.22)]).buffer(.02).buffer(-.02).difference(unary_union([Point(-.09,-.09).buffer(.028),Point(.09,-.09).buffer(.028)])); gp=on(113,473,0,-7.70); M=frame(gp,(0,1.2,0),(0,0,1.15),(1,0,0)); plate(m,o,.05,'cloth_white',.006,2,M,tint=(1.25,.72,.68)); plate(m,o.buffer(.016).difference(o.buffer(-.012)),.046,'gold',.004,1,M,tint=CREAM); lathe(m,[(.065,0),(.06,.02),(.03,.03),(0,.032)],'sumi',M=M@move(0,.20,.05),n=20,tint=(1.5,1.5,1.8))
     # ridge: three layers, end block with a ring and a folded gable
-    for z0,z1,w,c in ((3.34,3.46,.52,(.45,.55,.55)),(3.46,3.51,.60,(1.7,1.75,1.5)),(3.51,3.68,.50,(.42,.52,.52)),(3.68,3.76,.62,(1.6,1.7,1.5))): bar(m,(-16,YR,z0),(-8.06,YR,z0),w,z1-z0,'q_patina',b=.012,tint=c)
+    for z0,z1,w,c in ((3.34,3.46,.52,(.34,.40,.42)),(3.46,3.51,.60,(1.7,1.75,1.5)),(3.51,3.68,.50,(.32,.40,.42)),(3.68,3.76,.62,(1.5,1.6,1.4))): bar(m,(-16,YR,z0),(-8.06,YR,z0),w,z1-z0,'q_patina',b=.012,tint=c)
     e=Polygon([(-.34,-.02),(.34,-.02),(.34,.42),(.20,.50),(-.20,.50),(-.34,.42)]); M=frame((-8.20,YR,3.36),(0,1,0),(0,0,1),(1,0,0)); plate(m,e,.44,'q_patina',.02,2,M,tint=(.75,.85,.82)); 
     for s in (-1,1): bar(m,(M@A(0,.44,.44,1))[:3],(M@A(s*.30,.06,.44,1))[:3],.05,.045,'q_patina',up=(1,0,0),tint=(1.2,1.25,1.2)); bar(m,(M@A(0,.33,.44,1))[:3],(M@A(s*.22,.05,.44,1))[:3],.03,.035,'q_patina',up=(1,0,0),tint=(.5,.6,.6))
     for M2 in (M@move(0,.10,.44),frame((-8.0,YR-.345,3.60),(1,0,0),(0,0,1),(0,-1,0))): lathe(m,[(.085,0),(.085,.025),(.060,.025),(.055,.006),(.02,.008),(0,.01)],'q_patina',M=M2,n=24,tint=(1.5,1.6,1.5))
@@ -417,11 +445,11 @@ def basin():
 part_=lambda f,*a,**k:(lambda q:(f(q,*a,**k),q)[1])(Mesh())
 def camphor():
     """evergreen crowns behind the corridor in their new leaves: one yellow-green, one still olive and rust"""
-    for src,out,c in (('plants/kusu_a_near','rm_camphor_a',(3.0,2.15,.45)),('plants/kusu_c_near','rm_camphor_b',(2.5,1.45,.50))):
+    for src,out,c in (('plants/kusu_a_near','rm_camphor_a',(2.3,1.55,.42)),('plants/kusu_c_near','rm_camphor_b',(1.7,.98,.42))):
         m=Mesh.load(GEO+'/%s.npz'%src); q=Mesh(); w=Wave(950,.6,2.5)
         for b,B in m.arrays().items():
             k=B['pos'][:,2][B['tri']].max(1)>7.; T=B['tri'][k]; u=np.unique(T); re=np.zeros(len(B['pos']),int); re[u]=np.arange(len(u)); P=B['pos'][u].astype(float); ti=B['tint'][u].astype(float)
-            if b=='leaf': ti=ti*A(*c)*(1+.30*w(P))[:,None]
+            if b=='leaf': ti=ti*A(*c)*(1+.45*w(P))[:,None]
             for j,n in enumerate(m.names):
                 z=B['mat'][u][:,0]==j
                 if z.any(): t=z[re[T[:,0]]]; r2=np.cumsum(z)-1; q.add(b,P[z],r2[re[T[t]]],B['uv'][u][z],n,nrm=B['nrm'][u][z],tint=ti[z],size=B['size'][u][z])

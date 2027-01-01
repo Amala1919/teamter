@@ -72,12 +72,12 @@ def shii(v,kind='shii'):
     s.finish(r0,.0028); s.ctr=A(0,0,H*.60); s.v=v; return s,rs,H
 def young(v):
     """young oak or sakaki in the shade: leaves from 1.5 m up to 5 or 8 m, loose, in level tiers"""
-    rs=RNG(290+v); H=(7.4,5.4)[v]; W=(2.2,1.7)[v]; r0=(.055,.040)[v]; s=Skel(); e=A(np.cos(v*2.1),np.sin(v*2.1),0); f=H*.80; z=np.r_[np.linspace(-.3,1,6),np.linspace(1.3,f,int(f/.4))]; u=np.clip(z/f,0,1)[:,None]; s.path(np.c_[0*z,0*z,z]+e*.55*u**1.5+np.cross(UP,e)*.18*np.sin(u*5)); n=(26,18)[v]; C=[]; R=[]
+    rs=RNG(290+v); H=(9.2,6.2)[v]; W=(2.7,2.0)[v]; r0=(.060,.042)[v]; s=Skel(); e=A(np.cos(v*2.1),np.sin(v*2.1),0); f=H*.80; z=np.r_[np.linspace(-.3,1,6),np.linspace(1.3,f,int(f/.4))]; u=np.clip(z/f,0,1)[:,None]; s.path(np.c_[0*z,0*z,z]+e*.55*u**1.5+np.cross(UP,e)*.18*np.sin(u*5)); n=(38,22)[v]; C=[]; R=[]
     for i in range(n): t=(i+.5)/n; a=i*2.39996+rs.uniform(-.5,.5); q=W*(1.05-.75*t**1.6)*rs.uniform(.30,.95); C.append((q*np.cos(a)+e[0]*.5*t,q*np.sin(a)+e[1]*.5*t,H*(.24+.74*t**.95))); R.append(rs.uniform(.50,.90)*(1.1-.3*t))
     C=np.array(C); s.link(rs,C-UP*.08,bal=.5,low=H*.14,step=.2,wob=.09,lift=.5); s.grow(rs,np.concatenate([disc(rs,q,w,70.,th=.34) for q,w in zip(C,R)]),.13,1.,.20,up=.06,low=H*.16,keepdir=.45); s.finish(r0,.0018); s.ctr=A(0,0,H*.5); s.v=min(v,1); return s,rs,H
 def shii_leaves(s,rs,m,lv,K,kind='shii',young_=False):
     I=parted(s,2); F=Foliage(); w=[]; T=[(4.,SHII),(7.5,SHII2),(99,SHII3)] if kind=='shii' else [(4.,KASHI),(7.5,KASHI2),(99,KASHI3)]
-    if lv=='near': leafing(rs,F,s,I,[('ever_new',lambda p,c:np.where(c>.80,.80,.03)),(kind,1.) if 0 else ('ever_old',.022),(kind,1.)],T,((34000,21000) if young_ else (125000,100000,150000))[s.v],(8 if young_ else 12),.19,.100 if kind=='shii' else .104,.14,(.55 if young_ else .25),56,.2,.7,up_face(.5),w,m,('bark_shii',(.7,.7,.5)),dead=.05); F.build(m,rs); small_wood(m,w,'bark_shii',(.7,.7,.5))
+    if lv=='near': leafing(rs,F,s,I,[('ever_new',lambda p,c:np.where(c>.80,.80,.03)),(kind,1.) if 0 else ('ever_old',.022),(kind,1.)],T,((46000,27000) if young_ else (125000,100000,150000))[s.v],(8 if young_ else 12),.19,.100 if kind=='shii' else .104,.14,(.55 if young_ else .25),56,.2,.7,up_face(.5),w,m,('bark_shii',(.7,.7,.5)),dead=.05); F.build(m,rs); small_wood(m,w,'bark_shii',(.7,.7,.5))
     else: light(m,lv,s,I,rs,K)
 def momiji(v):
     rs=RNG(300+v); H=(7.2,5.8,8.6)[v]; W=(3.9,3.3,4.5)[v]; r0=(.15,.12,.19)[v]; s=Skel(); a=rs.uniform(0,6.28); e=A(np.cos(a),np.sin(a),0); f=(1.35,1.0,1.7)[v]; z=np.linspace(-.35,f,12); u=np.clip(z/f,0,1)[:,None]; s.path(np.c_[0*z,0*z,z]+e*.28*u**1.3+np.cross(UP,e)*.08*np.sin(u*5))
@@ -125,10 +125,10 @@ def under_mesh(v,lv):
     leafing(rs,F,s,I,[('under',.97),('ever_old',.03)],[(9,T)],N,(9,6,8)[v],(.16,.10,.14)[v],sz,.1,(.55,.1,.2)[v],(62,70,58)[v],.3,.6,up_face(.4),w); F.build(m,rs); small_wood(m,w,'bark_shii',(.5,.75,.35)); keep('under_%s_%s'%('abc'[v],lv),m,height=H,crown=(.75,.75,.65)[v],kind='under')
 def make(name):
     k,v=name.rsplit('_',1); v='abc'.index(v); K0=lambda c:(*items(c),)
-    if k=='kusu': s,rs,H=kusu(v); K=(*items('kusu'),9500,.30,720,.98,0.); finish_all(name,k,s,lambda m,lv:kusu_leaves(s,RNG(7),m,lv,K),rs,'bark_kusu','kusu',(.74,.71,.66),(1.35,.40,6),0,0)
-    elif k in('shii','kashi'): s,rs,H=shii(v,k); K=(*items(k),8000,.28,600,.80,.1); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,k),rs,'bark_shii','shii',(.58,.56,.50) if k=='shii' else (.48,.48,.45),(.6,.35,5),0,0)
-    elif k=='young': s,rs,H=young(v); K=(*items('kashi'),3000,.28,160,.62,.5); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,'kashi',True),rs,'bark_shii','shii',(.52,.52,.48),(.4,.2,4),0,0)
-    elif k.startswith('momiji'): s,rs,H=momiji(v); K=(*items(k),6500,.20,560,.78,.75); finish_all(name,k,s,lambda m,lv:momiji_leaves(s,RNG(9),m,lv,K,k.split('_')[1],H),rs,'bark_momiji','momiji',(.66,.61,.55),(.55,.22,5),0,0)
+    if k=='kusu': s,rs,H=kusu(v); K=(*items('kusu'),9500,.30,720,.98,0.); finish_all(name,k,s,lambda m,lv:kusu_leaves(s,RNG(7),m,lv,K),rs,'bark_kusu','kusu',(.56,.52,.45),(1.35,.40,6),0,0)
+    elif k in('shii','kashi'): s,rs,H=shii(v,k); K=(*items(k),8000,.28,600,.80,.1); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,k),rs,'bark_shii','shii',(.42,.39,.33) if k=='shii' else (.36,.35,.31),(.6,.35,5),0,0)
+    elif k=='young': s,rs,H=young(v); K=(*items('kashi'),3000,.28,160,.62,.5); finish_all(name,k,s,lambda m,lv:shii_leaves(s,RNG(8),m,lv,K,'kashi',True),rs,'bark_shii','shii',(.38,.37,.32),(.4,.2,4),0,0)
+    elif k.startswith('momiji'): s,rs,H=momiji(v); K=(*items(k),6500,.20,560,.78,.75); finish_all(name,k,s,lambda m,lv:momiji_leaves(s,RNG(9),m,lv,K,k.split('_')[1],H),rs,'bark_momiji','momiji',(.50,.45,.39),(.55,.22,5),0,0)
     elif k=='under': [under_mesh(v,lv) for lv in('near','mid','far')]
 if __name__=='__main__':
     leaves_json(); import time
