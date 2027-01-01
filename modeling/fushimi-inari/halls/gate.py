@@ -149,7 +149,7 @@ def inside(m,q=1.):
         white_bay(m,I4,*((X2,X1) if s>0 else (-X1,-X2)),(.3,ZK[0]+.05),rails+((ZN[0],ZN[1]-ZN[0]),))
         # bench with the guard
         block(m,(s*3.535-.78,-1.60,.62),(s*3.535+.78,-.25,1.02),'wood_dark',.01,tint=(1.2,.9,.8)); bar(m,(s*3.535-.86,-1.0,1.02),(s*3.535+.86,-1.0,1.02),1.42,.07,RED); 
-        m.join(seated(s<0),move(s*3.585,-.80,1.885))      # dais and figure; the figure is hidden by the blind from the chin up
+        m.join(seated(s<0),move(s*3.585,-.80,1.795))      # dais and figure; the figure is hidden by the blind from the chin up
         # jambs, doors standing open towards the back
         bar(m,(s*1.975,0,.03),(s*1.975,0,3.60),.29,.26,RED,up=(0,1,0),mid=True,b=.008); m.join(part(shoe_jamb),move(s*1.975,0,.03)); D=door_leaf(1.80,3.42); M=place((s*1.80,.16,.11),math.radians(90-s*3)); m.join(D,M if s<0 else M@np.diag([1,-1,1,1.]))
         # ceiling pieces: joists of the balcony floor above the niches
@@ -163,7 +163,7 @@ def inside(m,q=1.):
     for x in (-X2/3,X2/3,-3.535,3.535): strut(m,ZT,k.Z[1],k,move(x,0,0))
     # ceiling over the back half of the passage
     zc=4.36; r=Mesh(); r.quad('solid',[(-X1,.1,zc),(-X1,fr-.05,zc),(X1,fr-.05,zc),(X1,.1,zc)],RED,tint=(.85,.85,.85)); m.join(r); [bar(m,(-X1,y,zc-.032),(X1,y,zc-.032),.035,.03,b=.003) for y in np.arange(.40,fr,.40)]
-    m.join(curtain(3.62,1.12),move(0,-.19,3.585))
+    m.join(curtain(3.62,1.12),move(0,-.19,3.515))
     paving(m,-X1-.45,X1+.45,-Y1-.45,Y1+.45)
     for s in (-1,1):
         for y,t in ((-fr,0),(fr,math.pi)): L,P=lantern(); M=place((s*X2,y,2.52),t)@move(0,-R1-.002,0); m.join(L,M); LAMP.join(P,M)

@@ -90,5 +90,9 @@ for _ in range(75):      # on the ground of the garden, in groups
     if min(math.hypot(x-a[0],y-a[1]) for a in FR.AZ)<.5: continue
     for _ in range(int(RM.integers(1,4))): a,b=x+RM.normal(0,.28),y+RM.normal(0,.28); moss(move(a,b,float(FR.garden_z(a,b))+.005)@turn('z',RM.uniform(0,360)),'bccd',.6,1.1)
 if __name__=='__main__':
-    P+=json.load(open(OUT+'/place_gateplants.json'))      # hedges, azaleas, pine and the crowns behind the corridor: nature/gateplants.py
+    GP=json.load(open(OUT+'/place_gateplants.json')); Gi=np.linalg.inv(GATE); E=A(-.21,-27.318,-.709)      # hedges, azaleas, pine and the crowns behind the corridor: nature/gateplants.py
+    for e in GP:      # bushes that would stand in the tablet or the wall come forward along the line of sight and keep their outline
+        M=Gi@np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]]
+        if 'azalea' in e['geo'] and M[1,3]>-8.9 and 7.<M[0,3]<12.5: k=(-9.02-E[1])/(M[1,3]-E[1]); M[:3,3]=E+(M[:3,3]-E)*k; M[:3,:3]*=k; M[2,3]-=.06; M[:3,2]*=1.11; e['m']=(GATE@M)[:3].round(5).ravel().tolist()
+    P+=GP
     json.dump([p for p in P if os.path.exists(GEO+'/%s.npz'%p['geo'])],open(OUT+'/place_approach.json','w')); print(len(P),'placed; missing',sorted({p['geo'] for p in P if not os.path.exists(GEO+'/%s.npz'%p['geo'])}))

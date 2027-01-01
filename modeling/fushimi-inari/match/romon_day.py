@@ -12,7 +12,7 @@ def street():
     a,b=[A(x,y-.045,ZC+.655) for x,y,_ in CONE]; a=a+(a-b)*.9; n=22; L=b-a
     for i in range(n): p,q=a+L*i/n,a+L*(i+1)/n; s=lambda t:A(0,0,-.012*math.sin(math.pi*t)); tube(m,[p+s(i/n),q+s((i+1)/n)],.0155,W_ if i%2 else 'cloth_red',12,ends=False,tint=(1.1,1.12,1.15) if i%2 else (1.2,1.3,1.3))
     # notice: how to use the basin, all invented (sheet `notice` of halls/gate_sheet.py)
-    from halls.fittings import sheet; c=on(43.5,662,1,-12.45); F=frame((c[0]-.475,-12.45,c[2]-.25),(1,0,.012),(0,0,1),(0,-1,0)); plate(m,rect(-.478,-.008,.478,.528),.012,W_,.002,1,F@move(0,0,-.014),tint=(.40,.43,.49)); X,Z=np.meshgrid((-.475,.475),(0,.52)); sheet(m,'notice','notice',np.stack([X,0*X,Z],-1),M=F@np.linalg.inv(frame((0,0,0),(1,0,0),(0,0,1),(0,-1,0))),tint=(.52,.52,.53))
+    from halls.fittings import sheet; c=on(43.5,667,1,-12.45); F=frame((c[0]-.475,-12.45,c[2]-.25),(1,0,.012),(0,0,1),(0,-1,0)); plate(m,rect(-.478,-.008,.478,.528),.012,W_,.002,1,F@move(0,0,-.014),tint=(.40,.43,.49)); X,Z=np.meshgrid((-.475,.475),(0,.52)); sheet(m,'notice','notice',np.stack([X,0*X,Z],-1),M=F@np.linalg.inv(frame((0,0,0),(1,0,0),(0,0,1),(0,-1,0))),tint=(.52,.52,.53))
     for x in (-9.3,-8.45): tube(m,[(x,-12.40,-2.3),(x,-12.40,-.9)],.02,'sumi_old',10,tint=(4,4,4.2))
     for p,q,r in (((-8.50,-13.0,-2.3),(-8.46,-13.0,-1.03),.032),((-8.75,-12.98,-1.24),(-8.28,-13.02,-1.20),.030),((-8.60,-13.06,-1.10),(-8.33,-12.96,-1.06),.026)): tube(m,[A(*p)+(A(*q)-A(*p))*t for t in (0,.3,.31,.32,.66,.67,.68,1)],[r,r,r*1.15,r,r,r*1.15,r,r],'bamboo',14,tint=(2.1,1.35,1.0))
     return m
@@ -29,7 +29,7 @@ def papers():
         x,y=R.uniform(-6.5,6.5),R.uniform(-17.5,-13.7); r=R.uniform(.006,.016); a=R.uniform(0,6.28); m.add('solid',[(x+r*k_*math.cos(a+t),y+r*math.sin(a+t),Z0+.004+.004*(t>2)) for t,k_ in ((0,1.6),(1.6,.6),(3.1,1.5),(4.6,.5))],[(0,1,2),(0,2,3)],[(0,0),(.01,0),(.01,.01),(0,.01)],'wood_dark',nrm=(0,0,1),tint=(1.,.8,.6) if _%3 else (2.5,1.8,.9))
     for i,u in enumerate((609,617.5,624,631,640,648,655.5,663)):
         c=on(u,575.5,1,15.3); tube(m,[c+A(.052*math.sin(t),0,.215*math.cos(t)) for t in np.linspace(0,2*np.pi,16)],.021,'paper',6,tint=(.95,.95,.95),ends=False)
-    for u in (588,695): c=on(u,584,1,13.6); rbox(m,(c[0]-.16,13.5,c[2]-.9),(c[0]+.16,13.8,c[2]+.05),'q_shu',.01,.3,(0,0,0),skip='z'); rbox(m,(c[0]-.24,13.45,c[2]+.05),(c[0]+.24,13.85,c[2]+.14),'plaster',.01,.3,(0,0,0),skip='z')
+    for u in (588,695): c=on(u,584,1,13.6); rbox(m,(c[0]-.16,13.5,c[2]-.9),(c[0]+.16,13.8,c[2]+.05),'q_shu',.01,.3,(0,0,0),skip='z'); rbox(m,(c[0]-.24,13.45,c[2]+.05),(c[0]+.24,13.85,c[2]+.10),'q_shu',.01,.3,(0,0,0),skip='z',tint=(1.2,2.4,3.))
     for u0,u1 in ((571,601),(603,629),(661,684),(686,714)):
         a_,b_=on(u0,617.5,1,13.45),on(u1,606,1,13.45); w_,h_=b_[0]-a_[0],b_[2]-a_[2]; n_=max(2,int(round(w_/.155))); plate(m,rect(0,0,w_,h_).difference(unary_union([Point((i_+.5)*w_/n_,h_*.55).buffer(.045,8) for i_ in range(n_)])),.03,'q_shu',.004,1,frame(a_,(1,0,0),(0,0,1),(0,-1,0)),tint=(1.1,1.1,1.1))
     a_,b_=on(631,607,1,12.9),on(657,600,1,12.9); rbox(m,(a_[0],12.9,a_[2]),(b_[0],13.3,b_[2]),'plaster',.02,.3,(0,0,0),skip='z',tint=(.8,.8,.8))

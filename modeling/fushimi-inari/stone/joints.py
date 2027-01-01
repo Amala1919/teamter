@@ -19,14 +19,14 @@ def cuts(line,key,rows,seed,d,s0=.10):
     return np.array(out)
 def lay(m,line,s,d0,d1,seed,**k): Q_=np.array([[line.at(a,d0)[0][0],line.at(a,d1)[0][0],line.at(b,d1)[0][0],line.at(b,d0)[0][0]] for a,b in zip(s[:-1],s[1:])]); f=Q_[:,1]-Q_[:,0]; g=Q_[:,3]-Q_[:,0]; Q_=np.where((f[:,0]*g[:,1]-f[:,1]*g[:,0]>0)[:,None,None],Q_,Q_[:,::-1]); z=ground(Q_.reshape(-1,2)).reshape(-1,4); slabs(m,Q_,z,seed=seed,**k)
 def tunnel(name,line,seed,s0=.10):
-    m=Mesh(); k=dict(joint=.0095,round_=.0095,bump=.0012,step=.0016,tilt=.0018,corner=0.,tint=(.91,1.08),hue=.014,inner=5)
+    m=Mesh(); k=dict(joint=.0070 if name=='left' else .0095,round_=.0070,bump=.0012,step=.0016,tilt=.0018,corner=0.,tint=(.70,1.20),hue=.030,inner=5)
     lay(m,line,cuts(line,'c',(.26,.46),seed,0.,s0),-.3815,.3815,seed,**k); lay(m,line,cuts(line,'r',(.60,.92),seed+1,-.47,s0),.3895,.555,seed+1,**k); lay(m,line,cuts(line,'l',(.60,.92),seed+2,.47,s0),-.555,-.3895,seed+2,**k)
     for key,rows,se,d0,d1 in (('c',(.26,.46),seed,-.3815,.3815),('r',(.60,.92),seed+1,.3895,.555),('l',(.60,.92),seed+2,-.555,-.3895)):      # old dirt in the cross joints, wider where an edge has broken away
         R_=np.random.default_rng(se+40)
         for c in cuts(line,key,rows,se,dict(c=0.,r=-.47,l=.47)[key],s0)[1:-1]:
             d=np.linspace(d0,d1,max(int((d1-d0)/.012),4)); w=.0062+.0030*np.abs(R_.normal(0,1,len(d)))*(R_.random(len(d))<.4); P_=np.stack([np.c_[line.at(np.full(len(d),c)+e*w,d)[0],ground(line.at(np.full(len(d),c),d)[0])-.0042] for e in (-1,1)],1); P_=P_ if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])[2]>0 else P_[:,::-1]; skin(m,P_,'soil',tint=(.36,.38,.42),size=(.5,0))
-    for sd in (-1,1): # sand in the long joints
-        S=np.arange(s0,line.len,.05); R_=np.random.default_rng(seed+5); w=R_.normal(0,.0012,len(S)); P_=np.stack([np.c_[line.at(S,sd*.3855+e)[0],ground(line.at(S,sd*.3855)[0])-.0075+.0015*np.sin(S*9)+w] for e in (-.011,.011)],1); P_=P_ if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])[2]>0 else P_[:,::-1]; skin(m,P_,'soil',tint=(.62,.66,.70),size=(.5,0))
+    for sd in (-1,1): # sand in the long joints: here full to the brim and spilling over, there washed out
+        from scipy.ndimage import gaussian_filter1d as gf; S=np.arange(s0,line.len,.02); R_=np.random.default_rng(seed+5+sd); n=lambda w:(lambda q:q/q.std())(gf(R_.normal(0,1,len(S)),w/.02)); fill=.6*n(.30)+.5*n(.06)+.35*n(.02); w0,w1=[.0085+.0035*np.clip(.6*n(.25)+.5*n(.05),-1.4,2.6)*(fill>-.8) for _ in (0,1)]; z=-.0060+.0036*np.clip(fill,-1.6,1.2); mid=ground(line.at(S,sd*.3855)[0]); P_=np.stack([np.c_[line.at(S,sd*.3855+e)[0],mid+z-.0012*abs(k)] for k,e in ((-1,-w0),(0,0*S),(1,w1))],1); P_=P_ if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])[2]>0 else P_[:,::-1]; t_=np.clip(.80+.16*n(.4)+.10*n(.05),.45,1.3); skin(m,P_,'soil',tint=np.repeat(np.c_[t_*1.02,t_*1.02,t_*.98],3,0),size=(.5,0))
     sys.path.insert(0,HERE+'/halls'); import wood; wood.heal(m); check(m,name); save('stone/'+name,m)
 def main():
     import importlib.util as iu; q_=iu.spec_from_file_location('sitefork',HERE+'/site/fork.py'); SF=iu.module_from_spec(q_); q_.loader.exec_module(SF); tunnel('right',RIGHT,20,SF.OWN['RIGHT']+.004); tunnel('left',LEFT,30,SF.OWN['LEFT']+.004)

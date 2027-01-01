@@ -20,7 +20,7 @@ def small(tl):
         if n[:5]=='sign_' or not w_: continue
         l=tl if n[:4] in('shu_','sumi','gran','pebb','soil') else tl//2; f=l/max(w_,h_)
         if f<1: im.scale(max(1,round(w_*f)),max(1,round(h_*f)))
-name,out=sys.argv[1:3]; s=rows.SHOT[name]; W,H_=s['size']; up=H_>W; w=int(k['w']); w,h=(round(w*W/H_),w) if up else (w,round(w*H_/W)); WET['v']=s.get('wet',0.); FLOOR.update(s.get('floor',{})); GLOSS.update(s.get('gloss',{}))
+name,out=sys.argv[1:3]; s=rows.SHOT[name]; import mats; mats.SIGNS['donor']=mats.SIGNS.get(s.get('sheet','donor'),mats.SIGNS['donor']); W,H_=s['size']; up=H_>W; w=int(k['w']); w,h=(round(w*W/H_),w) if up else (w,round(w*H_/W)); WET['v']=s.get('wet',0.); FLOOR.update(s.get('floor',{})); GLOSS.update(s.get('gloss',{}))
 S=start(int(k['spp']),k['thr'],int(k['threads']),w,h); S.cycles.diffuse_bounces=int(s.get('bounce',8)); S.cycles.max_bounces=12; own(s,dict(k,w=w if not up else w)); small(int(k['tl']))
 for key,val in s.get('cycles',{}).items(): setattr(S.cycles,key,val)
 if k['box']: x0,y0,x1,y1=k['box']; S.render.use_border=S.render.use_crop_to_border=True; S.render.border_min_x,S.render.border_max_x=x0/W,x1/W; S.render.border_min_y,S.render.border_max_y=1-y1/H_,1-y0/H_

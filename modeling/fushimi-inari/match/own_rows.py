@@ -9,6 +9,21 @@ def aside(line,s,d):
     """compass vector across the way"""
     import plan; l=getattr(plan,line); v=l.at(s,d)[0][0]-l.at(s,0.)[0][0]; return tuple(float(x) for x in v/np.hypot(*v))
 DAY=dict(tint=(.82,1.03,1.20))      # light of an overcast sky that comes through leaves and off blue clouds
-SHOT=dict(qt_31=cam('qt_31',light='hiru',wet=0.,sky=dict(az=234.5,el=35,tint=(1.,.93,.80)),sunny=lambda:(right(65.),234.5,3.5,40),gloss=dict(coat=.30,rough=.17,ink=.42,foot=.06),floor=dict(dry=1,tint=(.56,.58,.64)),swap={'torii/s9':'torii/s8','torii/s0':'torii/s5'}),
- qt_04=cam('qt_04',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,-3.)),skip=over('LEFT',1.,10.,-2.5,4.),wet=0.,f=18.,focus=12.4,gloss=dict(coat=.15,rough=.2,ink=.5,foot=.05),strip=32,near=30,floor=dict(dry=1,mortar=(.42,.52,.62),tint=(.96,1.06,.97)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}),
- qt_03=cam('qt_03',light='kumori',sky=dict(cover=1.,glow=(.998,.066)),skip=over('LEFT',72.,80.,0.,6.5)+over('LEFT',80.,84.,0.,9.)+over('END',1.,12.,0.,11.),wet=0.,strip=26,near=24,extra=40,gloss=dict(ink=.6,foot=.1),floor=dict(dry=1,tint=(.575,.60,.585)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}))
+def sun(az,el,power,angle,color=(1,.90,.78)):
+    """a sun of its own behind thin cloud: power W/m2, angle = how soft its edges are"""
+    def f(k=None):
+        import bpy; from rk import sunvec; from mathutils import Vector; l=bpy.data.lights.new('haze','SUN'); l.energy=power; l.angle=np.radians(angle); l.color=color; o=bpy.data.objects.new('haze',l); o.rotation_euler=Vector(sunvec(az,el)).to_track_quat('Z','Y').to_euler(); bpy.context.scene.collection.objects.link(o)
+    return f
+def flecks(shot,az,el,L):
+    """sun that finds its way between two roofs and lies on a post as a thin bent line (the slits themselves are too fine to be measured): (pixel of the photograph, width, length in m, slant in degrees, W/m2, softness in degrees, colour)"""
+    def f(k=None):
+        import bpy,own; from rk import sunvec; from mathutils import Vector; C,line,v=own.cam(shot); u=np.array(sunvec(az,el))
+        for (x,y),w,l,tilt,E,soft,col in L:
+            d=C.f*C.F+C.r*(x-C.c[0])-C.u*(y-C.c[1]); d/=np.linalg.norm(d); P=C.p+d*np.arange(.2,9,.01)[:,None]; _,dd=line.sd(P[:,:2]); i=np.flatnonzero(np.abs(dd)>.77); q=P[i[0]] if len(i) else P[300]; q=q-d*.03
+            a=bpy.data.lights.new('fleck','AREA'); a.shape='RECTANGLE'; a.size=w; a.size_y=l; a.spread=np.radians(soft); a.energy=E*w*l; a.color=col; o=bpy.data.objects.new('fleck',a); o.location=Vector(q+u*.62); o.rotation_euler=(Vector(u).to_track_quat('Z','Y')@__import__('mathutils').Quaternion((0,0,1),np.radians(tilt))).to_euler(); o.visible_camera=False; o.visible_glossy=False; bpy.context.scene.collection.objects.link(o)
+    return f
+SUN_,GLOW_=(1.,.84,.70),(1.,.55,.30)
+FLECKS31=[((1127,632),.009,.16,-20,150,.8,SUN_),((1052,505),.006,.10,-15,110,.8,SUN_),((962,640),.010,.12,-12,120,.9,SUN_),((905,262),.016,.10,10,130,.9,SUN_),((1012,214),.05,.10,0,200,38,GLOW_)]
+SHOT=dict(qt_31=cam('qt_31',light='hiru',more=flecks('qt_31',234.5,24.,FLECKS31),wet=0.,sky=dict(az=234.5,el=35,tint=(1.,.93,.80)),sunny=lambda:(right(65.),234.5,3.5,40),gloss=dict(coat=.22,rough=.09,ink=.42,foot=.05),floor=dict(dry=1,tint=(.56,.58,.64)),sheet='donor_31',swap=dict({'torii/s9':'torii/s8','torii/s0':'torii/s5'},**{k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid','strip_full')})),
+ qt_04=cam('qt_04',sheet='donor_04',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,-3.)),skip=over('LEFT',1.,10.,-2.5,4.),wet=0.,f=18.,focus=12.4,gloss=dict(coat=.15,rough=.2,ink=.5,foot=.05),strip=32,near=30,floor=dict(dry=1,mortar=(.42,.52,.62),tint=(.96,1.06,.97)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}),
+ qt_03=cam('qt_03',sheet='donor_03',light='kumori',sky=dict(cover=1.,glow=(.998,.066)),more=sun(106.,47.,62.,2.0),sunny=lambda:(__import__('plan').LEFT.at(79.5)[0][0],106.,3.4,60),skip=over('LEFT',72.,80.,0.,6.5)+over('LEFT',80.,84.,0.,9.)+over('END',1.,12.,0.,11.),wet=0.,strip=26,near=24,extra=40,gloss=dict(ink=.55,foot=.1,inkspec=.18),floor=dict(dry=1,tint=(.575,.60,.585)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}))

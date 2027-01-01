@@ -6,14 +6,14 @@ def patina(m,f,v,t,n,seed,lines=None,mat=BR,paint=None):
     a=np.clip(run(f,v+n*.014)/.014,0,1.2); b=np.clip(run(f,v+n*.045)/.045,0,1.2); ed=np.clip(-run(f,v-n*.012)/.012,0,1.2); hol=np.clip((1.02-.45*a-.55*b)*1.5,0,1)[:,None]; edge=np.clip((.88-ed)*2.,0,1)[:,None]; up=np.clip(n[:,2],0,1)[:,None]
     c0=vn(v,seed,.16)[:,None]; c1=vn(v,seed+1,.050)[:,None]; run_=np.clip((vn(v*A(1,1,.10),seed+2,.011)*.75+vn(v*A(1,1,.2),seed+3,.06)*.55-.62)*2.2,0,1)[:,None]*np.clip(1-np.abs(n[:,2:3])*.8,0,1)
     b0=vn(v,seed+4,.33)[:,None]; w3=v+.02*np.stack([vn(v,seed+7+i,.08) for i in range(3)],-1); blot=np.clip(vn(w3,seed+5,.085)*.9+vn(w3,seed+6,.03)*.45,-1.6,1.6)[:,None]; fl=np.clip(vn(w3*A(1,1,.35),seed+12,.011)*.8+vn(w3,seed+13,.022)*.5,-1.5,1.5)[:,None]
-    tt=A(.90,.94,1.04)*1.14*np.exp(.02*blot+.03*b0+.07*fl+.16*np.clip(vn(v*A(1,1,.07),seed+15,.014),-1.6,1.6)[:,None]*np.clip(1-np.abs(n[:,2:3])*.7,0,1))*(1+A(-.03,.0,.035)*np.clip(c0,-1,1)); tt=tt*(1-.56*hol**1.3)+A(.52,.48,.34)*(.70*run_*(1+.5*fl)+.75*edge*(.5+.5*c1.clip(-1,1)))*(1-.6*hol)+A(.34,.37,.38)*up*(1-hol)*np.clip(.6+.5*c0,0,1)
+    tt=A(.90,.94,1.04)*1.14*np.exp(.02*blot+.03*b0+.12*fl+.10*np.clip(vn(v*A(1,1,.07),seed+15,.014),-1.6,1.6)[:,None]*np.clip(1-np.abs(n[:,2:3])*.7,0,1))*(1+A(-.03,.0,.035)*np.clip(c0,-1,1)); tt=tt*(1-.42*hol**1.3)+A(.52,.48,.34)*(.70*run_*(1+.5*fl)+.75*edge*(.5+.5*c1.clip(-1,1)))*(1-.6*hol)+A(.34,.37,.38)*up*(1-hol)*np.clip(.6+.5*c0,0,1)
     if paint is not None: tt=tt*paint(v,n,vn(v,seed+9,.05)[:,None])
-    if lines is not None: tt=tt*(1-.25*lines[:,None])+A(1.00,.88,.50)*.95*lines[:,None]*np.clip(.55+.6*c1,0,1.2)
+    if lines is not None: tt=tt*(1-.25*lines[:,None])+A(1.40,1.15,.60)*.85*lines[:,None]*np.clip(.55+.6*c1,0,1.2)
     boxuv(m,v,t,n,mat,off=(.3+seed*.17,.6),tint=np.clip(tt,.05,3),size=np.c_[np.zeros(len(v)),np.clip(.7+hol[:,0],0,2)])
 def soot(v,n,w):
     """what rain never reaches stays dark and brownish: breast and belly between the legs, under the cloth, the backs of the upper arms; grease under the jaw"""
-    x,y,z=(v+.012*w).T; s=lambda a,b,q:sst(a,b,q); br=(1-s(-.17,-.21,y)*s(.42,.36,z))*s(.135,.095,np.abs(x-XM+.005))*s(-.02,-.09,y)*s(.80,.70,z)*s(.2,-.3,n[:,1]); sh=s(.395,.425,z)*s(.80,.70,z)*s(-.00,-.06,y); R_=sh*s(.07,.11,x); L_=sh*s(-.07,-.11,x); lo=s(.06,.10,x)*s(.44,.38,z)*s(-.10,-.16,y)*np.clip(.55+.5*w[:,0],0,1); k=1-.76*br-.58*R_-.34*L_-.42*lo; H=(v-A(*HEAD['pos']))@hframe()[0]; jaw=s(.34,0.,np.abs(H[:,2]+.125)/.1)*0+s(-.065,-.095,H[:,2]+.45*(-H[:,1]-.05))*s(-.03,.03,-H[:,1])*(L(H)<.26); nose=s(.190,.206,-H[:,1]-.48*(H[:,2]+.080))*s(.25,-.1,n@hframe()[0][:,2])*(L(H)<.26); q=H*A(1,-1,1)-A(.056,.077,.006); eye=np.exp(-(L(q*A(1,1,1.3))/.026)**2); under=s(.30,-.20,n[:,2])*s(.80,.88,z); lit=s(.415,.385,z)*s(-.12,-.18,y)*(x<0)+.55*s(-.05,-.11,x)*s(.75,.68,z); k=k*(1+.24*lit)*(1-.18*s(.06,.10,x)*s(.44,.38,z)*s(-.10,-.16,y)); k=k*(1-.45*under)*(1-.90*jaw)*(1-.74*nose)*(1-.48*eye)
-    return np.clip(k,.12,1.3)[:,None]*(1+A(.14,.02,-.14)*(br+.5*jaw)[:,None])*(1+A(-.06,.0,.08)*(R_+L_)[:,None])
+    x,y,z=(v+.012*w).T; s=lambda a,b,q:sst(a,b,q); br=(1-s(-.17,-.21,y)*s(.42,.36,z))*s(.135,.095,np.abs(x-XM+.005))*s(-.02,-.09,y)*s(.80,.70,z)*s(.2,-.3,n[:,1]); sh=s(.395,.425,z)*s(.80,.70,z)*s(-.00,-.06,y); R_=sh*s(.07,.11,x); L_=sh*s(-.07,-.11,x); lo=s(.06,.10,x)*s(.44,.38,z)*s(-.10,-.16,y)*np.clip(.55+.5*w[:,0],0,1); k=1-.76*br-.58*R_-.34*L_-.42*lo; H=(v-A(*HEAD['pos']))@hframe()[0]; jaw=s(.34,0.,np.abs(H[:,2]+.125)/.1)*0+s(-.065,-.095,H[:,2]+.45*(-H[:,1]-.05))*s(-.03,.03,-H[:,1])*(L(H)<.26); nose=s(.190,.206,-H[:,1]-.48*(H[:,2]+.080))*s(.25,-.1,n@hframe()[0][:,2])*(L(H)<.26); q=H*A(1,-1,1)-A(.056,.077,.006); eye=np.exp(-(L(q*A(1,1,1.3))/.026)**2); under=s(.30,-.20,n[:,2])*s(.80,.88,z); lit=s(.415,.385,z)*s(-.12,-.18,y)*(x<0)+.55*s(-.05,-.11,x)*s(.75,.68,z); k=k*(1+.24*lit)*(1-.18*s(.06,.10,x)*s(.44,.38,z)*s(-.10,-.16,y)); k=k*(1-.72*under)*(1-.90*jaw)*(1-.74*nose)*(1-.12*eye)
+    return np.clip(k,.12,1.3)[:,None]*(1+A(.14,.02,-.14)*(br+.5*jaw)[:,None])*(1+A(-.06,.0,.08)*(R_+L_)[:,None])*(1+A(-.34,.02,.10)*under[:,None])
 FLIP=np.diag([-1.,1,1,1])
 JEWEL=dict(head=dict(pos=(-.118,-.300,1.040),yaw=-46.,pitch=15.,roll=-4.),gape=25.)
 def fox(q=1.,o=None):
@@ -49,21 +49,21 @@ def strip(m):
 def moss(v,n,w):
     """ochre-green dust in the sunk grounds of the panels, blue-black on the lower lip of the slab and on the rolls"""
     x,y,z=v.T; s=lambda a,b,q:sst(a,b,q); hx=np.where(z>.3134,SG.BOX[0],SG.SLAB[0]); hy=np.where(z>.3134,SG.BOX[1],SG.SLAB[1]); dep=np.minimum(hx-np.abs(x),hy-np.abs(y)); g=s(.0025,.0050,dep)*s(.016,.010,dep)*((z>.232)&(z<.298)|(z>.358)&(z<.466)); lip=s(.235,.222,z)*s(.200,.208,z); r=np.hypot(np.where(y<-.55,np.abs(x)-.168,9.),z-.09); rol=s(.07,.03,r)
-    return 1.10*(1+A(.26,.20,.0)*(g*np.clip(.8+.5*w[:,0],.2,1.3))[:,None])*(1-.30*lip[:,None])*(1-A(.20,.23,.30)*s(.212,.204,z)[:,None])*(1-A(.24,.18,.06)*(rol*np.clip(.75+.6*w[:,0],0,1))[:,None])
+    cn=np.exp(-((np.abs(x)-.300)/.016)**2-((np.abs(y)-.575)/.022)**2)*(z<.20)*np.clip(.5+1.1*vn(v*A(1,1,.06),97,.012),0,1.4); return A(.95,1.,1.05)*(1.10+A(.75,.60,.28)*cn[:,None])*(1+.10*np.clip(vn(v,98,.018),-1.5,1.5)[:,None])*(1+A(.26,.20,.0)*(g*np.clip(.8+.5*w[:,0],.2,1.3))[:,None])*(1-.30*lip[:,None])*(1-A(.20,.23,.30)*s(.212,.204,z)[:,None])*(1-A(.44,.34,.18)*(rol*np.clip(.75+.6*w[:,0],0,1))[:,None])
 def stand(q=1.):
-    v,t,n=SG.build(.0034/q,int(200000*q)); SG.field(v[:10]); m=Mesh(); gr=SG.vine(v*A(1,1,1)); patina(m,SG.field,v,t,n,21,SG.lines(v)*1.,paint=lambda a,b,c:moss(a,b,c)*(A(1.05,.98,.72)*.72+(1.16-A(1.05,.98,.72)*.72)*gr[:,None]))
-    block(m,(-.215,-.455,.002),(.215,.455,.165),BR,bev=.03,tint=(1.3,1.1,.90)); return m
+    v,t,n=SG.build(.0034/q,int(200000*q)); SG.field(v[:10]); m=Mesh(); gr=SG.vine(v*A(1,1,1)); patina(m,SG.field,v,t,n,21,SG.lines(v)*1.,paint=lambda a,b,c:moss(a,b,c)*(A(1.02,.97,.76)*.90+(1.05-A(1.02,.97,.76)*.90)*gr[:,None]))
+    block(m,(-.215,-.455,.002),(.215,.455,.165),BR,bev=.03,tint=(.40,.36,.30)); return m
 def granite(tt=(1.,1.,1.)):
     """top slab with the letters on both long faces, and the step under it; the lower courses belong to approach/front.py"""
     m=Mesh(); X,L_,H,ex,ey,Z=.4474,.725,.2793,.125,.093,.568; mat=GR; w=.205; G=unary_union([shapely.affinity.affine_transform(glyph(c),[w,0,0,w,x-w/2,-.139-w/2]).buffer(.0050) for c,x in (('奉',-.365),('献',.325))]); k=dict(tint=tt,size=(.15,1.2))
-    letterstone(m,(-X,-L_,-H),(X,L_,0),mat,dict(x=G,X=G),r=.007,step=.022,carvekw=dict(depth=.036,slope=1.5,levels=5,fill_tint=np.array(tt)*A(1.00,1.03,1.08),fsize=(.3,1.6)),**k); hx,hy=X+ex,L_+ey
+    letterstone(m,(-X,-L_,-H),(X,L_,0),mat,dict(x=G,X=G),r=.007,step=.022,carvekw=dict(depth=.036,slope=1.5,levels=5,fill_tint=np.array(tt)*A(.92,.94,.97),fsize=(.3,1.6)),**k); hx,hy=X+ex,L_+ey
     shade=G.difference(shapely.affinity.translate(G,.0072,-.0050)).buffer(-.0005).simplify(.0005)      # the left and upper walls of the strokes lie in the dark
-    for sd in (-1,1): plate(m,shade,.0006,mat,bev=0,M=frame(A(sd*(X+.0009),0,0),A(0,1.*sd,0),A(0,0,1.),A(1.*sd,0,0)),tint=np.array(tt)*A(.26,.27,.29))
+    for sd in (-1,1): plate(m,shade,.0006,mat,bev=0,M=frame(A(sd*(X+.0009),0,0),A(0,1.*sd,0),A(0,0,1.),A(1.*sd,0,0)),tint=np.array(tt)*A(.34,.35,.37))
     R=np.random.default_rng(71)
     for i,(a,b) in enumerate(((-hx,-.046),(-.039,hx))):
         for j,(c,d) in enumerate(((-hy,hy),)): t=(1.,.96)[i]; stone(m,(a,c,-Z),(b,d,-H-.0024),mat,r=.009,amp=.0012,seed=60+2*i+j,step=.03,size=(.2,1.2),tint=np.multiply((t,t,t*.98),tt))
     for c in range(len(m.b['solid']['pos'])):      # years of rain: clouds, a dark foot, runs below the letters
-        p=m.b['solid']['pos'][c]; z=p[:,2]; u=np.where(np.abs(p[:,0])>X-.002,p[:,1]*np.sign(-p[:,0])*-1,9.); run_=np.clip(vn(p*A(1,1,.10),41,.022)+.35,0,1)*sst(-.20,-.245,z)*(z>-H-.001)*(np.exp(-((u-.365)/.08)**2)+np.exp(-((u+.325)/.08)**2)+np.exp(-((u+.365)/.08)**2)+np.exp(-((u-.325)/.08)**2)); g=1+.025*vn(p,42,.22)-.16*np.exp(-((z+H)/.018)**2)*np.clip(.6+.6*vn(p,44,.06),0,1)*(z>-H-.001)-.20*run_; m.b['solid']['tint'][c]=(m.b['solid']['tint'][c]*(g[:,None]*A(1.,1.,1.02))).astype('f4')
+        p=m.b['solid']['pos'][c]; z=p[:,2]; u=np.where(np.abs(p[:,0])>X-.002,p[:,1]*np.sign(-p[:,0])*-1,9.); run_=np.clip(vn(p*A(1,1,.10),41,.022)+.35,0,1)*sst(-.20,-.245,z)*(z>-H-.001)*(np.exp(-((u-.365)/.08)**2)+np.exp(-((u+.325)/.08)**2)+np.exp(-((u+.365)/.08)**2)+np.exp(-((u-.325)/.08)**2)); west=(np.abs(p[:,0])>X-.002)*(z>-H-.001); g=(1+.03*vn(p,42,.22))*(1-west*(.15+.07*vn(p*A(1,1,.35),46,.05)+.05*vn(p,47,.16)+.14*sst(-.215,-.27,z)))-.16*np.exp(-((z+H)/.018)**2)*np.clip(.6+.6*vn(p,44,.06),0,1)*(z>-H-.001)-.20*run_; m.b['solid']['tint'][c]=(m.b['solid']['tint'][c]*(g[:,None]*A(1.,1.,1.02))).astype('f4')
     if 'scar' in sheet_items():
         ua,va,ub,vb=sheet_items()['scar']['uv']; U,V=np.meshgrid(np.linspace(0,1,3),np.linspace(0,1,3)); m.add('sign',np.stack([-.236+.25*U,np.full_like(U,-L_-.0007),-.236+.20*V],-1).reshape(-1,3),grid_tri(3,3),np.stack([ua+(ub-ua)*U,va+(vb-va)*V],-1).reshape(-1,2),'props',nrm=(0,-1,0))
     block(m,(-hx+.05,-hy+.05,-Z),(hx-.05,hy-.05,-H-.03),'soil',bev=.004,tint=(.35,.33,.3)); return m

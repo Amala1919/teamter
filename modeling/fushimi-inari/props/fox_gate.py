@@ -14,7 +14,7 @@ def ear2(q):
     w=.074*np.sin(np.pi*np.clip(.26+.74*t,0,1))**.80*(1-.22*t*t)+.0015; th=.042*(1-t)**.5+.003; lo_=sst(-.55,.03,a); w=w*(.50+.50*lo_); th=th*(.10+.90*lo_); c=c+.020*t*t+1.8*b*b; k=np.sqrt((b/w)**2+(c/th)**2); d=(k-1)*np.minimum(w,th)*.9; d=np.maximum(d,(a-1)*.2); d=np.maximum(d,(-a-.35)*.2)
     lim=sst(.10,.26,a)*sst(.97,.72,a); wi=w*.80+1e-4; ti=th*1.25; k2=np.sqrt((b/wi)**2+((c-th*(1.9-.95*lim))/ti)**2); h=np.maximum((k2-1)*np.minimum(wi,ti)*.9,(.10-a-.13*b/.07)*.19); fur=.0034*np.sin(b/w*9+2.*np.sin(a*4))*sst(1.,.6,a)*sst(.14,.30,a); return d,h+fur*lim
 E1=unit(A(.57,.76,.25)); EN=unit(A(.62,-.76,.16)); E1=unit(E1-EN*(E1@EN)); E2=np.cross(EN,E1); E2=E2 if E2[2]>0 else -E2
-_PK=(A(-.01,0.,.018,.032,.042,.052,.066,.080,.095,.13),A(.0175,.0170,.0125,.0105,.0190,.0285,.0360,.0455,.0570,.0900))
+_PK=(A(-.01,0.,.018,.032,.042,.052,.066,.080,.095,.13),A(.0175,.0170,.0125,.0095,.0150,.0230,.0305,.0408,.0530,.0870))
 def peak(x):      # lower edge of the brow: height over the distance from the middle; low beside the bridge, then a hook up over the eye
     from scipy.interpolate import PchipInterpolator as PI
     return PI(*_PK)(np.clip(x,-.01,.13))
@@ -43,12 +43,12 @@ def head2(p,o):
     d=smin(d,path(q,[U(.082,.056,-.040),U(.100,.053,-.060),U(.103,.048,-.084),U(.090,.044,-.104)],[.008,.0095,.0095,.007],.004),.009)      # folds of the lip at the corner of the mouth
     d=groove(d,np.maximum(path(q,[U(.088,.066,-.034),U(.114,.062,-.054),U(.117,.055,-.082)],[.0006]*3),0),.0035,.0035)
     # combed rim of the jaw, strokes over the forehead
-    st=sst(.088,.055,f)*sst(-.085,-.055,f)*sst(.050,.066,ax)*sst(.020,-.010,h)*sst(-.130,-.105,h); d=d+.0032*st*np.clip(.75+.5*vn(p,77,.022),.2,1.3)*(np.abs(np.sin((ax*.3+f)*300+2.6*np.sin(h*42)+1.1*vn(p,78,.03)))**.7-.5)
+    st=sst(.088,.055,f)*sst(-.085,-.055,f)*sst(.050,.066,ax)*sst(.020,-.010,h)*sst(-.130,-.105,h); d=d+.0023*st*np.clip(.75+.5*vn(p,77,.022),.2,1.3)*(np.abs(np.sin((ax*.3+f)*300+2.6*np.sin(h*42)+1.1*vn(p,78,.03)))**.7-.5)
     for i in range(5): d=groove(d,np.maximum(path(q,[U(-.030-.010*i,.100-.004*i,-.030+.006*i),U(-.055-.012*i,.108-.006*i,-.052+.004*i),U(-.070-.010*i,.104-.008*i,-.082+.002*i)],[.0006]*3),0),.0040,.0036)
-    fan=np.arctan2(x,.150-f); ft=sst(.030,.050,h)*sst(.105,.080,f)*sst(-.060,-.010,f); bt=sst(.004,.016,h-ph_)*sst(.075,.050,h)*sst(.020,.045,f); d=groove(d,path(q,[U(.074,.058,.031),U(.045,.078,.046),U(.006,.083,.060),U(-.040,.072,.070)],[.0005]*4),.0030,.0050); mm=sst(.008,-.014,f)*sst(-.078,-.060,f)*sst(-.020,-.030,h)*sst(-.092,-.078,h)*sst(.070,.085,ax); d=d+.0042*mm*(np.abs(np.sin(np.pi*(h-26*(f+.040)**2)/.0095))**.8-.5); ft=ft*sst(.085,.062,ax); d=d-.0030*ft*(np.abs(np.sin(fan*13))**.6-.5)-.0020*bt*(np.abs(np.sin(ax*190+14*(h-ph_)))**.6-.5)
+    fan=np.arctan2(x,.150-f); ft=sst(.030,.050,h)*sst(.105,.080,f)*sst(-.060,-.010,f); bt=sst(.004,.016,h-ph_)*sst(.075,.050,h)*sst(.020,.045,f); d=groove(d,path(q,[U(.074,.058,.031),U(.045,.078,.046),U(.006,.083,.060),U(-.040,.072,.070)],[.0005]*4),.0026,.0032); mm=sst(.008,-.014,f)*sst(-.078,-.060,f)*sst(-.020,-.030,h)*sst(-.092,-.078,h)*sst(.070,.085,ax); d=d+.0042*mm*(np.abs(np.sin(np.pi*(h-26*(f+.040)**2)/.0095))**.8-.5); ft=ft*sst(.085,.062,ax); d=d-.0019*ft*(np.abs(np.sin(fan*13))**.6-.5)-.0012*bt*(np.abs(np.sin(ax*190+14*(h-ph_)))**.6-.5)
     v=q-C; B=np.stack([E1,E2,EN],1); near=(np.abs(v@E1)<.062)&(np.abs(v@E2)<.040)&(np.abs(v@EN)<.045)
     d=np.where(near,cut(d,ell(q,C+EN*.002+E2*.001,(.0390,.0150,.0190),B),.0025),d); d=np.where(near,smin(d,path(q,[C-E1*.034+E2*.001+EN*.000,C-E1*.014+E2*.0125+EN*.0005,C+E1*.012+E2*.0140-EN*.0015,C+E1*.034+E2*.006-EN*.006],[.0022,.0030,.0030,.0020]),.002),d)
-    bl=ell(q,C-EN*.0125-E1*.001,(.0200,.0135,.0140),B); ir=np.hypot(v@E1+.004,v@E2+.001); bl=bl-.0007*sst(.0092,.0078,ir)+.0016*sst(.0044,.0026,ir); d=np.where(near,np.minimum(d,bl),d)
+    bl=ell(q,C-EN*.0145-E1*.001,(.0200,.0135,.0140),B); ir=np.hypot(v@E1+.004,v@E2+.001); bl=bl-.0007*sst(.0092,.0078,ir)+.0016*sst(.0044,.0026,ir); d=np.where(near,np.minimum(d,bl),d)
     d=cut(d,path(q,[U(.2275,.0085,-.0870),U(.221,.0165,-.0850),U(.211,.0235,-.0850)],[.0024,.0030,.0018],.002),.003); d=groove(d,np.hypot(x,np.maximum(np.abs(h+.114)-.012,0))+9*(f<.180),.0030,.0024)
     e,hol=ear2(np.c_[soft(x-.009+.014*(x<0),.004),p[:,1],h+.016*(x<0)]); d=smin(d,e,.022); d=smin(d,path(q,[U(.170,.040,-.078),U(.176,.040,-.094),U(.164,.031,-.110),U(.148,.022,-.117)],[.0035,.0045,.0045,.0030],.003),.003); return smax(d,-hol,.005)
 LEGS={1:[(.146,-.196,.392,.0560),(.140,-.205,.345,.0560),(.130,-.226,.270,.0500),(.122,-.262,.190,.0385),(.119,-.300,.095,.0320),(.119,-.313,.040,.0365)],-1:[(-.157,-.190,.392,.0550),(-.153,-.198,.345,.0550),(-.145,-.215,.270,.0495),(-.136,-.245,.190,.0390),(-.125,-.279,.095,.0325),(-.122,-.290,.040,.0370)]}
@@ -72,7 +72,7 @@ def field2(p,o):
     d=smin(body2(p,o),tail2(p),.016); R_,H=hframe(o); near=L(p-H)<.40
     if near.any():
         d[near]=smin(d[near],head2((p[near]-H)@R_,o),.045)
-        if not o: a,b=A(*KEY['a']),A(*KEY['b']); D=unit(b-a); r=p[near]-a; s=r@D; rr=L(r-s[:,None]*D); d[near]=smax(d[near],np.where((s>.02)&(s<.215),np.interp(s,[.05,.11,.125,.172,.186,.215],[.0238,.0250,.0330,.0330,.0270,.0260])-rr,-.05),.0015)
+        if not o: a,b=A(*KEY['a']),A(*KEY['b']); D=unit(b-a); r=p[near]-a; s=r@D; rr=L(r-s[:,None]*D); d[near]=smax(d[near],np.where((s>.02)&(s<.215),np.interp(s,[.05,.11,.125,.172,.186,.215],[.0236,.0242,.0318,.0318,.0262,.0250])-rr,-.05),.0015)
     return np.maximum(d,-p[:,2]-.004)
 LO2,HI2=(-.44,-.60,-.008),(.28,.50,1.30)
 def sculpt2(o,cell=.009,head_cell=None,targets=(None,None)):
@@ -88,7 +88,7 @@ def key2(m,o=None,mat='bronze',tint=(1,1,1),S=1.):
     yy=np.r_[0,np.linspace(.035,.105,8),e_]; bar=shapely.Polygon([(h(y),y) for y in yy]+[(-h(y),y) for y in yy[::-1]]); win=[shapely.Polygon([(-h(a_)+.0105,a_),(h(a_)-.0105,a_),(h(b_)-.0115,b_),(-h(b_)+.0115,b_)]).buffer(-.002).buffer(.002) for a_,b_ in ws]; M0=frame(a+D*l0,V,D,np.cross(V,D))      # plate coordinates: across, along, thickness
     plate(q,bar.difference(unary_union(win)),.0165,mat,bev=.0025,M=M0@move(0,0,-.00825),tint=tint); plate(q,box(-wd-.0015,e_-.0150,wd+.0015,e_+.001),.0230,mat,bev=.003,M=M0@move(0,0,-.0115),tint=tint)
     tassel2(q,a+D*.003-A(0,0,.0270)); m.join(q)
-def tassel2(q,e,cord=(.10,.085,.07),hair=(.44,.42,.40)):
+def tassel2(q,e,cord=(.10,.085,.07),hair=(.41,.42,.45)):
     """cord, a flat bow of loops, a long thin tassel whose threads have come apart a little"""
     dn=A(0,0,-1.); R=np.random.default_rng(11); side=unit(A(.94,-.34,0)); deep=np.cross(dn,side); k=dict(mat='rope',tint=cord); c=lambda a,b,d=0.:e+side*a+dn*b+deep*d
     t=np.linspace(0,2*np.pi,17); tube(q,np.array([c(.0075*np.sin(x),.010+.012*(1-np.cos(x))-.012) for x in t]),.0016,n=8,ends=False,**k); tube(q,curve([c(0,.012),c(.001,.045),c(0,.076)],8),.0024,n=8,**k); tube(q,curve([c(.002,.012),c(.0035,.04),c(.002,.076)],8),.0017,n=7,**k)
@@ -98,7 +98,7 @@ def tassel2(q,e,cord=(.10,.085,.07),hair=(.44,.42,.40)):
     lathe(q,[(.006*np.cos(x),.008*np.sin(x)) for x in np.linspace(-np.pi/2,np.pi/2,9)],'rope',at=c(0,.084),n=12,crease=90,tint=cord)
     for h in (.112,.118,.124): tube(q,np.array([c(.0085*np.cos(x),h,.0085*np.sin(x)) for x in t]),.0024,n=7,ends=False,**k)
     for i in range(440):      # a hank of thread laid over the cord: flat top, falls apart in two
-        g=1 if i%5<3 else -1; w0=(.0105 if g>0 else -.0120)+R.normal(0,.0040); dp=R.normal(0,.0050); top_=.1265+(.000 if g>0 else .004)+R.normal(0,.0008); l=R.uniform(.128,.165) if R.random()>.12 else R.uniform(.08,.12); tone=R.choice([.25,.5,.85,1.25,1.6])*R.uniform(.85,1.15); fan=(w0/.014)*.011+R.normal(0,.0035)-.004; wind=(R.uniform(.018,.060) if (g>0 and i%17==0) else 0.); wv=R.normal(0,.0016,2)
+        g=1 if i%5<3 else -1; w0=(.0088 if g>0 else -.0095)+R.normal(0,.0046); dp=R.normal(0,.0050); top_=.1265+(.000 if g>0 else .004)+R.normal(0,.0008); l=R.uniform(.128,.165) if R.random()>.12 else R.uniform(.08,.12); tone=R.choice([.35,.7,1.1,1.5,1.9])*R.uniform(.85,1.15); fan=(w0/.014)*.0065+R.normal(0,.0035)-.004; wind=(R.uniform(.018,.060) if (g>0 and i%17==0) else 0.); wv=R.normal(0,.0016,2)
         tube(q,curve([c(w0*.35,top_-.004,dp*.5),c(w0*.95,top_,dp),c(w0+fan*.12,top_+l*.22,dp),c(w0+fan*.45+wv[0]+wind*.35,top_+l*.55,dp*1.3),c(w0+fan+wv[0]*2+wind,top_+l*(1-.10*(wind>0)),dp*1.7+wv[1])],9),.00062,n=4,mat='rope',tint=np.array(hair)*tone,ends=False)
 # ---- bib: stiff cotton, a wide white band, few folds
 COL=dict(c=(-.026,-.240,.895),tilt=.34,roll=.41,w=.053,turn=-20.)
@@ -123,5 +123,5 @@ def neckband(m,smp,mat='cloth_white',tint=(1,1,1)):
     for u in a:
         cu,su=np.cos(u),np.sin(u); y=np.sign(su)*np.abs(su)**.75*w/2; z=np.sign(cu)*np.abs(cu)**.4*.0026; c,o,ax=ring2(smp,tb,.0080+z,y*.0); c0,o0,ax=ring2(smp,tb,.0080+z,y); rows.append(c0+ax*(.0016*np.sin(tb*3+1)+.0010*np.sin(tb*7))[:,None]+o0*(.0011*np.sin(tb*5+y*60)+.0008*np.sin(tb*13))[:,None])
     P=np.array(rows); N=unit(np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0))); s=np.sign((N[0]*o0).sum()); N=N*s; N[:,0]=N[:,-1]=unit(N[:,0]+N[:,-1]); N[0]=N[-1]=unit(N[0]+N[-1]); T=grid_tri(*P.shape[:2]); T=T if s>0 else T[:,::-1]; Ls=np.r_[0,np.cumsum(L(np.diff(P[0],axis=0)))]; m.add('solid',P.reshape(-1,3),T,np.stack([np.broadcast_to(Ls,P.shape[:2]),np.broadcast_to(a[:,None]*.012,P.shape[:2])],-1).reshape(-1,2),mat,nrm=N.reshape(-1,3),tint=tint)
-    k=np.radians(KEYB['sign']); t=np.linspace(-.50,.50,33)+k; it=sheet_items()['bib']['uv']; rows=[ring2(smp,t,.0128,w*y) for y in np.linspace(-.47,.40,9)]; Q=np.stack([r[0] for r in rows]); O=np.stack([r[1] for r in rows]); s=np.linspace(0,1,33); dv=it[3]-it[1]; uv=np.stack([np.stack([it[0]+(it[2]-it[0])*s,np.full(33,v)],-1) for v in np.linspace(it[1]+dv*.30,it[3],9)]); m.add('sign',Q.reshape(-1,3),grid_tri(9,33),uv.reshape(-1,2),'props',nrm=O.reshape(-1,3))
+    k=np.radians(KEYB['sign']); t=np.linspace(-.60,.58,33)+k; it=sheet_items()['bib']['uv']; rows=[ring2(smp,t,.0128,w*y) for y in np.linspace(-.47,.40,9)]; Q=np.stack([r[0] for r in rows]); O=np.stack([r[1] for r in rows]); s=np.linspace(0,1,33); dv=it[3]-it[1]; uv=np.stack([np.stack([it[0]+(it[2]-it[0])*s,np.full(33,v)],-1) for v in np.linspace(it[1]+dv*.10,it[3],9)]); m.add('sign',Q.reshape(-1,3),grid_tri(9,33),uv.reshape(-1,2),'props',nrm=O.reshape(-1,3))
 KEYB=dict(sign=-10.)

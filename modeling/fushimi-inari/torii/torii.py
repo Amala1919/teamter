@@ -2,7 +2,7 @@
 Origin between the feet, people arrive from -y. Measures in metres; class by post thickness (1 sun = 3 cm)."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from kit import *
-def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_new',top='sumi_old',rise=.055,over=.40,seed=0,q=1.,front=True,plaque=False,tint=(1,1,1),ho=0,moss=1.,foot='footing',big=False,taper=.07,size=None,bow=2.6,can=1.21,reach=None,band=None,beam=None,inward=.78):
+def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_new',top='sumi_old',rise=.055,over=.40,seed=0,q=1.,front=True,plaque=False,tint=(1,1,1),ho=0,moss=1.,foot='footing',big=False,taper=.07,size=None,bow=2.6,can=1.21,reach=None,band=None,beam=None,inward=.78,nz=6):
     """r post radius at the foot, W distance of the post axes at the foot, H lower edge of the lintel, lean = how far a post leans in over its height (share of H), nuki = drop of the tie beam below the lintel"""
     beam=beam or paint; m=Mesh(); R=np.random.default_rng(seed); n=max(12,int(48*q)); k=dict(tint=tint); xb=W/2; xt=W/2-lean*H; px=lambda z: xb+(xt-xb)*z/H
     for s in (-1,1):
@@ -17,7 +17,7 @@ def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_
             for v in range(8): w=v*np.pi/4+.3+seed; lathe(m,[(.0085,0),(.0075,.004),(.004,.0068),(0,.0078)],mt,M=move(s*px(sleeve)+(a+.003)*np.cos(w),(a+.003)*np.sin(w),sleeve-.034)@frame((0,0,0),(-np.sin(w),np.cos(w),0),(0,0,1),(np.cos(w),np.sin(w),0)),n=10)
         elif sleeve:
             zs=np.r_[-.25,.02,.12,sleeve*.5,sleeve]; t=np.linspace(0,2*np.pi,n+1); edge=.0012*np.sin(t*2+seed)+.0006*np.sin(t*5+2*seed); P=np.stack([np.stack([s*px(z)+(r+.0012)*(1-taper*max(z,0)/H)*np.cos(t),(r+.0012)*(1-taper*max(z,0)/H)*np.sin(t),z+edge*(z==sleeve)],-1) for z in zs]); P[:,-1]=P[:,0]; skin(m,P,'sumi_foot',uv=np.stack([np.broadcast_to(t*r,(len(zs),n+1)),np.broadcast_to(zs[:,None],(len(zs),n+1))],-1),size=(.5*moss,1))
-        z=np.r_[sleeve-.03 if sleeve else 0.,np.linspace((sleeve or 0)+.1,H+.06,6 if q>.5 else 2)]; tube(m,[(s*px(v),0,v) for v in z],r*(1-taper*z/H),paint,n=n,ends=False,**k)
+        z=np.r_[sleeve-.03 if sleeve else 0.,np.linspace((sleeve or 0)+(.1 if nz<9 else .05),H+.06,nz if q>.5 else 2)]; tube(m,[(s*px(v),0,v) for v in z],r*(1-taper*z/H),paint,n=n,ends=False,**k)
     L=xt+over; h1=r*1.45; d1=r*1.02; h2=r*1.05; d2=r*1.24; h1,d1,h2,d2=size or ((h1,d1,h2,d2) if big else (r*1.46,r*.80,r*.95,r*1.07)); ks=33 if q>.5 else 13
     def lintel(z0,hh,dd,LL,mat,slope,roof,bev):
         """curved bar with slanting ends; roof = how much the upper side falls off to front and back"""

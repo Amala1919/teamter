@@ -12,7 +12,9 @@ def house():
     for j in range(nv):
         s0,s1=j*c*.905,(j+1)*c*.905+.02; u=np.linspace(0,L_,nu+1); w=(u/pw)%1; h=.017*np.where(w<.72,-np.sin(np.pi*w/.72)*.75,np.sin(np.pi*(w-.72)/.28)*.9); P=[]
         for s,o in ((s1,.011),(s1,.003),(s0,.0)): P.append(a0+d*u[:,None]+n*s+A(0,0,1.)*(-s*sl+h+o)[:,None]+A(0,0,1.)*(.006*np.sin(u*1.7+j))[:,None])
-        rt=np.random.default_rng(500+j); cw=np.floor(u/pw).astype(int); tn=rt.uniform(.24,.72,cw.max()+2)[cw]*np.where(rt.random(cw.max()+2)[cw]<.10,1.7,1.); lf=rt.normal(0,.010,cw.max()+2)[cw]; P=[q_+np.c_[0*u,0*u,lf] for q_ in P]; skin(m,np.array(P),'kawara',tint=(np.stack([tn,tn*1.03,tn*1.10],-1)[None]*np.ones((3,1,1))).reshape(-1,3))
+        rt=np.random.default_rng(500+j); cw=np.floor(u/pw).astype(int); tn=rt.uniform(.24,.72,cw.max()+2)[cw]*np.where(rt.random(cw.max()+2)[cw]<.06,1.35,1.); lf=rt.normal(0,.010,cw.max()+2)[cw]; P=[q_+np.c_[0*u,0*u,lf] for q_ in P]; skin(m,np.array(P),'kawara',tint=(np.stack([tn,tn*1.03,tn*1.10],-1)[None]*np.ones((3,1,1))).reshape(-1,3))
+    sheet_(m,np.array([[a0+d*x_+n*s_-A(0,0,s_*sl+.045) for x_ in (0,L_)] for s_ in (run,0.)]),'wood_dark',tint=(.25,.25,.27))
+    sheet_(m,np.array([[K.ray(x,y,33.) for x in (-90,-10,40,66)] for y in (1660,1452)])+A(0,0,1)*np.array([[0,0,0,0],[.25,.05,.18,-.05]])[...,None],'moss',tint=(.30,.34,.22))
     for k,(h,w) in enumerate(((.02,.13),(.07,.11))): block(m,(0,-w,-.02+h-.055),(L_,w,h),'kawara',bev=.01,M=frame(a0+A(0,0,.02),d,-n,A(0,0,1.)),tint=(.8,.8,.82))
     tube(m,[a0+A(0,0,.085),a0+d*L_+A(0,0,.085)],.050,'kawara',n=12,tint=(1.,.95,.88)); e=a0+n*run*.97-A(0,0,run*.97*sl+.07); block(m,(0,-.03,-.10),(L_,.0,0.),'wood_dark',M=frame(e,d,-n,A(0,0,1.)),bev=.004,tint=(.35,.36,.38))
     W0=frame(a0+n*(run-.35)-A(0,0,run*sl+.06),d,-n,A(0,0,1.)); block(m,(.2,0,-3.4),(L_-.2,.12,0.),'plaster',M=W0,tint=(.17,.155,.145),bev=.005)
@@ -41,9 +43,9 @@ def lantern():
     c=K.ray(137,1530,8.8); z0=c[2]; 
     def f(p0):
         p=p0+np.stack([vn(p0,5+i,.25) for i in range(3)],-1)*.0025; x,y,z=p.T; z=z-z0; x,y=x-c[0],y-c[1]; an=np.radians(-8); x,y=x*np.cos(an)+y*np.sin(an),-x*np.sin(an)+y*np.cos(an); R=np.hypot(x,y); ax,ay=np.abs(x),np.abs(y); sq=lambda a,r:np.hypot(np.maximum(ax-a+r,0),np.maximum(ay-a+r,0))+np.minimum(np.maximum(ax-a+r,ay-a+r),0)-r
-        m=np.maximum(ax,ay); cor=np.minimum(ax,ay)/np.maximum(m,1e-6); up=.040*np.clip(R/.43,0,1.1)**5*cor**2; zt=.006+.150*(1-sst(.120,.345,m))+.020*np.clip(1-(m/.2)**2,0,1)+up*1.5; zb=-.010+.016*np.clip(1-m/.36,0,1)+up*1.5; cap_=smax(smax((z-zt)*.72,(zb-z),.005),sq(.358,.05),.006)
+        m=np.maximum(ax,ay); cor=np.minimum(ax,ay)/np.maximum(m,1e-6); up=.040*np.clip(R/.43,0,1.1)**5*cor**2; zt=.006+.150*(1-sst(.120,.345,m))+.020*np.clip(1-(m/.2)**2,0,1)+up*.9; zb=-.010+.016*np.clip(1-m/.36,0,1)+up*.9; cap_=smax(smax((z-zt)*.72,(zb-z),.005),sq(.358,.05),.006)
         d=cap_; d=smin(d,np.maximum(sq(.136,.02),np.maximum(z-.02,-.300-z)),.008); win=np.maximum(ax-.070,np.maximum(z+.058,-.205-z)); win2=np.maximum(ay-.070,np.maximum(z+.058,-.205-z)); d=smax(d,-np.minimum(win,win2),.006); d=smax(d,-np.maximum(sq(.100,.02),np.maximum(z+.03,-.262-z)),.006)
-        pl=smax(sq(.235,.03),np.maximum(z+.300,-.352-z),.010); d=smin(d,pl,.006); ta=np.maximum((R-np.interp(z,[-.62,-.50,-.44,-.37],[.104,.112,.142,.212]))*.8,np.maximum(z+.365,-2.4-z)); d=smin(d,ta,.012); d=smin(d,np.maximum(R-.120,np.maximum(z+.5,-2.4-z)),.02)
+        pl=smax(sq(.235,.03),np.maximum(z+.300,-.352-z),.010); d=smin(d,pl,.006); ta=np.maximum((R-np.interp(z,[-.62,-.47,-.42,-.36],[.100,.104,.132,.205]))*.8,np.maximum(z+.365,-2.4-z)); d=smin(d,ta,.012); d=smin(d,np.maximum(R-.100,np.maximum(z+.5,-2.4-z)),.02)
         nk=np.maximum((R-np.interp(z,[.16,.185,.25,.268],[.128,.102,.100,.112]))*.85,np.maximum(z-.275,.13-z)); d=smin(d,nk,.012); q=np.stack([x,y,(z-.338)*1.22],-1); l=L(q); pol=np.arctan2(R,q[:,2]); d=smin(d,(l-.084*(1+.42*np.exp(-(pol/.27)**2)))*.85,.010); d=smin(d,np.hypot(R-.068,z-.282)-.016,.012); return d+.0015*vn(p0,9,.06)+.0008*vn(p0,10,.02)+.002*np.clip(vn(p0,11,.10)-1,0,1)
     v,t,n=mesh(f,c+A(-.48,-.48,-.75),c+A(.48,.48,.60),.008,60000); m=Mesh(); up=np.clip(n[:,2],0,1); a=np.clip(run(f,v+n*.03)/.03,0,1.2); boxuv(m,v,t,n,'gate_granite',tint=(.62+.55*up**.7)[:,None]*np.clip(a,.35,1)[:,None]*(1+.10*vn(v,3,.15)-.26*np.clip(vn(v*A(1,1,.5),4,.05)+.5*vn(v,6,.016)-.35,0,1))[:,None]*A(1,.985,.96)); out('lantern',m)
 if __name__=='__main__':

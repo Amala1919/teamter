@@ -56,11 +56,29 @@ def seen(n):
     K=[x for x in K if q['span'][0]<x['s']-v[0]<q['span'][1]]
     for x in K: x['foot']=x['foot'] if x['foot'] and .36<x['foot']<.80 else f0+R_.normal(0,.014); x['nuki']=bm.get(x['key'],zm+abs(R_.normal(0,.012))+.004)
     return K,line,(dl+dr)/2,W,v
+def leaning(K,R,given):
+    """each post leans by itself: to the side freely, along the way only as far as its neighbours leave room (K runs from near to far, s falls)"""
+    last=[None,None]; slow=0.
+    for x in K:
+        slow=.82*slow+R.normal(0,.010); x['lean']=[]
+        for i in (0,1):
+            a=float(R.normal(0,.016)+(R.normal(0,.030) if R.random()<.16 else 0)); b=float(slow+R.normal(0,.011))
+            if x['key'] in given and i==int(given[x['key']][2] if len(given[x['key']])>2 else 0): a,b=given[x['key']][:2]
+            if last[i]: gap=last[i][0]-x['s']-last[i][2]-x['r']; b=max(b,last[i][1]-(gap+.004)/1.45)      # b > 0 leans down the way
+            last[i]=(x['s'],b,x['r']); x['lean'].append((a,-b))
+def unrest(O_,line,s0,s1,seed):
+    """the shared torii seen from afar: whole groups lean together, some on their own"""
+    R=np.random.default_rng(seed); E=sorted([e for e in O_ if e['geo'].startswith('torii/s') and abs(line.sd([[e['m'][3],e['m'][7]]])[1][0])<.7 and s0<line.sd([[e['m'][3],e['m'][7]]])[0][0]<s1],key=lambda e:-float(line.sd([[e['m'][3],e['m'][7]]])[0][0])); sl=[0.,0.]; pv=None
+    for e in E:
+        s=float(line.sd([[e['m'][3],e['m'][7]]])[0][0]); sl=[.86*sl[0]+R.normal(0,.62),.86*sl[1]+R.normal(0,.55)]; ax=sl[0]+R.normal(0,.6); ay=sl[1]+R.normal(0,.9)*(2.6 if R.random()<.12 else 1)
+        if pv is not None: room=math.degrees((pv[0]-s-.158)/1.6); ax=max(min(ax,pv[1]+room+1.1),pv[1]-room-1.1)
+        pv=(s,ax); M=np.r_[np.array(e['m']).reshape(3,4),[[0,0,0,1]]]@turn('x',ax)@turn('y',ay); e['m']=M[:3].round(5).ravel().tolist()
 def build(O_):
     """O_: entries of place_torii.json. Takes out what stands in the measured stretches and puts the own torii there"""
-    from torii import torii
+    from torii import torii; import wear
+    unrest(O_,LEFT,53.,79.,11); unrest(O_,RIGHT,50.,64.2,12)
     for n in SHOTS:
-        K,line,mid,W,v=seen(n); R_=np.random.default_rng(77+int(n[-2:])); tt=TINT.get(n,{}); lo,hi=min(x['s'] for x in K)-.13,max(x['s'] for x in K)+.13; keep=[]; gone=0
+        K,line,mid,W,v=seen(n); leaning(K,np.random.default_rng(5+int(n[-2:])),D[n].get('leans',{})); R_=np.random.default_rng(77+int(n[-2:])); tt=TINT.get(n,{}); lo,hi=min(x['s'] for x in K)-.13,max(x['s'] for x in K)+.13; keep=[]; gone=0
         for e in O_:
             if e['geo'].startswith('torii/s'):
                 s,d=line.sd([[e['m'][3],e['m'][7]]])
@@ -71,7 +89,8 @@ def build(O_):
         for i,x in enumerate(K):
             w_=0. if not bl else float(np.clip((v[0]-x['s']-bl[0])/(bl[1]-bl[0]),0,1)); WW,md=(W+(bl[2]-W)*w_ if bl else W)+x.get('inn',0.),(mid+(bl[3]-mid)*w_ if bl else mid)+x.get('inn',0.)/2
             u=R_.random(); p='shu_new' if u<.30 else 'shu_mid' if u<.80 else 'shu_old'; t=tt.get(x['key'],{}); p=t.get('paint',p); c=t.get('tint') or (np.ones(3)*(1+R_.normal(0,.03))*np.array([1,R_.uniform(.95,1.06),1])*np.array(D[n].get('tone',(1,1,1)))).tolist(); bm=t.get('bm') or [x_ for x_ in ('shu_beam','shu_beam','shu_beam','shu_mid','shu_new','shu_old','shu_flame') if x_!=p][int(R_.integers(6))]; bt=t.get('beam') or (np.ones(3)*(1+R_.normal(0,.07))*np.array([1,R_.uniform(.90,1.10),R_.uniform(.92,1.05)])).tolist(); g='o%s_%d'%(n[-2:],i)
-            m=torii(r=x['r'],W=WW+(x['r']-.0755)*2,H=x['nuki']+.335+R_.normal(0,.006),sleeve=x['foot']+.03,nuki=.335,ring=0.,lean=.018,over=.36,rise=.06,paint=p,ho=i,seed=900+i+10*int(n[-2:]),plaque=True,tint=tuple(c),beam=bm,moss=.5); ib=m.names.index(bm); B_=m.b['solid']; [B_['tint'].__setitem__(j,np.where(np.asarray(B_['mat'][j]).reshape(-1,1)==ib,np.asarray(B_['tint'][j])*np.array(bt),B_['tint'][j])) for j in range(len(B_['tint']))]; save('torii/'+g,m)
+            m=torii(r=x['r'],W=WW+(x['r']-.0755)*2,H=x['nuki']+.335+R_.normal(0,.006),sleeve=x['foot']+.03,nuki=.335,ring=0.,lean=.018,over=.36,rise=.06,paint=p,ho=i,seed=900+i+10*int(n[-2:]),plaque=True,tint=tuple(c),beam=bm,moss=.5,nz=30); ib=m.names.index(bm); B_=m.b['solid']; [B_['tint'].__setitem__(j,np.where(np.asarray(B_['mat'][j]).reshape(-1,1)==ib,np.asarray(B_['tint'][j])*np.array(bt),B_['tint'][j])) for j in range(len(B_['tint']))]
+            wear.wear(m,p,R_,1.,1.1,x['r'],WW,.018); wear.shift_beams(m,(bm,),R_); wear.lean(m,WW,x['lean'][0],x['lean'][1]); save('torii/'+g,m)
             q,d=line.at(x['s'],-md+R_.normal(0,.004)); z=float(ground(line.at(x['s'])[0])[0]); M=place((*q[0],z-.03),math.atan2(d[0,1],d[0,0])-math.pi/2+math.radians(x['turn']))@turn('x',R_.normal(0,.25))@turn('y',R_.normal(0,.18)); O_.append(dict(geo='torii/'+g,m=M[:3].round(5).ravel().tolist(),ins=int(ins[i%60]),line='s',s=round(x['s'],2)))
         print(n,'own torii',len(K),'from %.2f to %.2f'%(hi-.13,lo+.13),'taken out',gone,flush=True)
     return O_

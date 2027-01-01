@@ -25,7 +25,7 @@ def gate_z(P):
     """small corrections read from the picture: the whole 2 % taller, a few floors shifted by centimetres"""
     Q=P.copy(); z=P[:,2]; Q[:,2]=z*1.019+np.interp(z,[0,1.6,4.3,5.7,6.9,7.7,8.6,9.6,13.,14.5],[0,0,.075,.05,.03,-.07,-.03,.02,-.06,-.08]); return Q
 GN=Wave(81,.5,3.); GF=Wave(82,.08,.5)
-def paint_low(P,N,t): v=1+.022*GN(P)+.012*GF(P*A(1,1,.25)); foot=np.clip(1-P[:,2]/2.2,0,1)*np.clip(.5+.6*GN(P*1.7),0,1); beam=((P[:,2]>3.25)&(P[:,2]<4.5)&(N[:,1]<-.6)&(np.abs(P[:,0])<4.6))[:,None]; return (1+(t-1)*.5)*g3(v)*(1+foot[:,None]*A(.10,.45,.60))*np.where(beam,A(1.50,1.75,2.3),1.)
+def paint_low(P,N,t): v=1+.010*GN(P)+.012*GF(P*A(1,1,.25))*.4; foot=np.clip(1-P[:,2]/2.2,0,1)*np.clip(.5+.6*GN(P*1.7),0,1); beam=((P[:,2]>3.25)&(P[:,2]<4.5)&(N[:,1]<-.6)&(np.abs(P[:,0])<4.6))[:,None]; return (1+(t-1)*.5)*g3(v)*(1+foot[:,None]*A(.10,.45,.60))*np.where(beam,A(1.40,1.75,2.2),1.)
 def guards(P):
     """the two figures sit higher than built: heads behind the blinds, sleeves and white trousers above the pickets"""
     Q=P.copy(); sx=np.sign(P[:,0]); L=(np.abs(np.abs(P[:,0])-2.35)<.42)&(P[:,1]<-2.875)&(P[:,1]>-3.5)&(P[:,2]<3.72)&(P[:,2]>2.44)
@@ -48,8 +48,11 @@ def beyond(q):
     def pane(u0,u1,v0,v1,c,dy=0.): a,b=X(u0,v1),X(u1,v0); m.quad('solid',[(a[0],y+dy,a[2]),(b[0],y+dy,a[2]),(b[0],y+dy,b[2]),(a[0],y+dy,b[2])],'paper',tint=tuple(c),**k)
     for i,u in enumerate(np.arange(562,732,12.3)):
         side=abs(u+6-641)>38
-        for j in range(5):
-            v0=556+6.2*j; c=A(.150,.050,.012)*R.uniform(.8,1.15) if not side else (A(.20,.16,.035) if R.random()<.45 else A(.14,.055,.014))*R.uniform(.6,1.2); pane(u+.9,u+11.4,v0,v0+6.3,c*(1-.13*j))
+        if not side:
+            for j in range(5): pane(u+.9,u+11.4,556+6.2*j,562.3+6.2*j,A(.135,.046,.012)*R.uniform(.9,1.1)*(1-.13*j))
+        else:      # daylight and leaves of the court between two slats
+            for a in range(6):
+                for j in range(12): v=R.random(); pane(u+.9+1.75*a,u+2.66+1.75*a,556+2.6*j,558.7+2.6*j,(A(.13,.105,.022) if v<.30 else A(.060,.035,.012) if v<.75 else A(.14,.060,.016))*R.uniform(.5,1.2)*(1-.05*j))
         pane(u-.9,u+.9,552,587,(.014,.013,.020),-.02)
     pane(560,735,587,591.5,(.17,.125,.12),-.03); pane(560,735,586.2,587,(.03,.02,.02),-.04); pane(560,735,591.5,622,(.016,.012,.012),.02)
     for u in np.arange(563,732,6.1): pane(u,u+.9,592,620,A(.055,.040,.038)*R.uniform(.5,1.2),0.)
@@ -61,17 +64,17 @@ def outer():
     save('halls/outer',q)
 def board(): variant('approach/board_gate','approach/board_gate',{},bend=lambda P:np.where(((P[:,2]<1.72)&(np.abs(P[:,0])<.09))[:,None],P*A(1.75,1,1),P),tint={'wood_old':(.55,.58,.70),'wood_hinoki':(1.22,1.55,2.1),'approach':(1.12,1.3,1.6)})
 def gate():
-    up=dict(shu_new='q_shu',shu_mid='q_shu_low',hiwada='q_bark',hiwada_cut='q_cut',copper_green='q_patina',green='q_green',gold='q_gold',gate_cloth='q_cloth',sumi_old='sumi_old'); inp=lambda P:(np.abs(P[:,0])<.66)&(P[:,1]<-2.85)&(P[:,2]>6.4)&(P[:,2]<8.7)
-    tn={'q_shu':paint_low,'q_shu_low':paint_low,'q_gold':lambda P,N,t:np.where(((P[:,2]>8.0)&(P[:,2]<9.1))[:,None],A(.80,.66,.42),A(*GOLD)),'plaster':lambda P,N,t:np.where(inp(P)[:,None],t*.35,A(1.20,1.19,1.27))*np.where(((np.abs(P[:,0])>2.3)&(np.abs(P[:,0])<4.9)&(P[:,1]>-2.2)&(P[:,1]<.1)&(P[:,2]<3.3))[:,None],A(1.55,1.45,1.42),1.),'q_green':lambda P,N,t:np.where(inp(P)[:,None],A(.55,.50,.70),(1+(t-1)*.3)*A(.95,1.10,1.10)),'q_patina':(.72,.95,1.0),'copper_brown':(.72,.78,1.0),'sumi':lambda P,N,t:np.where(inp(P)[:,None],t*A(1.3,1.4,1.7),t),'iron':(2.5,2.4,2.3),'q_bark':(1.0,.87,.80),'q_cut':(.90,.66,.60),'sumi_old':lambda P,N,t:np.where(((P[:,2]>12.35)|(np.abs(P[:,0])>7.6)&(P[:,2]>4.25))[:,None],t*A(1.7,1.35,1.35),t),'cloth_white':(1.05,1.04,1.03),'paper':(1.12,1.06,.72),
+    up=dict(shu_new='q_shu',shu_mid='q_shu_low',hiwada='q_bark',hiwada_cut='q_cut',copper_green='q_patina',green='q_green',gold='q_gold',gate_cloth='q_cloth',plaster='q_plain',sumi_old='sumi_old'); inp=lambda P:(np.abs(P[:,0])<.66)&(P[:,1]<-2.85)&(P[:,2]>6.4)&(P[:,2]<8.7)
+    tn={'q_shu':paint_low,'q_shu_low':paint_low,'q_gold':lambda P,N,t:np.where(((P[:,2]>8.0)&(P[:,2]<9.1))[:,None],A(.60,.45,.24),A(*GOLD)),'q_plain':lambda P,N,t:np.where(inp(P)[:,None],t*.35,A(1.20,1.19,1.27))*np.where(((np.abs(P[:,0])>2.3)&(np.abs(P[:,0])<4.9)&(P[:,1]>-2.2)&(P[:,1]<.1)&(P[:,2]<3.3))[:,None],A(.98,.94,.95),1.),'q_green':lambda P,N,t:np.where(inp(P)[:,None],A(.55,.50,.70),(1+(t-1)*.3)*A(.95,1.10,1.10)*np.where((P[:,2]>5.5)[:,None],.55,1.)),'q_patina':(.72,.95,1.0),'copper_brown':(.90,1.05,1.40),'sumi':lambda P,N,t:np.where(inp(P)[:,None],t*A(1.3,1.4,1.7),t),'iron':(2.5,2.4,2.3),'q_bark':lambda P,N,t:t*np.where((P[:,2]<6.)[:,None],A(.56,.475,.40),A(.84,.66,.56)),'q_cut':(.90,.66,.60),'sumi_old':lambda P,N,t:np.where(((P[:,2]>12.35)|(np.abs(P[:,0])>7.6)&(P[:,2]>4.25))[:,None],t*A(1.7,1.35,1.35),t),'cloth_white':(1.05,1.04,1.03),'paper':(1.12,1.06,.72),
         'gate':lambda P,N,t:np.where((P[:,2]>3.18)[:,None],t*A(1.,1.,1.05),t*A(.88,.72,.42)),'q_cloth':(1.42,1.38,1.27)}
-    q=variant('halls/gate','halls/gate',up,tn,guards,swap=[('sumi_old',lambda P:(np.abs(np.abs(P[:,0])-2.35)<.45)&(np.abs(P[:,1])>2.84)&(np.abs(P[:,1])<3.55)&(P[:,2]>2.4)&(P[:,2]<3.8),('q_shu_low',(1.15,2.1,2.9)))],size=dict(plaster=(0,0),q_shu=(.1,.1),q_shu_low=(.1,.2)))
+    q=variant('halls/gate','halls/gate',up,tn,guards,swap=[('sumi_old',lambda P:(np.abs(np.abs(P[:,0])-2.35)<.45)&(np.abs(P[:,1])>2.84)&(np.abs(P[:,1])<3.55)&(P[:,2]>2.4)&(P[:,2]<3.8),('q_shu_low',(1.15,2.1,2.9)))],size=dict(q_plain=(0,0),q_shu=(.1,.1),q_shu_low=(.1,.2)))
     ks=[q.names.index('q_patina'),q.names.index('iron')]
     for B in q.b.values():      # the side gutters with their stays sit a little higher and closer to the eave
         for i,(p,mt,ti) in enumerate(zip(B['pos'],B['mat'],B['tint'])):
             p=p.astype(float); g_=np.isin(mt[:,0],ks)&(np.abs(p[:,0])>7.55)&(np.abs(p[:,1])<3.9)&(p[:,2]>8.0)&(p[:,2]<8.9)
             if g_.any(): p[g_,0]-=np.sign(p[g_,0])*.17; p[g_,2]+=.14; ti=ti.copy(); ti[g_]*=.35; B['tint'][i]=ti
             B['pos'][i]=gate_z(p).astype('f4')
-    save('halls/gate',q); variant('halls/gate_wing','halls/gate_wing',up,tn,gate_z,size=dict(plaster=(0,0),q_shu=(.1,.1),q_shu_low=(.1,.2)))
+    save('halls/gate',q); variant('halls/gate_wing','halls/gate_wing',up,tn,gate_z,size=dict(q_plain=(0,0),q_shu=(.1,.1),q_shu_low=(.1,.2)))
 def lantern():
     def post(P,N,t): k=np.clip(1-(P[:,2]-.5)/.9,0,1)[:,None]; e=np.clip((P[:,2]-1.9)/.3,0,1)[:,None]; return (1+(t-1)*.5)*(1+k*A(.04,.40,.65))*(1-e*A(.16,.50,.55))*g3(1+.04*GF(P))
     def f(P): Q=P.copy(); k=np.clip((P[:,2]-3.0)/.15,0,1); Q[:,0]*=1+.075*k; return Q

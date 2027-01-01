@@ -88,8 +88,8 @@ def picture(name,glow=False):
     if q.get('n') and os.path.exists(TEX+'/'+q['n']): x=g.n('NormalMap',uv_map='UVMap'); g.put(g.tex(TEX+'/'+q['n'],uv,True).outputs[0],x.inputs['Color']); x.inputs['Strength'].default_value=1.; g.put(x.outputs[0],p.inputs['Normal'])
     if glow: g.put(col,p.inputs['Emission Color']); g.put(g.attr('glow',out='Fac'),p.inputs['Emission Strength'])
     if GLOSS.get('ink') and q.get('sdf'):      # carved letters whose lacquer has gone dull: least roughness, flatter slopes
-        i=p.inputs['Roughness']; l=i.links[0].from_socket if i.links else None; l is not None and g.put(g.math('MAXIMUM',l,GLOSS['ink']),i); N_=[x for x in nt.nodes if x.type=='NORMAL_MAP']; [setattr(x.inputs['Strength'],'default_value',.6) for x in N_]
-    if q.get('sdf') and al is not None: al=g.ramp(al,.47,.53,0.,1.,False)      # alpha holds the distance to the edge: cut clean at any nearness
+        i=p.inputs['Roughness']; l=i.links[0].from_socket if i.links else None; l is not None and g.put(g.math('MAXIMUM',l,GLOSS['ink']),i); N_=[x for x in nt.nodes if x.type=='NORMAL_MAP']; [setattr(x.inputs['Strength'],'default_value',.5) for x in N_]; p.inputs['Specular IOR Level'].default_value=GLOSS.get('inkspec',.22)
+    if q.get('sdf') and al is not None: al=g.ramp(al,*((.505,.56) if GLOSS.get('ink') else (.47,.53)),0.,1.,False)      # alpha holds the distance to the edge: cut clean at any nearness
     if q.get('alpha'): tr=g.n('BsdfTransparent'); mx=g.n('MixShader'); g.put(al,mx.inputs[0]); g.L.new(tr.outputs[0],mx.inputs[1]); g.L.new(p.outputs[0],mx.inputs[2]); g.L.new(mx.outputs[0],out.inputs[0])
     else: g.L.new(p.outputs[0],out.inputs[0])
     return m

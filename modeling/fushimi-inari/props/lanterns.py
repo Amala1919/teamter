@@ -92,7 +92,7 @@ def hanging(on=False):
     sc=lambda p:np.stack([p[...,0]*(1+(a1/a0-1)*(p[...,2]-z0)/(zt-z0)),p[...,1]*(1+(a1/a0-1)*(p[...,2]-z0)/(zt-z0)),p[...,2]],-1); DU=(1.5,1.42,1.30)
     for sx in (-1,1):
         for sy in (-1,1): x0,x1=sorted((sx*a0,sx*(a0-t))); y0,y1=sorted((sy*a0,sy*(a0-t))); block(b,(x0,y0,.004),(x1,y1,zt),K,bev=.0015); block(b,(x0-.0032,y0-.0032,0),(x1+.0032,y1+.0032,.012),K,bev=.002); block(b,(x0-.0025,y0-.0025,.013),(x1+.0025,y1+.0025,.019),K,bev=.0015)
-    w=a0-t; zp0,zp1=.073,.1745; zm=(zp0+zp1)/2; pw,ph=2*w-.004,zp1-zp0; el=lambda a,c:shapely.affinity.scale(Point(0,0).buffer(1,32),a,c); sub=lambda a,c,d:el(a,c).difference(el(a-d,c-d)); A_,C_=.0315,.0365; GO=dict(tint=(.60,.415,.115),size=(.3,1.))
+    w=a0-t; zp0,zp1=.073,.1745; zm=(zp0+zp1)/2; pw,ph=2*w-.004,zp1-zp0; el=lambda a,c:shapely.affinity.scale(Point(0,0).buffer(1,32),a,c); sub=lambda a,c,d:el(a,c).difference(el(a-d,c-d)); A_,C_=.0315,.0365; GO=dict(tint=(.40,.235,.045),size=(.3,1.))
     L1=[box(-pw/2,-ph/2,pw/2,ph/2).difference(box(-pw/2+.0042,-ph/2+.0042,pw/2-.0042,ph/2-.0042)),sub(A_,C_,.0030)]+[sub(A_*f,C_*f,.0009) for f in (.86,.77,.68,.59,.50)]
     for s in (-1,1): L1+=[box(min(s*A_*.97,s*pw/2),d-.0013,max(s*A_*.97,s*pw/2),d+.0013) for d in (-.0044,.0044)]+[box(d-.0013,min(s*C_*.97,s*ph/2),d+.0013,max(s*C_*.97,s*ph/2)) for d in (-.0044,.0044)]
     L1+=[LineString([(A_*.50*np.sin(u),C_*.50*np.cos(u)),(A_*.95*np.sin(u),C_*.95*np.cos(u))]).buffer(.00055) for u in (np.arange(24)+.5)*np.pi/12]; petal=lambda l,wd:shapely.affinity.scale(Point(0,0).buffer(1,10),wd,l)
@@ -107,7 +107,7 @@ def hanging(on=False):
         q=Mesh(); y=-a0+.0030; block(q,(-w,y,z0),(w,y+.008,zp0),K,bev=.001)
         for z_,h_ in ((z0,.005),(zp0-.006,.006),(zp1,.0035),(zt-.004,.004)): block(q,(-w,y-.0018,z_),(w,y+.010,z_+h_),K,bev=.0008)
         plate(q,fret,.004,K,bev=.0004,seg=1,M=move(0,y+.006,f0)@turn('x',90)); plate(q,ap,.0045,K,bev=.0008,seg=1,M=move(0,y+.0065,z0)@turn('x',90)); plate(q,lattice,.0016,'paper',bev=0,M=move(0,y+.0042,zm)@turn('x',90),back=False,**GO)
-        x=np.linspace(-pw/2,pw/2,9); z=np.linspace(zm-ph/2,zm+ph/2,9); P=np.stack(np.meshgrid(x,z),-1); dirt=.92-.30*np.exp(-((ph/2-np.abs(P[...,1]-zm))/.010))-.10*R.random(P.shape[:2]); N=(0,-1,0); q.add('solid',np.stack([P[...,0],np.full(P.shape[:2],y+.0050),P[...,1]],-1).reshape(-1,3),grid_tri(9,9),np.stack([P[...,0]+k*.31,P[...,1]],-1).reshape(-1,2),'paper',nrm=N,tint=np.array(WARM)*np.ones((81,1)) if on else dirt.reshape(-1,1)*A(.52,.495,.49),glow=.42 if on else 0)
+        x=np.linspace(-pw/2,pw/2,9); z=np.linspace(zm-ph/2,zm+ph/2,9); P=np.stack(np.meshgrid(x,z),-1); dirt=1.22-.42*np.exp(-((ph/2-np.abs(P[...,1]-zm))/.010))-.10*R.random(P.shape[:2]); N=(0,-1,0); q.add('solid',np.stack([P[...,0],np.full(P.shape[:2],y+.0050),P[...,1]],-1).reshape(-1,3),grid_tri(9,9),np.stack([P[...,0]+k*.31,P[...,1]],-1).reshape(-1,2),'paper',nrm=N,tint=np.array(WARM)*np.ones((81,1)) if on else dirt.reshape(-1,1)*A(.52,.495,.49),glow=.42 if on else 0)
         b.join(q,turn('z',90*k))
     block(b,(-w,-w,z0+.002),(w,w,z0+.006),'wood_dark',bev=.001,tint=(.8,.7,.55)); m.join(bend(b,sc))
     if on: lathe(m,[(0,0),(.012,.006),(.016,.022),(.010,.040),(0,.045)],'paper',at=(0,0,z0+.045),n=16,glow=2.5,tint=WARM)
