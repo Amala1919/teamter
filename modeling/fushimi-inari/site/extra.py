@@ -9,4 +9,5 @@ for i,s in enumerate(np.arange(s0+1.5,HILL.len-9,11.5)):      # old stone lanter
 for x,y in ((105.5,25.1),(105.5,18.4),(116.6,24.9),(116.4,18.1)): put('props/lantern_stone_off',x,y,-math.pi/2)
 O_=HALLS['okusha']; M=at('okusha'); w=lambda x,y:(M@np.array([x,y,0,1]))[:2]
 for g,x,y,a in (('props/ema_rack',-6.6,-3.2,.35),('props/torii_small_rack',6.8,-3.4,-.3),('props/lantern_stone_off',-3.9,-6.4,0),('props/lantern_stone_off',3.9,-6.4,0),('props/bench',-8.6,-7.5,1.2),('props/bench',8.4,-8.,-1.1)): p=w(x,y); put(g,*p,O_['yaw']+a)
+sys.path.insert(0,HERE+'/match'); import own_things; L+=own_things.things()      # stakes, seedlings and the young growth outside the tunnels
 json.dump(L,open(OUT+'/place_extra.json','w')); print('extra',len(L))

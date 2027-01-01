@@ -23,11 +23,21 @@ def things():
         for e in json.load(open(OUT+'/place_%s.json'%n)):
             M=Gi@np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]]; d=M[:3,3]-EYE
             if d[1]>-3 and abs(d[0])<d[1]*.75+6 and np.hypot(*d[:2])<75: T.append((e['geo'],M))
-    T+=[('halls/gate',np.eye(4)),('halls/gate_wing',np.eye(4)),('halls/outer',Gi@plan.at('outer'))]+[(e['geo'],Gi@np.r_[np.array(e['m']).reshape(3,4),[[0,0,0,1]]]) for e in json.load(open(HERE+'/match/romon_day.json'))]
+    T+=[('halls/gate',np.eye(4)),('halls/gate_wing',np.eye(4)),('halls/outer',Gi@plan.at('outer'))]+[(e['geo'],Gi@np.r_[np.array(e['m']).reshape(3,4),[[0,0,0,1]]]) for e in json.load(open(HERE+'/match/romon_day.json')) if 'm' in e]
     return [(g,M) for g,M in T if os.path.exists(GEO+'/%s.npz'%g)]
 def day():
     """called by render/shots.py when the scene stands"""
-    import rk,bpy; bpy.context.scene.cycles.filter_width=1.15; [rk.put(e['geo'],np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]]) for e in json.load(open(HERE+'/match/romon_day.json'))]
+    import rk,bpy; bpy.context.scene.cycles.filter_width=1.15; J=json.load(open(HERE+'/match/romon_day.json'))
+    for e in J:
+        if 'm' in e: rk.put(e['geo'],np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]])
+    for o in bpy.data.objects:      # colours of 2020: the same things before they were painted anew
+        for e in J:
+            if e['geo'] not in o.name or 'paint' not in e or o.data.get('aged'): continue
+            me=o.data; me['aged']=1; n=len(me.polygons); mi=np.empty(n,'i4'); me.polygons.foreach_get('material_index',mi); vi=np.empty(n*3,'i4'); me.loops.foreach_get('vertex_index',vi); vi=vi.reshape(-1,3); a=me.attributes['tint']; c=np.empty(len(me.vertices)*4,'f4'); a.data.foreach_get('color',c); c=c.reshape(-1,4)
+            for k,m in enumerate(me.materials):
+                t=e['paint'].get(m.name.split(':')[1].split('.')[0])
+                if t: w=np.unique(vi[mi==k]); c[w,:3]*=np.array(t,'f4')
+            a.data.foreach_set('color',c.ravel())
 def jpg(a,out,ev=0.,wb=(1.,1.,1.),sat=1.06,sharp=.95,noise=.0035,toe=.0,seed=3):
     """what a plain digital camera makes of the light: white balance, its tone curve, sRGB, sharpening, a trace of noise"""
     from scipy.ndimage import gaussian_filter as GF_; from PIL import Image
@@ -35,4 +45,4 @@ def jpg(a,out,ev=0.,wb=(1.,1.,1.),sat=1.06,sharp=.95,noise=.0035,toe=.0,seed=3):
     K=np.array([[0,0],[.002,.004],[.01,.030],[.03,.115],[.07,.262],[.13,.415],[.20,.545],[.32,.690],[.50,.820],[.72,.915],[1.,.968],[1.4,.992],[2.2,1.],[50,1.]]); y=np.interp(x,K[:,0],K[:,1])      # encoded values of a 'standard' picture style: more contrast than sRGB, soft shoulder
     Y=y@np.array([.299,.587,.114]); d=Y-GF_(Y,.85); y=y+(np.clip(d,-.16,.16)*sharp)[...,None]; n=GF_(R.normal(0,1,y.shape),(.45,.45,0)); n/=n.std(); y=y+n*noise*(.6+.8*(1-Y))[...,None]
     im=Image.fromarray((np.clip(y,0,1)*255+.5).astype('u1')); im.save(out,quality=93,subsampling=1); print('developed',out,im.size,'mean',np.round(np.asarray(im).mean((0,1))),flush=True)
-SHOT=dict(cam=cam,look=look,mm=FPX/W*36,roll=-math.degrees(ROLL),f=None,size=(1280,847),light='kumori',sky=dict(cloud=4100.,cover=1.,glow=(plan.hall(-10,0)-plan.hall(0,-4.)).tolist()),wet=0.,stone=60,near=45,halls=('gate','outer','inner'),more=day,jpg=jpg,dev=dict(ev=-2.7))
+SHOT=dict(gb=9.2,cam=cam,look=look,mm=FPX/W*36,roll=-math.degrees(ROLL),f=None,size=(1280,847),light='kumori',sky=dict(cloud=4450.,cover=1.,glow=(plan.hall(-10,0)-plan.hall(0,-4.)).tolist()),wet=0.,stone=40,near=9,ahead=4.,halls=('gate','outer','inner'),more=day,jpg=jpg,dev=dict(ev=-2.7))

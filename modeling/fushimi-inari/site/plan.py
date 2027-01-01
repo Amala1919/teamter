@@ -7,7 +7,7 @@ def uv(xy): r=np.atleast_2d(xy)[:,:2]-O; return r@E_,r@N_
 YAW=AX-math.pi/2      # things made with their front towards -y and placed with this turn look west, down the approach
 # ---- lines people walk (x, y). `sando` the approach, `hill` from the court behind the halls to the fork, `left`/`right` the two tunnels, `square` past the inner hall
 SANDO=Line([(-160,-11.9),(-139,-9.6),(-100,-6.7),(-60,-4.6),(-31.7,-2.9),(-15.02,-2.29)])
-HILL=Line([(66,33.0),(73,33.2),(84,33.3),(88,33.3),(92,33.4),(96.5,31.6),(99.6,27),(101.2,22.8),(104,21.6),(115,21.6),(118.4,18.5),(119.4,11),(121.3,5),(125,2.4),(136.5,2.6),(150.2,1.4),(156.6,-.4),(166.7,-4.6),(177,-9),(187.2,-12.9),(191.8,-14.3),(194.7,-15.9),(196.75,-17.75)])
+HILL=Line([(66,33.0),(73,33.2),(84,33.3),(88,33.3),(92,33.4),(96.5,31.6),(99.6,27),(101.2,22.8),(104,21.6),(115,21.6),(118.4,18.5),(119.4,11),(121.3,5),(125,2.4),(136.5,2.6),(150.2,1.4),(156.6,-.4),(166.7,-4.6),(177,-9),(187.2,-12.9),(191.8,-14.3),(194.141,-16.203),(196.665,-17.736)])      # the end as photograph 07 shows it (match/p07_world.py)
 BENDS=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/bends.json'))      # surveyed lines with the two sharp bends measured from photographs (match/ways.py)
 RIGHT=Line(BENDS['RIGHT'],.1)
 LEFT=Line(BENDS['LEFT'],.1)

@@ -111,7 +111,7 @@ def floor(kind,v):
     k1=int(n*.70); b.crumbs(nc,at); b.leaves(k1,at,leaf_kinds(False),size=(.035,.085),press=.60,tilt=.10); b.twig(dict(small=2,thin=3,mid=6,full=8)[kind],at); b.leaves(n-k1,at,leaf_kinds(True),size=(.040,.095),press=.72); b.done('floor_%s_%s'%(kind,'abc'[v]),damp=A(.36,.40,.52),leaves=n); GX0,GX1,GY0,GY1,NX,NY=old
 # ---------------------------------------------------------------- where: both tunnels
 # what the photographs show: (tunnel, side +1 left going up, from, to, kind); elsewhere a slow noise decides
-SEEN=[('right',1,52,72,'full'),('right',-1,52,72,'full'),('right',1,0,8,'mid'),('right',-1,0,8,'full'),('left',1,0,9,'thin'),('left',-1,0,6,'full'),('left',-1,71.24,82,'bare'),('left',1,71.24,82,'bare'),('left',-1,59.74,71.24,'open'),('left',1,59.74,71.24,'open')]
+SEEN=[('right',1,52,72,'full'),('right',-1,52,72,'full'),('right',1,0,8,'mid'),('right',-1,0,8,'full'),('left',1,0,9,'thin'),('left',-1,0,6,'full'),('left',-1,71.24,90,'bare'),('left',1,71.24,90,'bare'),('left',-1,59.74,71.24,'open'),('left',1,59.74,71.24,'open'),('left',1,9.,19.,'open'),('left',-1,14.,19.,'open')]
 def place():
     sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/site'); from plan import LEFT,RIGHT
     rs=RNG(1800); L=[]
@@ -121,6 +121,7 @@ def place():
         t=np.arange(0,line.len,.02)
         for sd in (1,-1):
             o,_=line.at(t,np.full(len(t),sd*.785)); u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(o,axis=0),axis=1))]; S_=np.interp(np.arange(.88,u[-1]-.1,.5),u,t); n=gaussian_filter(rs.normal(0,1,len(S_)+1),6); n/=n.std(); wet=gaussian_filter(rs.normal(0,1,len(S_)+1),9); last=''; K_=('bare','thin','mid','full')
+            for i,s in enumerate((-.12,.38)): k=next((q for a_,b,u_,v_,q in SEEN if a_==name and b==sd and u_<=max(s,0)<v_),'mid'); add('strip_%s_%s'%(k,'abcdef'[(i*2+(sd>0)+3*(name=='left'))%6]),line,s,sd*.785,sd<0)      # from the kerb of the fork on
             for i,s in enumerate(S_):      # steps of half a metre along the strip itself: close together on the inside of a bend
                 k=next((q for a,b,u_,v_,q in SEEN if a==name and b==sd and u_<=s<v_),None)
                 if k is None: k=K_[int(np.digitize(n[i],(-.75,.05,.75)))]; k='open' if k=='bare' and wet[i]>0 else k

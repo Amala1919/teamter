@@ -11,7 +11,7 @@ def hframe(o=None): h=dict(HEAD,**(o or {}).get('head',{})); return rot('z',h['y
 def ear2(q):
     """broad ear, thick behind; the cup lies behind a rim that comes up from the cheek"""
     b0=A(.073,.050,.022); ax=unit(A(.13,.15,1.)); op=unit(A(.20,-.98,.0)); op=unit(op-ax*(op@ax)); wd=np.cross(ax,op); r=q-b0; a=r@ax/.185; b=r@wd; c=r@op; t=np.clip(a,0,1)
-    w=.074*np.sin(np.pi*np.clip(.26+.74*t,0,1))**.80*(1-.22*t*t)+.0015; th=.042*(1-t)**.5+.003; c=c+.020*t*t+1.8*b*b; k=np.sqrt((b/w)**2+(c/th)**2); d=(k-1)*np.minimum(w,th)*.9; d=np.maximum(d,(a-1)*.2); d=np.maximum(d,(-a-.35)*.2)
+    w=.074*np.sin(np.pi*np.clip(.26+.74*t,0,1))**.80*(1-.22*t*t)+.0015; th=.042*(1-t)**.5+.003; lo_=sst(-.55,.03,a); w=w*(.50+.50*lo_); th=th*(.10+.90*lo_); c=c+.020*t*t+1.8*b*b; k=np.sqrt((b/w)**2+(c/th)**2); d=(k-1)*np.minimum(w,th)*.9; d=np.maximum(d,(a-1)*.2); d=np.maximum(d,(-a-.35)*.2)
     lim=sst(.10,.26,a)*sst(.97,.72,a); wi=w*.80+1e-4; ti=th*1.25; k2=np.sqrt((b/wi)**2+((c-th*(1.9-.95*lim))/ti)**2); h=np.maximum((k2-1)*np.minimum(wi,ti)*.9,(.10-a-.13*b/.07)*.19); fur=.0034*np.sin(b/w*9+2.*np.sin(a*4))*sst(1.,.6,a); return d,h+fur*lim
 E1=unit(A(.72,.42,.36)); EN=unit(A(.62,-.76,.16)); E1=unit(E1-EN*(E1@EN)); E2=np.cross(EN,E1); E2=E2 if E2[2]>0 else -E2
 _PK=(A(-.01,0.,.018,.032,.042,.052,.066,.080,.095,.13),A(.0175,.0170,.0125,.0105,.0190,.0285,.0360,.0455,.0570,.0900))
@@ -37,7 +37,7 @@ def head2(p,o):
     ph_=peak(ax); d=groove(d,(h-ph_-.016-.10*np.clip(ax-.03,0,1))*.8+9*((ax<.022)|(f<.0)),.0018*sst(.030,.050,ax),.0040)      # second line over the brow
     d=smin(d,ell(q,U(.2140,0,-.0800),(.033,.0135,.0180)),.006)      # nose
     gp=np.radians(o.get('gape',3.)); c,s=np.cos(gp),np.sin(gp); j0=A(*U(.045,0,-.060)); r=q-j0; r=np.c_[r[:,0],r[:,1]*c+r[:,2]*s,-r[:,1]*s+r[:,2]*c]+j0; fr=-r[:,1]; hr=r[:,2]
-    jaw=li('jw',[(*U(-.01,0,-.066),.050),(*U(.050,0,-.088),.043),(*U(.105,0,-.104),.036),(*U(.152,0,-.120),.030),(*U(.172,0,-.126),.022)],((0,0,1),.9))(r); jaw=smin(jaw,li('jw2',[(*U(-.01,.052,-.054),.036),(*U(.045,.042,-.078),.032),(*U(.100,.031,-.096),.028),(*U(.152,.016,-.116),.022)])(r),.016); jaw=smax(jaw,(hr+.062+.45*(fr-.05))*.92-.006*sst(.10,.055,fr),.006)
+    jaw=li('jw',[(*U(-.01,0,-.066),.050),(*U(.050,0,-.088),.043),(*U(.100,0,-.103),.036),(*U(.136,0,-.115),.029),(*U(.150,0,-.119),.021)],((0,0,1),.9))(r); jaw=smin(jaw,li('jw2',[(*U(-.01,.052,-.054),.036),(*U(.045,.042,-.078),.032),(*U(.095,.031,-.095),.028),(*U(.134,.016,-.111),.021)])(r),.016); jaw=smax(jaw,(hr+.062+.45*(fr-.05))*.92-.006*sst(.10,.055,fr),.006)
     cn_=sst(.110,.075,f); u_=smax(d,-(h+.0670+.45*(f-.05))*.92,.008); d=np.where(f>.065,d*(1-sst(.065,.095,f))+u_*sst(.065,.095,f),d); d=smin(d,jaw,.003+.026*cn_)
     for fx,xx,l,r0 in ((.152,.021,.026,.0062),(.134,.026,.011,.0060),(.118,.029,.011,.0060)): d=smin(d,cap(q,U(fx,xx,-.064-.45*(fx-.05)),U(fx-.012*l/.026,xx,-.065-.45*(fx-.05)-l),r0,.0014),.002)
     d=smin(d,path(q,[U(.082,.056,-.040),U(.100,.053,-.060),U(.103,.048,-.084),U(.090,.044,-.104)],[.008,.0095,.0095,.007],.004),.009)      # folds of the lip at the corner of the mouth
@@ -76,13 +76,14 @@ def sculpt2(o,cell=.009,head_cell=None,targets=(None,None)):
     f=lambda p:field2(p,o)
     if head_cell is None: return mesh(f,LO2,HI2,cell,targets[0])
     zc=.840; a=mesh(f,LO2,HI2,cell,targets[0],mask=lambda y,z:~((z>zc+.5*cell)&(y<.06))); b=mesh(f,(-.44,-.60,zc),(.20,.06,1.30),head_cell,targets[1]); return np.r_[a[0],b[0]],np.r_[a[1],b[1]+len(a[0])],np.r_[a[2],b[2]]
-KEY=dict(a=(-.2651,-.2553,.9008),b=(-.0022,-.5871,.8963))      # knob end and bit end of the key
+KEY=dict(a=(-.2651,-.2553,.9008),b=(0.0072, -0.5651, 0.9131),turn=139.,wide=.0300,foot=.0125)      # knob end and bit end of the key
 def key2(m,o=None,mat='bronze',tint=(1,1,1),S=1.):
     """store-house key as thick as a wrist: knob, drum, collar; then a flat bit with a long sunk slot. A cord with a tassel hangs from the knob"""
     a,b=A(*KEY['a']),A(*KEY['b']); D=unit(b-a); Ln=np.linalg.norm(b-a); up=A(0,0,1.); V=unit(up-D*(up@D)); N=np.cross(D,V); th=np.radians(KEY.get('turn',176.)); V,N=V*np.cos(th)+N*np.sin(th),N*np.cos(th)-V*np.sin(th); q=Mesh(); K=dict(mat=mat,tint=tint); MF=lambda s_:frame(a+D*s_,N,np.cross(D,N),D)
     lathe(q,[(0,0),(.017,.0008),(.0215,.004),(.0228,.009),(.0222,.040),(.0240,.043),(.0240,.050),(.0205,.053),(.0200,.085),(.0215,.120),(.0262,.126),(.0270,.131),(.0270,.164),(.0262,.169),(.0225,.172),(.0225,.186),(.0240,.189),(.0240,.200),(.0230,.206),(.014,.207),(0,.207)],mat,M=MF(0),n=40,tint=tint)
-    w,t,l0=.0195,.0125,.200; e_=Ln-l0; bar=shapely.Polygon([(-.0115,0),(.0115,0),(w,e_),(-w,e_)]); slot=shapely.Polygon([(-.0062,.020),(.0062,.020),(w-.0080,e_-.022),(-w+.0080,e_-.022)]); M0=frame(a+D*l0-V*.006,V,D,np.cross(V,D))      # plate coordinates: across, along, towards the eye
-    plate(q,bar.difference(slot),.022,mat,bev=.0025,M=M0@move(0,-.0,-.012),tint=tint); plate(q,box(-.0016,.026,.0016,Ln-l0-.028),.006,mat,bev=.0008,M=M0@move(0,0,-.005),tint=tint); plate(q,shapely.Polygon([(-.0105,.004),(.0105,.004),(w-.002,e_-.004),(-w+.002,e_-.004)]),.004,mat,bev=.001,M=M0@move(0,0,-.010),tint=np.array(tint)*1.1); plate(q,box(-w-.0025,Ln-l0-.016,w+.0025,Ln-l0+.001),.026,mat,bev=.003,M=M0@move(0,0,-.0125),tint=tint)
+    l0,wd,w0,sw=.200,KEY.get('wide',.0285),KEY.get('foot',.0150),KEY.get('slot',.0130); e_=Ln-l0; ws=((.078,.138),(.149,e_-.019)); h=lambda y:w0+(wd-w0)*sst(.035,.105,y)      # bit: a flat broad frame with two windows; seen from the steps almost edge-on, by the sun from its flat side
+    yy=np.r_[0,np.linspace(.035,.105,8),e_]; bar=shapely.Polygon([(h(y),y) for y in yy]+[(-h(y),y) for y in yy[::-1]]); win=[shapely.Polygon([(-h(a_)+.0105,a_),(h(a_)-.0105,a_),(h(b_)-.0115,b_),(-h(b_)+.0115,b_)]).buffer(-.002).buffer(.002) for a_,b_ in ws]; M0=frame(a+D*l0,V,D,np.cross(V,D))      # plate coordinates: across, along, thickness
+    plate(q,bar.difference(unary_union(win)),.0165,mat,bev=.0025,M=M0@move(0,0,-.00825),tint=tint); plate(q,box(-wd-.0015,e_-.0150,wd+.0015,e_+.001),.0230,mat,bev=.003,M=M0@move(0,0,-.0115),tint=tint)
     tassel2(q,a+D*.003-A(0,0,.0270)); m.join(q)
 def tassel2(q,e,cord=(.10,.085,.07),hair=(.44,.42,.40)):
     """cord, a flat bow of loops, a long thin tassel whose threads have come apart a little"""
@@ -102,15 +103,15 @@ def ring2(f,th,off,z=0.):
     k=COL; c=A(*k['c']); e1=unit(A(0,-1,-k['tilt'])); e2=unit(A(1,0,k['roll'])); ax=unit(np.cross(e1,e2)*-1); ax=ax if ax[2]>0 else -ax; th=np.asarray(th)+np.radians(k['turn']); d=np.cos(th)[:,None]*e1+np.sin(th)[:,None]*e2; r=np.full(len(th),.03)
     for _ in range(80): r=r+np.maximum(-f(c+ax*z+d*r[:,None]),-.012)*.7
     return c+ax*z+d*(r+off)[:,None],d,ax
-def bib2(o,half=(-1.50,1.36),drop=.222,nu=170,nv=60,seed=4,flare=((-1.6,.060),(-.8,.074),(0.,.078),(.8,.064),(1.5,.062)),gather=.010):
+def bib2(o,half=(-1.14,1.36),drop=.222,nu=170,nv=60,seed=4,flare=((-1.3,.102),(-1.1,.094),(-.8,.086),(0.,.078),(.8,.064),(1.5,.062)),gather=.0070):
     """stiff cotton skirt: hangs from the band, stands off the chest, soft box pleats that open towards the hem. Returns points (rows from the band down) and the distance to the figure"""
     from scipy.ndimage import map_coordinates; f=lambda p:field2(p,o); lo,hi=A(-.34,-.60,.40),A(.32,.14,1.06); h=.008; n=np.ceil((hi-lo)/h).astype(int); ax=[lo[i]+h*np.arange(n[i]) for i in range(3)]; G=np.stack(np.meshgrid(*ax,indexing='ij'),-1).reshape(-1,3); V=run(f,G).reshape(n); gr=np.stack(np.gradient(V,h),0)
     smp=lambda q:map_coordinates(V,((q-lo)/h).T,order=1,mode='nearest'); nor=lambda q:unit(np.stack([map_coordinates(gr[i],((q-lo)/h).T,order=1,mode='nearest') for i in range(3)],-1)); R=np.random.default_rng(seed); w=COL['w']
     th=np.linspace(half[0],half[1],nu); top,out,axn=ring2(smp,th,.0050,-w*.36); fl=np.interp(th,*np.array(flare).T); u=np.linspace(0,1,nu); t=np.linspace(0,1,nv)[:,None]; oh=unit(out*A(1,1,0)+A(0,0,1e-6)); tg=unit(np.gradient(top,axis=0))
     pl=np.zeros(nu)      # pleats: a flat crown, a quick fold, a flat crown again; between them long lazy waves
     for c,s_,a in ((.13,.018,1.),(.305,.020,-.8),(.47,.016,1.),(.655,.022,-.9),(.80,.017,.9),(.92,.015,-.6)): pl+=a*np.tanh((u-c)/s_)*np.exp(-((u-c)/.085)**2)
-    lazy=sum(a*np.sin(2*np.pi*(k_*u+q)) for a,k_,q in zip((.55,.45,.25),(2.2,3.7,6.1),R.uniform(0,1,3))); hem=.007*np.sin(2*np.pi*(2.6*u+.15))+.004*np.sin(2*np.pi*(5.3*u+.6))
-    sw=np.sin(t*np.pi*.5); P=top[None]+oh[None]*(fl*(t**1.12))[...,None]+oh[None]*(gather*(.25+.9*t**1.1)*pl*sst(0,.10,t)+.011*t**1.3*lazy)[...,None]+tg[None]*(.006*t*np.gradient(pl)[None]*8)[...,None]-A(0,0,1.)*(t*(np.sqrt(np.maximum(drop**2-(fl*.9)**2,1e-4))+hem*t+.018*t*np.exp(-((u-.45)/.25)**2)))[...,None]; P+=.0018*np.stack([vn(P.reshape(-1,3),300+i,.045) for i in range(3)],-1).reshape(P.shape)*t[...,None]
+    lazy=sum(a*np.sin(2*np.pi*(k_*u+q)) for a,k_,q in zip((.55,.45,.25),(2.2,3.7,6.1),R.uniform(0,1,3))); hem=.0055*np.sin(2*np.pi*(2.6*u+.15))+.0025*np.sin(2*np.pi*(5.3*u+.6))
+    sw=np.sin(t*np.pi*.5); P=top[None]+oh[None]*(fl*(t**1.12))[...,None]+oh[None]*(gather*(.25+.9*t**1.1)*pl*sst(0,.10,t)+.011*t**1.3*lazy)[...,None]+tg[None]*(.006*t*np.gradient(pl)[None]*8)[...,None]-A(0,0,1.)*(t*(np.sqrt(np.maximum((drop+.018*(1-u))**2-(fl*.9)**2,1e-4))+hem*t+.018*t*np.exp(-((u-.45)/.25)**2)))[...,None]; P+=.0018*np.stack([vn(P.reshape(-1,3),300+i,.045) for i in range(3)],-1).reshape(P.shape)*t[...,None]
     for _ in range(3): q=P[1:].reshape(-1,3); d=smp(q); m=d<.006; q[m]+=nor(q[m])*(.006-d[m])[:,None]; P[1:]=q.reshape(nv-1,nu,3)
     return P,smp
 def neckband(m,smp,mat='cloth_white',tint=(1,1,1)):

@@ -4,7 +4,9 @@ P=[]
 def put(geo,M,**k): P.append(dict(geo='approach/'+geo,m=np.asarray(M)[:3].round(5).ravel().tolist(),**k))
 def spot(u,v,z=None,turnz=0.,s=1.): return place((*hall(u,v),gz(u,v) if z is None else z),YAW+math.radians(turnz),s)
 put('stairs_left',FRONT); GATE=at('gate')
-for n in ('front_steps','front_sides','front_kerbs','front_walls','front_beds','front_lane','front_setts','front_feet','front_wires','hedge_front','azalea_front','pine_front','temizuya'): put(n,GATE)      # made in the frame of the gate by front.py
+for n in ('front_steps','front_sides','front_kerbs','front_walls','front_beds','front_lane','front_setts','front_feet','front_wires','temizuya'): put(n,GATE)      # made in the frame of the gate by front.py
+import glob
+for f in sorted(f for k in ('hedge','azalea','pine') for f in glob.glob(GEO+'/approach/%s_front_*.json'%k)): put(os.path.basename(f)[:-5],GATE@np.r_[np.array(json.load(open(f))['at']).reshape(3,4),[[0,0,0,1]]])
 R=RNG(3)
 def row(name,a,b,z=None,step=2.,end=True,flip=False,s=1.,sink=.03,zs=1.):
     """hedge pieces from a to b (u, v): full pieces and a clipped end piece at b (and at a when end='both')"""
@@ -64,7 +66,9 @@ kerbs((-36.,12.48),(-26.55,12.42)); kerbs((-26.55,12.5),(-26.55,19.75)); kerbs((
 put('storehouse',spot(-14.65,-18.55,39.95)); put('base_south',FRONT)
 for k in range(3): put('garden_wall',place((*hall(-10.5+3.6*k,-16.42),39.93),AX+math.pi))
 for k in range(6): put('garden_wall',spot(-16.55,-23.1-3.6*k,39.93))
-for k,n in enumerate(('d','a','b','c')): x,y,z=((-7.6,32.7,.35),(2.0,32.8,.25),(9.9,33.9,.15),(20.8,33.7,.10))[k]; put('shop_'+n,place((x,y,float(max(ground([(x+e,y-3.9)])[0] for e in (-4,0,4)))-.05),math.radians(4.5)))
+for k,n in enumerate(('d','a','b','c')):
+    if n=='d': continue      # a photograph shows the tiled house of place_gateside.json here
+    x,y,z=((-7.6,32.7,.35),(2.0,32.8,.25),(9.9,33.9,.15),(20.8,33.7,.10))[k]; put('shop_'+n,place((x,y,float(max(ground([(x+e,y-3.9)])[0] for e in (-4,0,4)))-.05),math.radians(4.5)))
 put('shop_e',place((-35.5,18.2,36.62),math.radians(10)))
 for s in np.arange(sx(-101),sx(-51),3.6): M,g=along(s,8.6); put('wall_white',M@turn('z',90)@turn('y',-math.degrees(math.atan(g))*0)); M,g=along(s-8,-8.6); put('wall_white',M@turn('z',-90))
 for n,o in (('town_west',(-205.,0.)),('town_north',(0,0)),('town_south',(0,0))): put(n,place((*o,BASE),0))

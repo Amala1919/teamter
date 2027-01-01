@@ -164,7 +164,7 @@ def inside(m,q=1.):
     for x in (-X2/3,X2/3,-3.535,3.535): strut(m,ZT,k.Z[1],k,move(x,0,0))
     # ceiling over the back half of the passage
     zc=4.36; r=Mesh(); r.quad('solid',[(-X1,.1,zc),(-X1,fr-.05,zc),(X1,fr-.05,zc),(X1,.1,zc)],RED,tint=(.85,.85,.85)); m.join(r); [bar(m,(-X1,y,zc-.032),(X1,y,zc-.032),.035,.03,b=.003) for y in np.arange(.40,fr,.40)]
-    m.join(curtain(3.62,1.27),move(0,-.19,3.585))
+    m.join(curtain(3.62,1.12),move(0,-.19,3.585))
     paving(m,-X1-.45,X1+.45,-Y1-.45,Y1+.45)
     for s in (-1,1):
         for y,t in ((-fr,0),(fr,math.pi)): L,P=lantern(); M=place((s*X2,y,2.52),t)@move(0,-R1-.002,0); m.join(L,M); LAMP.join(P,M)
@@ -256,4 +256,4 @@ def frog(w,h,boss=False):
 def build(q=1.):
     m=Mesh(); lower(m,q); balcony(m,q); upper(m,q); upper_walls(m); m.join(plaque(),place((0,-3.20,7.60))@turn('x',11)); eaves(m,q); roof(m,q); gable(m); inside(m,q); return m
 if __name__=='__main__':
-    import time; t=time.time(); m=build(); finish(m); print('healed',heal(m)); check(m,'gate'); save('halls/gate',m,height=14.0,eaves=[16.58,12.4]); save('halls/gate_lamps',LAMP,note='lit panes of the four lanterns, for yoi'); o=old_front(); finish(o); heal(o); check(o,'old'); save('halls/gate_old_front',o,note='optional: the middle bay before the repair of 2010-11, to be placed with the gate'); print('%.0f s'%(time.time()-t))
+    import time; t=time.time(); m=build(); finish(m); print('healed',heal(m)); check(m,'gate'); save('halls/gate_raw',m,height=14.0,eaves=[16.58,12.4]); save('halls/gate_lamps',LAMP,note='lit panes of the four lanterns, for yoi'); o=old_front(); finish(o); heal(o); check(o,'old'); save('halls/gate_old_front',o,note='optional: the middle bay before the repair of 2010-11, to be placed with the gate'); print('%.0f s'%(time.time()-t))

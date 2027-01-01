@@ -1,0 +1,77 @@
+"""Torii of photographs 31, 04 and 03, one by one: place, turn, thickness, height of the black foot and of the tie beam, read from the borders between posts (match/own_data.json). Called by torii/tunnels.py and props/place.py"""
+from place import *; from kit import move,turn
+D=json.load(open(H+'/own_data.json')); CAM=json.load(open(H+'/own_cams.json')); TINT=json.load(open(H+'/own_tint.json')) if os.path.exists(H+'/own_tint.json') else {}
+SHOTS=('qt_31','qt_04','qt_03')
+def cam(n):
+    q=CAM[n]; line=dict(RIGHT=RIGHT,LEFT=LEFT)[q['line']]; v=q['v']; W,Hh=q['size']
+    if 'cam' in q: c=q['cam']; return C3(c[:3],*c[3:6],c[6],(c[7],c[8])),line,v
+    p,d=line.at(v[0],-v[1]); a=math.atan2(-d[0,1],-d[0,0]); return C3((*p[0],float(ground(line.at(v[0])[0])[0])+v[2]),a+v[3],v[4],v[5],q['mm']/36*W,(W/2,Hh/2+100*v[7])),line,v
+def edge(C,line,S,d,r,side,z,lean=.018):
+    """pixel of the silhouette of a post: axis at side d (left of who walks down), side +1 = its right edge in the picture, -1 = its left edge"""
+    dd=d-np.sign(d)*lean*z; Q_=along(line,S,-dd,z); rr=r*(1-.07*z/2.1); e=Q_[:,:2]-C.p[:2]; D_=np.maximum(np.linalg.norm(e,axis=1),rr*1.02); a=np.arctan2(e[:,1],e[:,0])-side*np.arcsin(rr/D_); t=np.sqrt(D_**2-rr**2); Q_[:,0]=C.p[0]+np.cos(a)*t; Q_[:,1]=C.p[1]+np.sin(a)*t; P,w=C.see(Q_); return P[:,0],w      # the ray that just touches the post
+def wall(n,d_in,side,X,r=None,z=.62,near=.15,far=26.,inn=None,dd=None):
+    """X: borders from near to far (pixel, foot y or None). Returns s, radius, height of the foot"""
+    C,line,v=cam(n); r=r or {}; s1=v[0]; T=[]; last=s1-near
+    for i,(x,y) in enumerate(X):
+        ri=r.get(i,.0755); S=np.arange(last-.02,max(s1-far,.3),-.01); S=S[S<s1-.05]; d=d_in+np.sign(d_in)*(ri+(np.interp(s1-S,*np.array(inn).T) if inn else 0.)+(dd or {}).get(i,0.)); e,w=edge(C,line,S,d,ri,side,z); ok=w>.15; f=np.where(ok,e-x,np.nan); k=[j for j in range(len(S)-1) if f[j]*f[j+1]<=0 and abs(f[j]-f[j+1])<60]
+        if not k: T.append(None); continue
+        k=k[0]; s=S[k]+(S[k+1]-S[k])*f[k]/(f[k]-f[k+1]) if f[k]!=f[k+1] else S[k]; last=s; h=None
+        if y:
+            zz=np.linspace(.2,1.1,91); q=along(line,np.full(91,s),-(d_in+np.sign(d_in)*ri*.35),0.); q[:,2]+=zz; Yp=C.see(q)[0][:,1]; h=float(np.interp(-y,-Yp,zz))
+        T.append([float(s),ri,h,float(np.interp(s1-s,*np.array(inn).T)) if inn else 0.])
+    return T
+def beams(n,s,d_in,y,x):
+    """height of the lower edge of a tie beam from a corner (x, y) at the inner face of the post"""
+    C,line,v=cam(n); zz=np.linspace(1.4,2.3,181); q=along(line,np.full(181,s+.03),-d_in*.985,0.); q[:,2]+=zz; return float(np.interp(-y,-C.see(q)[0][:,1],zz))
+RI=.0755*math.sin(.78); RF=.0755*math.cos(.78)
+def find(C,line,x,d,z,s1,reach,step=.01,near=.3):
+    """place of a letter column: point at side d and height z on pixel x, the nearest one"""
+    s=s1-np.arange(near,reach,step); f=C.see(along(line,s,-d,z))[0][:,0]-x; i=np.flatnonzero(f[:-1]*f[1:]<=0); i=[k for k in i if abs(f[k]-f[k+1])<80]; return None if not i else float(s[i[0]]+(s[i[0]+1]-s[i[0]])*f[i[0]]/(f[i[0]]-f[i[0]+1]))
+def seen(n):
+    C,line,v=cam(n); q=D[n]; dl,dr=.775+v[8],-(.775+v[9]); W=dl-dr+.151; zb=1.85+v[11]; I=lambda k:{int(a):b for a,b in q.get(k,{}).items()}; R_=np.random.default_rng(len(n)+int(n[-2:]))
+    if n=='qt_04':
+        T=wall(n,dr,-1,q['right'],I('rr'),near=10.6); F=[find(C,line,x,dr-.075+RI,1.25,v[0],9.,near=.3) for x in q['letters']]; F=[s-RF for s in F if s]; L=[dict(s=s,turn=None,r=.0755,foot=None,key='F%d'%i) for i,s in enumerate(F)]+[dict(s=t[0],turn=None,r=t[1],foot=t[2],key='R%d'%i) for i,t in enumerate(T) if t]; med=0.
+    else:
+        A_=wall(n,dl,1,q['left'],I('rl'),inn=q.get('in'),dd=I('dd')); B_=wall(n,dr,-1,q['right'],I('rr')); off=q.get('off',0.); L=[]; lim=q.get('rmax',99); U=[t for t in B_ if t and v[0]-t[0]<lim]; 
+        for i,t in enumerate(A_):
+            if not t: continue
+            o=min(U,key=lambda u:abs(u[0]-t[0]-off),default=None); o=o if o and abs(o[0]-t[0]-off)<.085 else None
+            if o: U.remove(o)
+            L.append(dict(s=(t[0]+(o[0] if o else t[0]+off))/2,turn=math.degrees(math.atan2(t[0]-o[0],W)) if o else None,r=max(t[1],o[1] if o else 0),foot=t[2],key='L%d'%i,sR=o and o[0],inn=t[3]+I('dd').get(i,0.)))
+        top=max(x['s'] for x in L)
+        for j,u in enumerate(U):
+            if u[0]>top: L.append(dict(s=u[0]-off/2,turn=None,r=u[1],foot=u[2],key='N%d'%j))
+        med=float(np.median([x['turn'] for x in L if x['turn'] is not None] or [0.]))
+    L+=[dict(s=s_,turn=None,r=r_,foot=None,key='H%d'%i,inn=inn_) for i,(s_,r_,inn_) in enumerate(q.get('hidden',[]))]
+    L.sort(key=lambda x:-x['s']); last=None; K=[]
+    for x in L:      # two that seem to touch are kept just apart
+        g=.151 if x['r']<.08 else .165
+        if last is not None: x['s']=min(x['s'],last-g)
+        last=x['s']; x['turn']=med if x['turn'] is None else float(np.clip(x['turn'],med-3.5,med+3.5)); K.append(x)
+    f0=float(np.median([x['foot'] for x in K if x['foot'] and .42<x['foot']<.68])); bm={k:beams(n,next(x['s'] for x in K if x['key']==k)+.03,dr if k[0] in 'RF' else dl,y,x_) for k,(x_,y) in q.get('beams',{}).items() if any(x['key']==k for x in K)}; print(n,len(K),'turn %.1f foot %.2f W %.2f'%(med,f0,W),'beams',{a:round(b,2) for a,b in bm.items()}); zm=q.get('nuki') or float(np.median(list(bm.values()) or [zb])); bm.update(q.get('bm',{}))
+    if q.get('fill'): # the rows go on behind the last one that can be told apart
+        s=K[-1]['s']; i=0
+        while s>v[0]-q['fill']: s-=.151+R_.uniform(.01,.06); K.append(dict(s=s,turn=med*0,r=.0755,foot=None,key='X%d'%i)); i+=1
+    while K[0]['s']<min(v[0]+2.6,line.len-.15): K.insert(0,dict(s=K[0]['s']+.151+R_.uniform(.02,.07),turn=med,r=.0755,foot=None,key='B%d'%len(K)))
+    K=[x for x in K if q['span'][0]<x['s']-v[0]<q['span'][1]]
+    for x in K: x['foot']=x['foot'] if x['foot'] and .36<x['foot']<.80 else f0+R_.normal(0,.014); x['nuki']=bm.get(x['key'],zm+abs(R_.normal(0,.012))+.004)
+    return K,line,(dl+dr)/2,W,v
+def build(O_):
+    """O_: entries of place_torii.json. Takes out what stands in the measured stretches and puts the own torii there"""
+    from torii import torii
+    for n in SHOTS:
+        K,line,mid,W,v=seen(n); R_=np.random.default_rng(77+int(n[-2:])); tt=TINT.get(n,{}); lo,hi=min(x['s'] for x in K)-.13,max(x['s'] for x in K)+.13; keep=[]; gone=0
+        for e in O_:
+            if e['geo'].startswith('torii/s'):
+                s,d=line.sd([[e['m'][3],e['m'][7]]])
+                if abs(d[0])<.7 and lo<s[0]<hi: gone+=1; continue
+            keep.append(e)
+        O_[:]=keep; ins=R_.permutation(60)
+        bl=D[n].get('blend')      # [own up to (distance), theirs from, W, mid]: the rows of the neighbours stand a little further in
+        for i,x in enumerate(K):
+            w_=0. if not bl else float(np.clip((v[0]-x['s']-bl[0])/(bl[1]-bl[0]),0,1)); WW,md=(W+(bl[2]-W)*w_ if bl else W)+x.get('inn',0.),(mid+(bl[3]-mid)*w_ if bl else mid)+x.get('inn',0.)/2
+            u=R_.random(); p='shu_new' if u<.30 else 'shu_mid' if u<.80 else 'shu_old'; t=tt.get(x['key'],{}); p=t.get('paint',p); c=t.get('tint') or (np.ones(3)*(1+R_.normal(0,.03))*np.array([1,R_.uniform(.95,1.06),1])*np.array(D[n].get('tone',(1,1,1)))).tolist(); bm=t.get('bm') or [x_ for x_ in ('shu_beam','shu_beam','shu_beam','shu_mid','shu_new','shu_old','shu_flame') if x_!=p][int(R_.integers(6))]; bt=t.get('beam') or (np.ones(3)*(1+R_.normal(0,.07))*np.array([1,R_.uniform(.90,1.10),R_.uniform(.92,1.05)])).tolist(); g='o%s_%d'%(n[-2:],i)
+            m=torii(r=x['r'],W=WW+(x['r']-.0755)*2,H=x['nuki']+.335+R_.normal(0,.006),sleeve=x['foot']+.03,nuki=.335,ring=0.,lean=.018,over=.36,rise=.06,paint=p,ho=i,seed=900+i+10*int(n[-2:]),plaque=True,tint=tuple(c),beam=bm,moss=.5); ib=m.names.index(bm); B_=m.b['solid']; [B_['tint'].__setitem__(j,np.where(np.asarray(B_['mat'][j]).reshape(-1,1)==ib,np.asarray(B_['tint'][j])*np.array(bt),B_['tint'][j])) for j in range(len(B_['tint']))]; save('torii/'+g,m)
+            q,d=line.at(x['s'],-md+R_.normal(0,.004)); z=float(ground(line.at(x['s'])[0])[0]); M=place((*q[0],z-.03),math.atan2(d[0,1],d[0,0])-math.pi/2+math.radians(x['turn']))@turn('x',R_.normal(0,.25))@turn('y',R_.normal(0,.18)); O_.append(dict(geo='torii/'+g,m=M[:3].round(5).ravel().tolist(),ins=int(ins[i%60]),line='s',s=round(x['s'],2)))
+        print(n,'own torii',len(K),'from %.2f to %.2f'%(hi-.13,lo+.13),'taken out',gone,flush=True)
+    return O_

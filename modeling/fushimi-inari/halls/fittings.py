@@ -12,14 +12,14 @@ def petals(r,n=12,inner=.16,gap=.07,tip=.20):
     for i in range(n):
         a=2*np.pi*i/n; h=np.pi/n*(1-gap); w=r*np.sin(h)/(1+np.sin(h)); g=unary_union([Polygon([(r*inner*np.cos(-h),r*inner*np.sin(-h)),((r-w)*np.cos(h),-(r-w)*np.sin(h)),((r-w)*np.cos(h),(r-w)*np.sin(h)),(r*inner*np.cos(h),r*inner*np.sin(h))]),Point(r-w/np.cos(0)*1.0,0).buffer(w*.99,8)]); R.append(affinity.rotate(g,np.degrees(a),origin=(0,0)))
     return R,Point(0,0).buffer(r*inner*.86,12)
-def curtain(w,h,n=7,crests=(1,3,5),seed=2,sh='gate_cloth'):
+def curtain(w,h,widths=(.26,.62,.62,.62,.62,.62,.26),crests=(1,3,5),seed=2,sh='gate_cloth'):
     """white curtain of n strips hung from a pole (z=0 is the upper edge), falling in soft folds; weave, seams and flowers are in the sheet. Origin = upper middle"""
-    m=Mesh(); R=np.random.default_rng(seed); W=w/n
+    m=Mesh(); R=np.random.default_rng(seed); q_=w/sum(widths); n=len(widths); xx=-w/2+np.r_[0,np.cumsum(widths)]*q_
     for i in range(n):
-        x0=-w/2+i*W+.003; x1=x0+W-.006; ph=R.uniform(0,6.28,4); am=R.uniform(.6,1.2,4)
+        W=widths[i]*q_; x0=xx[i]+.003; x1=x0+W-.006; ph=R.uniform(0,6.28,4); am=R.uniform(.6,1.2,4)
         def fold(x,z):
             t=np.clip(-z/h,0,1); s=(x-x0)/W; return -(.012+.030*t*am[0]*np.sin(s*np.pi*2.1+ph[0]+t*.7)+.014*am[1]*np.sin(s*np.pi*5+ph[1])*(.35+.65*t)+.018*t*am[2]*np.cos(ph[2]+t*3.2)+.025*t**2*am[3]*(s-.5))
-        xs=np.linspace(x0,x1,37); zs=-np.linspace(0,h+.012*np.sin(ph[3]),31)[::-1]; X,Z=np.meshgrid(xs,zs); P=np.stack([X,fold(X,Z),Z+.006*np.sin((X-x0)/W*6.28+ph[1])*(-Z/h)],-1); k='crest' if i in crests else 'plain'; sheet(m,sh,k,P); B=P.copy(); B[...,1]+=.006; sheet(m,sh,k,B,flip=True,tint=(.9,.9,.9)); sheet(m,sh,k,np.stack([B[0],P[0]]),v=(0,.004),tint=(.9,.9,.9))
+        xs=np.linspace(x0,x1,37); zs=-np.linspace(0,h+.012*np.sin(ph[3]),31)[::-1]; X,Z=np.meshgrid(xs,zs); P=np.stack([X,fold(X,Z),Z+.006*np.sin((X-x0)/W*6.28+ph[1])*(-Z/h)],-1); k='crest' if i in crests else 'plain'; uu=(0,1) if W>.5 else ((1-W/.62,1) if i==0 else (0,W/.62)); sheet(m,sh,k,P,u=uu); B=P.copy(); B[...,1]+=.006; sheet(m,sh,k,B,u=uu,flip=True,tint=(.9,.9,.9)); sheet(m,sh,k,np.stack([B[0],P[0]]),u=uu,v=(0,.004),tint=(.9,.9,.9))
     tube(m,[(-w/2-.05,.012,.018),(w/2+.05,.012,.018)],.018,'wood_dark',12); k=part(tube,[(0,.012+.021*np.sin(a),.018+.021*np.cos(a)) for a in np.linspace(0,2*np.pi,9)],.004,'rope',6)
     many(m,k,[move(-w/2+(i+.5)*w/(n*3),0,0) for i in range(n*3)]); return m
 def tassel(l=.30):

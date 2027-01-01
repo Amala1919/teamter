@@ -78,11 +78,13 @@ def layout(names,near=None,far=1e9):
         for e in json.load(open(OUT+'/place_%s.json'%n)):
             M=np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]]; d=0. if near is None else np.hypot(M[0,3]-near[0],M[1,3]-near[1])
             if d>far: continue
+            if LIT.get('ahead') and VIEW['on'] and (M[:3,3]-VIEW['cam'])@VIEW['dir']<-LIT['ahead']: continue
             if n in('under','leaves') and any(np.hypot(M[0,3]-x,M[1,3]-y)<r for x,y,r in LIT['clear']): continue
             if n=='trees' and any(np.hypot(M[0,3]-x,M[1,3]-y)<r for x,y,r in LIT.get('skip') or ()): continue
             if n=='trees' and LIT.get('sun') and _shades(M[:2,3],*LIT['sun']): continue
             g=e['geo']; g=g[:-4]+LIT['v'] if g.endswith('_off') else g[:-3]+LIT['v'] if g.endswith('_on') else g
             if g.endswith('_near') and d>LIT['near'] and os.path.exists(GEO+'/%s_mid.npz'%g[:-5]): g=g[:-5]+'_mid'
+            for a_,b_ in LIT.get('swap',{}).items(): g=g.replace(a_,b_)      # another year: a picture may ask for other pieces in the same places
             r=M[:3,3]-VIEW['cam'] if VIEW['on'] else None; dd=None if r is None else max(.3,np.linalg.norm(r)-1.)*(4. if np.linalg.norm(r)>6 and r@VIEW['dir']<np.cos(VIEW['half'])*np.linalg.norm(r)-3 else 1.); L.append((g,M,dd,{a:b for a,b in e.items() if a not in('geo','m')})); k+=1
     import collections; N=collections.Counter(g for g,*_ in L); D={}
     for g,M,dd,_ in L: D[g]=min(D.get(g,1e9),dd if dd is not None else 0)
@@ -94,8 +96,8 @@ def sky(az,el,sun=1.,air=1.,dust=1.,strength=1.,angle=.53,tint=(1,1,1),sun_tint=
     """physical sky and a sun of its own (compass degrees, height in degrees). Units: 1 = 683 lx or cd/m2"""
     S=bpy.context.scene; w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; nt=w.node_tree; g=Net(nt)
     if cloud and cover:      # bright broken cover: soft lumps of cloud, faint blue where it is thin, brightest on the side `glow` (x, y) points to; `cloud` lux on the ground
-        d=g.n('TexCoord').outputs['Generated']; z=g.math('MAXIMUM',g.sep(d)[2],0.); q=unit(A(*(glow or sunvec(az,45.)[:2]),0.))*.78+A(0,0,.62); dt=lambda v:(lambda x:(g.put(d,x.inputs[0]),setattr(x.inputs[1],'default_value',tuple(v)),x.outputs['Value'])[-1])(g.n('VectorMath',operation='DOT_PRODUCT')); a=g.noise(d,2.3,6,.56,.5); b=g.noise(d,6.,5,.52,.3); t=g.math('ADD',g.math('MULTIPLY',a,.72),g.math('MULTIPLY',b,.28)); side=A(-q[1],q[0],0); t=g.math('ADD',t,g.math('MULTIPLY',dt(unit(side)),-.045*cover))
-        col=g.mix(g.ramp(t,.40,.545),(.70,.845,1.06),(.965,1.0,1.05)); lum=g.math('MULTIPLY',g.math('ADD',.85,g.math('MULTIPLY',z,.45)),cloud/683.); lum=g.math('MULTIPLY',lum,g.ramp(t,.36,.64,.95,1.07)); lum=g.math('MULTIPLY',lum,g.ramp(dt(unit(q)),-.55,1.,1.,1.95)); g.put(col,nt.nodes['Background'].inputs[0]); g.put(lum,nt.nodes['Background'].inputs[1]); return w
+        d=g.n('TexCoord').outputs['Generated']; z=g.math('MAXIMUM',g.sep(d)[2],0.); q=unit(A(*(glow or sunvec(az,45.)[:2]),0.))*.78+A(0,0,.62); dt=lambda v:(lambda x:(g.put(d,x.inputs[0]),setattr(x.inputs[1],'default_value',tuple(v)),x.outputs['Value'])[-1])(g.n('VectorMath',operation='DOT_PRODUCT')); a=g.noise(d,2.3,6,.56,.5); b=g.noise(d,6.,5,.52,.3); t=g.math('ADD',g.math('MULTIPLY',a,.72),g.math('MULTIPLY',b,.28)); side=A(-q[1],q[0],0); t=g.math('ADD',t,g.math('MULTIPLY',dt(unit(side)),.060*cover))
+        col=g.mix(g.ramp(t,.40,.545),(.70,.845,1.06),(.965,1.0,1.05)); lum=g.math('MULTIPLY',g.math('ADD',.85,g.math('MULTIPLY',z,.45)),cloud/683.); lum=g.math('MULTIPLY',lum,g.ramp(t,.36,.64,.95,1.07)); lum=g.math('MULTIPLY',lum,g.ramp(dt(unit(q)),-.55,1.,1.,2.1)); g.put(col,nt.nodes['Background'].inputs[0]); g.put(lum,nt.nodes['Background'].inputs[1]); return w
     if cloud:      # overcast sky (CIE): `cloud` lux on the open ground, three times brighter above than at the horizon
         z=g.sep(g.n('TexCoord').outputs['Generated'])[2]; lz=cloud/683/(7*np.pi/9); v=g.math('MULTIPLY',g.math('ADD',g.math('MULTIPLY',g.math('MAXIMUM',z,0.),2/3),1/3),lz); g.put(tuple(tint)+(1,),nt.nodes['Background'].inputs[0]); g.put(v,nt.nodes['Background'].inputs[1]); return w
     k=g.n('TexSky'); k.sky_type='MULTIPLE_SCATTERING'; k.sun_elevation=math.radians(el); k.sun_rotation=math.radians(az); k.sun_disc=False; k.altitude=60; k.air_density=air

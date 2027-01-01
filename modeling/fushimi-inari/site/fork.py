@@ -31,4 +31,4 @@ def into_grid(Z,K,X,Y):
     q=to_frame(np.stack([X,Y],-1)); m=(q[...,1]>-6)&(q[...,1]<40)&(np.abs(q[...,0])<22); x,y=q[m].T; L,R=way('LEFT'),way('RIGHT'); sl,dl,_=near(L,x,y); sr,dr,_=near(R,x,y)
     wl=(1-soft((np.abs(dl)-1.5)/1.6))*(1-soft((sl-END['LEFT'])/6.))*(sl>.05); wr=(1-soft((np.abs(dr)-1.5)/1.6))*(1-soft((sr-END['RIGHT'])/5.))*(sr>.05); wf=(1-soft((np.abs(x)-2.5)/1.6))*soft((y+4.5)/4.)*(y<4.6); w=np.maximum(np.maximum(wl,wr),wf); Z[m]=Z[m]*(1-w)+(G(x,y,False)+Z0)*w
     from shapely import contains_xy,Polygon
-    K[contains_xy(Polygon(to_world(np.array(J['paved']))),X,Y)]=1
+    pv=contains_xy(Polygon(to_world(np.array(J['paved']))),X,Y); K[pv]=1; k=~pv[m]; q=Z[m]; q[k]-=.035*(wf*(np.maximum(wl,wr)<.5))[k]; Z[m]=q      # the soil lies a little lower than the slabs

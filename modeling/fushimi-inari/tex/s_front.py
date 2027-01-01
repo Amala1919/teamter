@@ -1,5 +1,5 @@
-"""Surfaces of the pictures that stand beside a photograph, as a camera sees them from 15 to 30 m: contrast lies in the grain of one to four centimetres. romon_tex.py [names]"""
-import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/tex')
+"""Surfaces of the front of the tower gate (stone, paint, bark, copper, cloth) as a camera sees them from 5 to 40 m: contrast lies in the grain of one to four centimetres. s_front.py [names]"""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from tx import *; import tx
 S_=lambda a,b,x:smooth(a,b,x)
 @layer('q_stone',2.,2.,2048,porous=.6,moss=.9,dirt=.25,micro=.5,macro=.7,vary=.5,note='split granite seen from afar: pale and black crumbs')
@@ -14,6 +14,12 @@ def q_green(t): f=t.noise(.05,.004,.5,1,5.); return dict(col=rgb(A(.060,.250,.19
 @layer('q_fox',1.,1.,2048,porous=.2,moss=.05,dirt=.2,micro=.1,macro=.6,vary=.2,note='bronze with pale blue patina')
 def q_fox(t):
     b=t.noise(.12,.006,.6,1,1.6); c=mix(A(.115,.170,.185),A(.215,.295,.325),S_(-1.2,1.2,b)); c=mix(c,A(.33,.40,.42),.45*S_(.8,2.2,t.crumb(.05,2.))); c=mix(c,A(.045,.050,.048),.6*S_(1.1,2.2,t.crumb(.06,1.5))); return dict(even=.4,reach=.3,col=c,h=.2*b,rough=.52)
+def _crust(t,share):
+    g1=t.band(.011,.5); g2=t.band(.026,.5); f=t.noise(.005,.0015,.3); big=t.noise(.45,.05,.8); k=.62*g1+.50*g2+.2*f; c=rgb(A(1.05,1.,.89),.40*np.exp(.24*np.clip(k,-2.2,1.8)+.06*big)); m=.62*t.crumb(.30,1.)+1.05*k+share; c=mix(c,rgb(A(1.04,1.,.97),.045*np.exp(.35*f)),.92*S_(.15,1.25,m)); return dict(col=c,h=1.2*(.6*g1+.5*g2),rough=np.clip(.86+.04*f,.6,.97))
+@layer('q_kerb',2.,2.,2048,porous=.6,moss=.5,dirt=.1,micro=.4,macro=.4,vary=.3,note='pale granite with patches of black lichen')
+def q_kerb(t): return _crust(t,-.45)
+@layer('q_crust',2.,2.,2048,porous=.6,moss=.5,dirt=.1,micro=.4,macro=.4,vary=.3,note='granite nearly covered by black lichen')
+def q_crust(t): return _crust(t,1.15)
 @layer('q_smooth',2.,2.,2048,porous=.5,moss=.4,dirt=.12,micro=.15,macro=.6,vary=.3,note='dressed pale granite')
 def q_smooth(t):
     g1=t.band(.014,.6); f=t.noise(.005,.0015,.3); big=t.noise(.6,.05,.9); run=S_(.6,2.4,t.crumb(.12,5.)); v=.455*np.exp(.11*g1+.08*f+.05*big); c=rgb(A(1.065,1.,.85),v); c=mix(c,c*A(.74,.72,.69),run*.6); return dict(even=.6,reach=.3,col=c,h=.35*g1+.2*f,rough=np.clip(.80+.04*f,.5,.95))
@@ -50,8 +56,8 @@ def q_gold(t): b=t.noise(.30,.03,.8); c=rgb(A(.93,.69,.33),1+.05*b); c=mix(c,A(.
 def curtain_sheet():
     sys.path[:0]=[os.path.dirname(HERE)]
     import halls.gate_sheet as GS; N=2048; S=np.zeros((N,N,3)); it={}
-    for name,a,x in (('plain',GS.cloth(.52,1.29,1500,False,.075,dye=(.022,.008,.014)),0),('crest',GS.cloth(.52,1.29,1500,True,.075,dye=(.022,.008,.014)),800)): h,w=a.shape[:2]; S[:h,x:x+w]=a; it[name]=dict(uv=[(x+2)/N,1-(h-2)/N,(x+w-2)/N,1-2/N],w=.52,h=1.29)
-    yy,xx=np.mgrid[0:N,0:N]; cx,cy=800+(.52/2-.075/2)*1500,1.29*.44*1500; r=np.hypot(xx-cx,yy-cy)/1500; S=np.where((r<.040)[...,None],np.array((.34,.20,.05)),S); S=np.where(((r>.012)&(r<.018))[...,None],np.array((.05,.02,.02)),S)      # ochre middle of the round flower
+    for name,a,x in (('plain',GS.cloth(.62,1.12,1500,False,.075,dye=(.022,.008,.014),r=.215),0),('crest',GS.cloth(.62,1.12,1500,True,.075,dye=(.022,.008,.014),r=.215),1000)): h,w=a.shape[:2]; S[:h,x:x+w]=a; it[name]=dict(uv=[(x+2)/N,1-(h-2)/N,(x+w-2)/N,1-2/N],w=.62,h=1.12)
+    yy,xx=np.mgrid[0:N,0:N]; cx,cy=1000+(.62/2-.075/2)*1500,1.12*.44*1500; r=np.hypot(xx-cx,yy-cy)/1500; S=np.where((r<.040)[...,None],np.array((.34,.20,.05)),S); S=np.where(((r>.012)&(r<.018))[...,None],np.array((.05,.02,.02)),S)      # ochre middle of the round flower
     GS.write('q_cloth',S,it,.85)
 if __name__=='__main__':
     import json

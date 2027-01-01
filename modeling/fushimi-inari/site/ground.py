@@ -35,7 +35,7 @@ def main():
         p,q=np.array(s['foot'][0],float),np.array(s['foot'][1],float); r=unit(q-p); g=A(-r[1],r[0]); W=np.linalg.norm(q-p); f=(X-p[0])*r[0]+(Y-p[1])*r[1]; t=(X-p[0])*g[0]+(Y-p[1])*g[1]; L=s['n']*s['tread']; m=(f>=0)&(f<=W)&(t>=0)&(t<=L); k=np.ceil(np.clip(t/s['tread'],1e-6,s['n'])); rise=(s['z1']-s['z0'])/s['n']; sl=s['z0']+rise*np.clip(t/s['tread']+.5,0,s['n'])
         e=(t>-.01)&(t<L+.01); w=np.clip(np.maximum(-f,f-W)/1.1,0,1); w=w*w*(3-2*w); b_=e&(w<1); Z[b_]=(sl*(1-w)+Z*w)[b_]; Z[m]=(s['z0']+rise*k)[m]; K[m]=3
     U,V=[a.reshape(X.shape) for a in uv(np.c_[X.ravel(),Y.ravel()])]      # beds of the front (made by approach/front.py): the soil lies a hand below their own
-    for u0,u1,v0,v1,f in ((-13.0,-7.35,-16.2,-4.6,lambda u,v:-2.02+.024*(-v-5)+.62*np.clip((u+12.8)/5.4,0,1)**1.1),(-8.95,-7.65,4.6,15.2,lambda u,v:0*u-1.17),(-9.3,-8.95,4.6,15.2,lambda u,v:0*u-2.15),(-7.65,-5.9,4.6,15.2,lambda u,v:0*u-.07),(-7.35,-5.9,-16.2,-4.4,lambda u,v:0*u-.10)): m=(U>=u0)&(U<=u1)&(V>=v0)&(V<=v1)&(K!=3); Z[m]=39.86+f(U,V)[m]-.10
+    for u0,u1,v0,v1,f in ((-13.0,-6.95,-16.2,-4.6,lambda u,v:-2.02+.024*(-v-5)+.62*np.clip((u+12.8)/5.4,0,1)**1.1),(-8.6,-7.3,4.6,15.2,lambda u,v:0*u-1.17),(-9.35,-8.6,4.6,15.2,lambda u,v:0*u-2.25),(-7.3,-5.9,4.6,15.2,lambda u,v:0*u-.07),(-6.95,-5.9,-16.2,-4.4,lambda u,v:0*u-.10)): m=(U>=u0)&(U<=u1)&(V>=v0)&(V<=v1)&(K!=3); Z[m]=39.86+f(U,V)[m]-.10
     np.savez_compressed(OUT+'/ground.npz',x0=X0,y0=Y0,step=ST,z=Z.astype('f4'),kind=K,dem=dem.astype('f4')); print('ground',Z.shape,Z.min().round(1),Z.max().round(1),{int(k):int((K==k).sum()*ST*ST) for k in np.unique(K)}); return X,Y,Z,K
 if __name__=='__main__':
     X,Y,Z,K=main(); from PIL import Image,ImageDraw

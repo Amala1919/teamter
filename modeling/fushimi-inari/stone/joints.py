@@ -1,0 +1,29 @@
+"""Paving of both tunnels with the joints where the own photographs show them; cross joints hair thin, long joints wide and full of sand -> geo/stone/left, right. Called by paths.py"""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/match'); from own import *; sys.path.insert(0,HERE+'/stone'); from slabs import *; import slabs as SL
+JO=dict(qt_31=dict(c=[(620,824),(620,764),(640,718),(640,688),(645,651)],l=[(460,805),(527,704)],r=[(785,841),(789,737)]),
+ qt_04_=dict(c=[(300,1868),(300,1806),(300,1756),(300,1665),(300,1627),(300,1587),(300,1556),(300,1521),(300,1492),(300,1466),(300,1441),(300,1414),(300,1392),(300,1371),(300,1347),(250,1309),(200,1277)],r=[(570,1888),(680,1682),(650,1618),(650,1567)],l=[(30,1620),(30,1560)]),
+ qt_03=dict(c=[(850,1874),(850,1725),(850,1607),(850,1507),(850,1431),(850,1367),(850,1309),(850,1260),(850,1216),(850,1179),(850,1149),(850,1101)],l=[(545,1654),(570,1462),(620,1322),(660,1229),(700,1158)],r=[(1200,1469),(1140,1326),(1080,1232)]))
+def s_at(C,line,x,y,d,s1): S=s1-np.arange(.5,24,.01); S=S[S>0]; P_,w=C.see(along(line,S,-d,0.)); e=np.hypot(P_[:,0]-x,(P_[:,1]-y)*3); i=int(np.argmin(np.where(w>.2,e,1e9))); return float(S[i])
+def cuts(line,key,rows,seed,d,s0=.10):
+    """joints along the line: the measured ones, in between and beyond a free rhythm"""
+    R=np.random.default_rng(seed); K=[]
+    for n,q in JO.items():
+        if n.endswith('_'): continue
+        C,l,v=cam(n)
+        if l is not line: continue
+        K+=[s_at(C,l,x,y,d,v[0]) for x,y in q.get(key,[])]
+    K=sorted([k for k in K if s0+.2<k<line.len]); out=[s0]; E=K+[line.len+.25]
+    for e in E:
+        while e-out[-1]>rows[1]*1.25: out.append(min(out[-1]+R.uniform(*rows),e-rows[0]*.8))
+        if e-out[-1]>.08: out.append(e)
+    return np.array(out)
+def lay(m,line,s,d0,d1,seed,**k): Q_=np.array([[line.at(a,d0)[0][0],line.at(a,d1)[0][0],line.at(b,d1)[0][0],line.at(b,d0)[0][0]] for a,b in zip(s[:-1],s[1:])]); f=Q_[:,1]-Q_[:,0]; g=Q_[:,3]-Q_[:,0]; Q_=np.where((f[:,0]*g[:,1]-f[:,1]*g[:,0]>0)[:,None,None],Q_,Q_[:,::-1]); z=ground(Q_.reshape(-1,2)).reshape(-1,4); slabs(m,Q_,z,seed=seed,**k)
+def tunnel(name,line,seed,s0=.10):
+    m=Mesh(); k=dict(joint=.0075 if name=='right' else .0032,round_=.0065,bump=.0012,step=.0016,tilt=.0018,corner=0.,tint=(.91,1.08),hue=.014,inner=5)
+    lay(m,line,cuts(line,'c',(.26,.46),seed,0.,s0),-.3815,.3815,seed,**k); lay(m,line,cuts(line,'r',(.60,.92),seed+1,-.47,s0),.3895,.555,seed+1,**k); lay(m,line,cuts(line,'l',(.60,.92),seed+2,.47,s0),-.555,-.3895,seed+2,**k)
+    for sd in (-1,1): # sand in the long joints
+        S=np.arange(s0,line.len,.05); R_=np.random.default_rng(seed+5); w=R_.normal(0,.0012,len(S)); P_=np.stack([np.c_[line.at(S,sd*.3855+e)[0],ground(line.at(S,sd*.3855)[0])-.0075+.0015*np.sin(S*9)+w] for e in (-.011,.011)],1); P_=P_ if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])[2]>0 else P_[:,::-1]; skin(m,P_,'soil',tint=(.62,.66,.70),size=(.5,0))
+    sys.path.insert(0,HERE+'/halls'); import wood; wood.heal(m); check(m,name); save('stone/'+name,m)
+def main():
+    import importlib.util as iu; q_=iu.spec_from_file_location('sitefork',HERE+'/site/fork.py'); SF=iu.module_from_spec(q_); q_.loader.exec_module(SF); tunnel('right',RIGHT,20,SF.OWN['RIGHT']+.004); tunnel('left',LEFT,30,SF.OWN['LEFT']+.004)
+if __name__=='__main__': main()

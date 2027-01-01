@@ -3,7 +3,7 @@ Camera read from the photograph (granite, stand and slab edges, mean error 4 px 
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/site')
 from kit import *; import plan
 W,H=1280,1707; EYE=A(-.9472,-2.7833,-.2888); YAW,PITCH,ROLL=.23569,.33020,-.02977; FPX=2319.7; M0=plan.at('gate')@move(-5.42,-6.071,2.028)@turn('z',90)@np.diag([1.24,1.24,1.24,1.])
-SUN=dict(az=177.,el=68.); SK=dict(sun=.78,sky=1.9,tint=(1.10,1.,.86))      # in the frame of the fox: 0 = +y (behind it), 90 = +x
+SUN=dict(az=192.,el=67.); SK=dict(sun=.80,sky=1.9,tint=(1.10,1.,.86))      # in the frame of the fox: 0 = +y (behind it), 90 = +x
 def axes():
     """camera axes: right, down, forwards"""
     cy,sy,cp,sp=np.cos(YAW),np.sin(YAW),np.cos(PITCH),np.sin(PITCH); f=A(sy*cp,cy*cp,sp); r=A(cy,-sy,0.); d=np.cross(f,r); c,s=np.cos(ROLL),np.sin(ROLL); return np.stack([c*r+s*d,-s*r+c*d,f])
@@ -23,12 +23,18 @@ def surfaces():
     """sheet of the market tent: lets light through"""
     import bpy,mats; from mats import Net; m=bpy.data.materials.new('solid:qf_tent'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); o=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); m.cycles.emission_sampling='NONE'; mats._mt[('solid','qf_tent',False)]=m
     col=g.attr('tint'); v=g.ramp(g.noise(g.n('TexCoord').outputs['Object'],1.6,4,.6),.3,.7,.86,1.10); col=g.scale(col,v); g.put(col,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.55; t=g.n('BsdfTranslucent'); g.put(col,t.inputs[0]); mx=g.n('MixShader'); mx.inputs[0].default_value=.30; g.L.new(p.outputs[0],mx.inputs[1]); g.L.new(t.outputs[0],mx.inputs[2]); g.L.new(mx.outputs[0],o.inputs[0])
-SKIP=[]      # trees of the model that stand where the photograph shows none: (x, y, radius)
+def seen(p): d=((np.linalg.inv(M0)@np.r_[p,1.])[:3]-EYE)@axes().T; return d[2]>0 and abs(d[0])<d[2]*.35+2
 def own(s,k):
-    import rk,bpy,glob; S=bpy.context.scene; rk.view(cam(),look(),s['mm'],k['w']*H/W,.5); backdrop(s); surfaces(); near=cam()[:2]; rk.LIT.update(v='_off',near=20.,skip=SKIP,sun=None)
-    for n,R in (('props',14),('gateside',110),('approach',45),('trees',110)): os.path.exists(OUT+'/place_%s.json'%n) and rk.layout([n],near,R)
-    for n in ('land/near','stone/podium','stone/lane','stone/stairs_gate'): rk.put(n)
-    rk.put('halls/gate',plan.at('gate'))
+    import rk,bpy,glob; S=bpy.context.scene; rk.view(cam(),look(),s['mm'],k['w']*H/W,.5); backdrop(s); surfaces(); near=cam()[:2]; rk.LIT.update(v='_off',near=20.,skip=None,sun=None)
+    for n,R in (('props',14),('gateside',110)): rk.layout([n],near,R)
+    for e in json.load(open(OUT+'/place_approach.json')):      # what stands close by (light from below and from the sides) or inside the picture
+        M=np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]]; d=float(np.hypot(*(M[:2,3]-near)))
+        if (d<12 or d<45 and seen(M[:3,3])): rk.put(e['geo'],M,dist=d)
+    for e in json.load(open(OUT+'/place_trees.json')):
+        M=np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]]; d=float(np.hypot(*(M[:2,3]-near)))
+        if d<110 and seen(M[:3,3]): rk.put(e['geo'],M,dist=d)
+    for n in ('land/near','stone/podium','stone/lane','stone/stairs_gate'): os.path.exists(GEO+'/%s.npz'%n) and rk.put(n)
+    rk.put('halls/gate',plan.at('gate')); rk.put('halls/gate_wing',plan.at('gate'))
     for g,M in things(): rk.put(g,M0@M)
     rk.camera(cam(),look(),s['mm'],None,None,s['roll']); S.cycles.filter_width=1.2; print('triangles %.2f M'%(sum(len(m.polygons) for m in bpy.data.meshes)/1e6),flush=True)
 def backdrop(s):

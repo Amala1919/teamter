@@ -45,4 +45,4 @@ def wing(s,x1,posts,x0=4.72+.03):
 def _mirror(m):
     q=Mesh(); q.join(m,np.diag([-1,1,1,1.])); return q
 def build(): m=wing(1,16.7,[5.02+2.12*i for i in range(6)]); m.join(wing(-1,14.0,[5.02+1.95*i for i in range(5)])); return m
-if __name__=='__main__': m=build(); finish(m); print('healed',heal(m)); check(m,'wing'); save('halls/gate_wing',m,note='both corridors in the frame of the gate: left (north) to x=-14.0, right (south) to x=16.7')
+if __name__=='__main__': m=build(); finish(m); print('healed',heal(m)); check(m,'wing'); save('halls/gate_wing_raw',m,note='both corridors in the frame of the gate: left (north) to x=-14.0, right (south) to x=16.7')

@@ -4,7 +4,7 @@ from front import *
 RAW=lambda n:(os.path.exists(GEO+"/%s_raw.npz"%n) or os.rename(GEO+"/%s.npz"%n,GEO+"/%s_raw.npz"%n)) and n+"_raw" or n+"_raw"
 def variant(src,out,mats={},tint={},bend=None,drop=(),size={},swap=()):
     """copy of a stored mesh: mats old -> new surface (the tint the halls lay on the paint is taken off again), tint new surface -> factor or f(P,N,tint), bend = f(points)"""
-    from wood import PAINT
+    from halls.wood import PAINT
     m=Mesh.load(GEO+'/%s.npz'%RAW(src)); q=Mesh()
     for b,B in m.arrays().items():
         for k,n in enumerate(m.names):
@@ -25,7 +25,7 @@ def gate_z(P):
     """small corrections read from the picture: the whole 2 % taller, a few floors shifted by centimetres"""
     Q=P.copy(); z=P[:,2]; Q[:,2]=z*1.019+np.interp(z,[0,1.6,4.3,5.7,6.9,7.7,8.6,9.6,13.,14.5],[0,0,.075,.05,.03,-.07,-.03,.02,-.06,-.08]); return Q
 GN=Wave(81,.5,3.); GF=Wave(82,.08,.5)
-def paint_low(P,N,t): v=1+.022*GN(P)+.012*GF(P*A(1,1,.25)); foot=np.clip(1-P[:,2]/2.2,0,1)*np.clip(.5+.6*GN(P*1.7),0,1); beam=((P[:,2]>3.25)&(P[:,2]<4.5)&(N[:,1]<-.6)&(np.abs(P[:,0])<4.6))[:,None]; return (1+(t-1)*.5)*g3(v)*(1+foot[:,None]*A(.10,.45,.60))*np.where(beam,A(1.42,1.75,2.1),1.)
+def paint_low(P,N,t): v=1+.022*GN(P)+.012*GF(P*A(1,1,.25)); foot=np.clip(1-P[:,2]/2.2,0,1)*np.clip(.5+.6*GN(P*1.7),0,1); beam=((P[:,2]>3.25)&(P[:,2]<4.5)&(N[:,1]<-.6)&(np.abs(P[:,0])<4.6))[:,None]; return (1+(t-1)*.5)*g3(v)*(1+foot[:,None]*A(.10,.45,.60))*np.where(beam,A(1.50,2.15,2.75),1.)
 def plaque_dress(M):
     """the carved frame of the name board: scrolls, gold over deep green and blue"""
     m=Mesh(); W_,H_=1.19,1.80; U=M@upright_((0,-.030,0)); R=RNG(4)
@@ -41,7 +41,6 @@ def guards(P):
     """the two figures sit higher than built: heads behind the blinds, sleeves and white trousers above the pickets"""
     Q=P.copy(); sx=np.sign(P[:,0]); L=(np.abs(np.abs(P[:,0])-2.35)<.42)&(P[:,1]<-2.875)&(P[:,1]>-3.5)&(P[:,2]<3.72)&(P[:,2]>2.44)
     Q[L]=np.stack([sx[L]*2.35+(P[L,0]-sx[L]*2.35)*1.10,-2.875+(P[L,1]+2.875)*1.10,3.60+(P[L,2]-3.68)*1.06-.02],-1)
-    C=(np.abs(P[:,0])<1.90)&(P[:,1]<-.05)&(P[:,1]>-.34)&(P[:,2]>2.2)&(P[:,2]<3.60); Q[C,2]=3.555+(P[C,2]-3.585)*.87
     d=np.abs(P[:,0])-3.535; k=(np.abs(d)<.98)&(P[:,1]>-1.75)&(P[:,1]<-.14)&(P[:,2]>1.37)&(P[:,2]<3.2); Q[k,0]=np.sign(P[k,0])*3.535+(P[k,0]-np.sign(P[k,0])*3.535)*1.12; Q[k,2]=1.37+.40+(P[k,2]-1.37)*1.12; return Q
 def comb(q):
     """takes the upright pickets out of the red fence: this picture shows rails only"""
@@ -56,7 +55,7 @@ def comb(q):
         h=hi-lo; out=(h[:,2]>.35)&(h[:,0]<.10)&(np.abs((lo+hi)[:,1]/2+5.575)<.12); B['tri'][i]=(T[~out[c[T[:,0]]]]+o); print('pickets',int(out.sum()))
 def outer():
     """the hall behind the passage: ochre blinds, red rails, dark beyond"""
-    q=variant('halls/outer','halls/outer',dict(shu_new='q_shu',gold='q_gold'),{'wood_hinoki':lambda P,N,t:t*A(1.45,1.20,.70),'q_gold':CREAM,'q_shu':(1.05,1.05,1.05)}); comb(q)
+    q=variant('halls/outer','halls/outer',dict(shu_new='q_shu',gold='q_gold'),{'wood_hinoki':lambda P,N,t:t*A(1.75,1.55,.95),'q_gold':CREAM,'q_shu':(1.05,1.05,1.05)}); comb(q)
     for a_,b_ in ((-1.93,-1.17),(-1.10,-.45),(.37,.97),(1.04,1.77)): n_=max(2,int(round((b_-a_)/.155))); plate(q,rect(0,0,b_-a_,.30).difference(unary_union([Point((i_+.5)*(b_-a_)/n_,.165).buffer(.045,8) for i_ in range(n_)])),.03,'q_shu',.004,1,frame((a_,-5.60,.13),(1,0,0),(0,0,1),(0,-1,0)),tint=(1.1,1.1,1.1))      # low board with round holes between the posts of the fence
     save('halls/outer',q)
 def board(): variant('approach/board_gate','approach/board_gate',{},bend=lambda P:np.where(((P[:,2]<1.72)&(np.abs(P[:,0])<.09))[:,None],P*A(1.75,1,1),P),tint={'wood_old':(.55,.58,.70),'wood_hinoki':(1.22,1.55,2.1),'approach':(1.12,1.3,1.6)})

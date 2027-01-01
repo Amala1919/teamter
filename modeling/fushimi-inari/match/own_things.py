@@ -1,0 +1,33 @@
+"""Small things the own photographs show beside the way: stakes, ferns, seedlings. things() -> entries for out/place_props.json"""
+from own import *
+def stakes():
+    """split bamboo and wooden stakes stuck in the pebbles"""
+    for k,(h,r,c) in enumerate(((.46,.011,(1.5,1.28,.95)),(.62,.012,(1.05,.84,.62)))):
+        m=Mesh(); from kit import tube; z=np.array([-.12,0,h*.3,h*.62,h]); tube(m,np.c_[.004*np.sin(z*5+k),.003*np.cos(z*4),z],r*np.array([1,1,.96,.95,.9]),'wood_old',n=14,tint=c,size=(.3,1)); save('props/stake_%d'%k,m)
+def gpx(n,x,y,z=0.):
+    """place on the ground (s, d) a pixel looks at"""
+    C,line,v=cam(n); S,DD=np.meshgrid(v[0]-np.arange(.6,24,.02),np.arange(-1.3,1.3,.01),indexing='ij'); P_,w=C.see(along(line,S.ravel(),-DD.ravel(),z)); e=np.hypot(P_[:,0]-x,P_[:,1]-y)+1e6*(w<.2); i=int(e.argmin()); return float(S.ravel()[i]),float(DD.ravel()[i])
+# photograph, thing, foot (pixel), lean to the side and along (degrees), size
+WHAT=dict(qt_03=[('props/stake_0',1186,1143,0,0,1.),('props/stake_0',1222,1196,0,-5,1.1),('plants/fern_b',1236,1236,0,0,.28),('plants/seedling_b',1236,1215,0,0,1.5),('plants/seedling_a',1172,975,0,0,1.3)],
+ qt_04=[('props/stake_1',183,1178,0,13,.8),('plants/seedling_a',430,1232,0,0,1.2),('plants/seedling_b',520,1278,0,0,1.1),('plants/seedling_b',602,1318,0,0,1.5),('plants/seedling_a',578,1322,0,0,.9),('plants/seedling_b',693,1372,0,0,1.0),('plants/seedling_a',712,1400,0,0,1.5),('plants/seedling_a',735,1430,0,0,1.1),('plants/seedling_b',330,1222,0,0,1.)])
+def things():
+    L=[]; R_=np.random.default_rng(8)
+    for n,W in WHAT.items():
+        C,line,v=cam(n)
+        for g,x,y,ax,ay,k in W:
+            s,d=gpx(n,x,y); q,t=line.at(s,-d); z=float(ground(line.at(s)[0])[0])-(.0 if 'stake' in g else .02); M=place((*q[0],z),math.atan2(t[0,1],t[0,0])+(0 if 'stake' in g else R_.uniform(0,6.28)))@turn('x',ax+R_.normal(0,1.5))@turn('y',ay+R_.normal(0,1.5))@np.diag([k,k,k,1.]); L.append(dict(geo=g,m=M[:3].round(5).ravel().tolist())); print(n,g,'s %.2f d %.2f'%(s,d))
+    H_=hedge(RIGHT,-1,54.,70.5,3,True)+hedge(LEFT,-1,44.,80.,5,True)+hedge(LEFT,1,44.,79.,6,True)+hedge(RIGHT,1,58.,70.,7); L+=[e for e in H_ if clear(e)]
+    return L
+REACH={'fern_b':.6,'under_b_near':.85,'shrub_b_near':.55,'fern_a':.6,'shrub_a_near':.6,'under_c_near':.95,'under_a_mid':1.05}
+def clear(e):
+    """no twig reaches into a tunnel"""
+    k=np.hypot(*np.array(e['m'])[[0,4]]); return min(abs(float(l.sd([[e['m'][3],e['m'][7]]])[1][0])) for l in (LEFT,RIGHT))>.97+REACH[e['geo'][7:]]*k
+def hedge(line,side,s0,s1,seed,tall=False):
+    """young growth outside the posts: keeps the gaps between them dark, lets the sun in above 2 m"""
+    R_=np.random.default_rng(seed); L=[]
+    for d,step,kinds in ((1.72,.40,('fern_a','fern_b')),(2.1,.62,('under_b_near','shrub_b_near','under_b_near','fern_a')),(2.9,.75,('shrub_a_near','under_c_near','shrub_b_near')),(4.1,1.1,('under_a_mid','under_c_near','under_a_mid')))+(((5.0,.85,('under_a_mid','under_a_mid')),) if tall else ()):
+        s=s0+R_.uniform(0,.5)
+        while s<s1:
+            q,_=line.at(s,side*(d+R_.normal(0,.16))); z=float(ground(q)[0]); k=R_.uniform(.8,1.05)*(1.42 if d>4.5 else 1.); L.append(dict(geo='plants/'+kinds[int(R_.integers(len(kinds)))],m=(place((*q[0],z-.05),R_.uniform(0,6.28))@np.diag([k,k,k,1.]))[:3].round(5).ravel().tolist())); s+=step*R_.uniform(.75,1.3)
+    return L
+if __name__=='__main__': stakes(); things()

@@ -32,15 +32,16 @@ def papers():
     for _ in range(26):      # crumbs and bits of leaf on the swept stone
         x,y=R.uniform(-6.5,6.5),R.uniform(-17.5,-13.7); r=R.uniform(.006,.016); a=R.uniform(0,6.28); m.add('solid',[(x+r*k_*math.cos(a+t),y+r*math.sin(a+t),Z0+.004+.004*(t>2)) for t,k_ in ((0,1.6),(1.6,.6),(3.1,1.5),(4.6,.5))],[(0,1,2),(0,2,3)],[(0,0),(.01,0),(.01,.01),(0,.01)],'wood_dark',nrm=(0,0,1),tint=(1.,.8,.6) if _%3 else (2.5,1.8,.9))
     for i,u in enumerate((612,624,635,648,660,671,682)):
-        c=on(u+R.normal(0,1),571+R.normal(0,2),1,20.5); tube(m,[c+A(.07*math.sin(t),0,.30*math.cos(t)) for t in np.linspace(0,2*np.pi,16)],.035,'paper',6,tint=(.85,.85,.85),ends=False)
-    for u0,u1 in ((577,597),(608,628),(632,655),(660,678),(688,703)): a_,b_=on(u0,589,1,21.),on(u1,589,1,21.); m.quad('solid',[a_-A(0,0,.12),b_-A(0,0,.12),b_+A(0,0,.12),a_+A(0,0,.12)],'paper',tint=(.55,.54,.52))
+        c=on(u+R.normal(0,1),574+R.normal(0,2),1,15.3); tube(m,[c+A(.055*math.sin(t),0,.20*math.cos(t)) for t in np.linspace(0,2*np.pi,16)],.026,'paper',6,tint=(.42,.42,.42),ends=False)
+    for u0,u1 in ((577,597),(608,628),(632,655),(660,678),(688,703)): a_,b_=on(u0,591,1,15.8),on(u1,591,1,15.8); m.quad('solid',[a_-A(0,0,.09),b_-A(0,0,.09),b_+A(0,0,.09),a_+A(0,0,.09)],'paper',tint=(.55,.54,.52))
     for u in (588,695): c=on(u,584,1,13.6); rbox(m,(c[0]-.16,13.5,c[2]-.9),(c[0]+.16,13.8,c[2]+.05),'q_shu',.01,.3,(0,0,0),skip='z'); rbox(m,(c[0]-.24,13.45,c[2]+.05),(c[0]+.24,13.85,c[2]+.14),'plaster',.01,.3,(0,0,0),skip='z')
     for u0,u1 in ((571,601),(603,629),(661,684),(686,714)):
         a_,b_=on(u0,617.5,1,13.45),on(u1,606,1,13.45); w_,h_=b_[0]-a_[0],b_[2]-a_[2]; n_=max(2,int(round(w_/.155))); plate(m,rect(0,0,w_,h_).difference(unary_union([Point((i_+.5)*w_/n_,h_*.55).buffer(.045,8) for i_ in range(n_)])),.03,'q_shu',.004,1,frame(a_,(1,0,0),(0,0,1),(0,-1,0)),tint=(1.1,1.1,1.1))
     a_,b_=on(631,607,1,12.9),on(657,600,1,12.9); rbox(m,(a_[0],12.9,a_[2]),(b_[0],13.3,b_[2]),'plaster',.02,.3,(0,0,0),skip='z',tint=(.8,.8,.8))
     return m
+AGE=[dict(geo='props/fox_bronze',paint=dict(gate_bronze=[1.9,1.75,1.45],cloth_red=[1.5,5.5,5.5])),dict(geo='props/pedestal_gate_top',paint=dict(gate_granite=[1.28,1.27,1.26]))]      # before the foxes were painted anew in 2023: paler, bluer, bib faded; stone dry and bright
 DAY=dict(rm_street=street,rm_papers=papers)
 if __name__=='__main__':
     for n,f in DAY.items():
         if len(sys.argv)<2 or n in sys.argv[1:]: keep('match/'+n,f())
-    json.dump([dict(geo='match/'+n,m=G[:3].round(6).ravel().tolist()) for n in DAY],open(HERE+'/match/romon_day.json','w'),indent=0)
+    json.dump([dict(geo='match/'+n,m=G[:3].round(6).ravel().tolist()) for n in DAY]+AGE,open(HERE+'/match/romon_day.json','w'),indent=0)

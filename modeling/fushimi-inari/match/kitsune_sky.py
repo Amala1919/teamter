@@ -19,11 +19,15 @@ def blue():
 def paint():
     c=blue(); c=c*(1+.004*fbm(220,3,.5,77))[...,None]
     def lay(c,a,col): return c*(1-a[...,None])+np.asarray(col)*a[...,None]
-    n1=fbm(70,6,.55,11); n2=warp(fbm(38,6,.58,12),22,90,13)      # veils: soft, drawn out to the right and down
-    u=(X-370)*.93+(Y-880)*.36; v=-(X-370)*.36+(Y-880)*.93; band=np.exp(-((v-10)/(34+.16*np.clip(u,0,400)))**2)*sst(-90,110,u)*sst(680,260,u); c=lay(c,np.clip(gaussian_filter(band*(.58+.16*n2+.10*n1),4.),0,.74),(.84,.895,.955))
-    for cx,cy,sx,sy,k,s in ((140,850,75,28,.34,21),(30,930,90,50,.36,22),(40,1040,110,42,.55,23),(250,985,120,26,.16,24),(560,1075,120,60,.30,25)): c=lay(c,np.clip(np.exp(-((X-cx)/sx)**2-((Y-cy)/sy)**2)*(k+.16*fbm(30,5,.6,s)),0,.7),(.85,.90,.955))
-    for C,seed in (([(-25,705,62),(22,712,42),(44,716,24),(-10,770,70),(38,775,38),(58,784,20),(10,820,46),(-20,845,40),(25,690,24)],31),([(440,1120,50),(480,1108,52),(520,1100,50),(560,1092,52),(600,1086,50),(640,1090,60),(500,1150,70),(590,1140,80),(470,1075,20),(548,1056,24),(590,1050,26)],32)):
-        a,l=heap(C,seed); g=np.clip(.55+.45*l,0,1)[...,None]; c=lay(c,a*.97,A(.765,.825,.905)*(1-g)+A(.935,.945,.965)*g)
+    def patch(P,soft,grow,seed,rough=.5):
+        """cover of a cloud drawn as an outline (pixels), its edge soft and frayed"""
+        from PIL import Image,ImageDraw; from scipy.ndimage import distance_transform_edt as E; im=Image.new('1',(W//2,H//2)); ImageDraw.Draw(im).polygon([(a/2,b/2) for a,b in P],fill=1); a=np.array(im); d=(E(a)-E(~a))*2.; d=map_coordinates(d,[np.clip(Y/2,0,H//2-1),np.clip(X/2,0,W//2-1)],order=1); d=warp(d,soft*.55,soft*2.2,seed); return sst(-soft,soft,d+grow+soft*rough*fbm(soft*1.6,5,.6,seed+3))
+    v1=warp(fbm(44,6,.58,12),26,90,13); hz=np.clip((Y-820)/260,0,1)*np.clip((760-X)/500,0,1)
+    c=lay(c,gaussian_filter(patch([(300,842),(420,852),(500,874),(575,902),(650,934),(760,968),(760,1046),(640,1040),(570,1018),(500,984),(430,962),(330,948),(250,915)],30,-2,61,.25)*np.interp(X,[250,420,560,700],[.20,.45,.60,.64])*(1+.16*v1),5),(.84,.89,.95))      # long streak that comes from behind the fox
+    c=lay(c,gaussian_filter(patch([(78,828),(140,824),(195,850),(214,884),(160,893),(100,862)],22,-2,63)*.46*(1+.25*v1),4),(.84,.89,.95))
+    c=lay(c,gaussian_filter(patch([(-60,880),(40,878),(70,925),(30,970),(-60,975)],30,0,65)*.24+patch([(-60,985),(90,975),(185,1012),(150,1050),(-60,1075)],30,0,66)*.34+hz*.10*(1+v1),6),(.84,.89,.95))
+    for P,soft,seed,top in (([(-60,660),(0,668),(26,690),(46,700),(66,726),(72,752),(76,790),(62,822),(40,838),(6,858),(-60,866)],9,71,690),([(430,1090),(452,1060),(486,1052),(520,1052),(548,1044),(590,1036),(640,1030),(640,1210),(470,1210),(440,1140)],11,72,1050)):
+        a=patch(P,soft,1,seed,.66); q=fbm(26,6,.62,seed+5); g=np.clip(.72-.0021*(Y-top)+.22*q-.10*np.abs(fbm(13,5,.6,seed+6)),0,1)[...,None]; c=lay(c,gaussian_filter(a,1.5)*.95,A(.775,.835,.915)*(1-g)+A(.915,.932,.960)*g)
     return np.clip(c,0,1)
 if __name__=='__main__':
     c=paint(); from PIL import Image; Image.fromarray((c*255+.5).astype('u1')).save(TEX+'/qf_sky_look.png'); L_=K.undo(c); np.save(TEX+'/qf_sky.npy',L_.astype('f4'))

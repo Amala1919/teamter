@@ -166,10 +166,40 @@ def picture(f,P,K):
     for (x,y),n in sorted(zip(map(tuple,P),K),key=lambda a:-R[a[1].split('_')[0]]): n=n.split('_')[0]; a,b=g(x,y); r=R[n]*k; d.ellipse((a-r,b-r,a+r,b+r),outline=C[n],fill=None); d.ellipse((a-2,b-2,a+2,b+2),fill=C[n])
     for p,_ in LN: d.line([g(*q) for q in p],fill=(255,80,0),width=3)
     im.save(f)
+def sight(L):
+    """a photograph from the foot of the stairs shows where the sky is open behind the gate: trees that would stand there are made smaller, or left out"""
+    sys.path.insert(0,HERE+'/match'); import romon; Gi=np.linalg.inv(romon.G); N=[]
+    for e in L:
+        M=np.array(e['m'],float).reshape(3,4); p=Gi@np.r_[M[:,3],1.]; n=e['geo'].split('/')[1]; k=n.rsplit('_',2)[0]; c=CROWN.get(k) or CROWN.get(k.split('_')[0]); s=np.linalg.norm(M[:,0])
+        if c is None or p[1]<-5: N.append(e); continue
+        u=romon.see([[p[0]-c[2]*s*.8,p[1],p[2]+c[3]*s],[p[0]+c[2]*s*.8,p[1],p[2]+c[3]*s]])
+        if u[1,0]<0 or u[0,0]>1300: N.append(e); continue
+        lim=440. if u[1,0]<870 or u[0,0]>1050 else 418.; z=romon.on(u[:,0].mean(),lim,1,p[1])[2]; r=(z-p[2])/(c[3]*s)
+        if r<.45: continue
+        if r<1: M[:,:3]*=r; e=dict(e,m=[round(float(v),4) for v in M.ravel()])
+        N.append(e)
+    print('sight',len(L),len(N)); return N
+def fork_forest():
+    """the wood round the fork as photograph 07 shows it: trunks where it shows them (pixel column, metres away, size, lean), open sky between the two rows, beside them and over the place before them. Runs last and with its own chance, so that no other tree changes"""
+    import importlib.util as iu; sp=iu.spec_from_file_location('sitefork',H+'/site/fork.py' if 'H' in globals() and os.path.isdir(str(H)) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/site/fork.py'); F=iu.module_from_spec(sp); sp.loader.exec_module(F)
+    q=F.to_frame(np.array([(e['m'][3],e['m'][7]) for e in T_])); x,y=q.T; sl,dl,_=F.near(F.way('LEFT'),x,y); sr,dr,_=F.near(F.way('RIGHT'),x,y); young=np.array(['young' in e['geo'] for e in T_])
+    before=(y>-17)&(y<3.4)&(np.abs(x)<np.where(young,5.5,8.5)); between=(y>=3.4)&(dl<1.)&(dr>-1.)&(sl<24); left=(y>=3.4)&(dl>=0)&(dl<np.where(young,2.6,4.6))&(sl<16); right=(y>=2.)&(dr<=0)&(-dr<np.where(y<14,7.,np.where(young,3.,4.6)))&(sr<27); out=before|between|left|right; T_[:]=[e for e,o in zip(T_,out) if not o]
+    u=F.to_frame(np.array([(e['m'][3],e['m'][7]) for e in U_])); su,du,_=F.near(F.way('LEFT'),*u.T); sv,dv,_=F.near(F.way('RIGHT'),*u.T); U_[:]=[e for e,o in zip(U_,((np.abs(du)<1.3)&(su<14)|(np.abs(dv)<1.3)&(sv<28))&(u[:,1]>2.5)) if not o]      # nothing green among the pebbles there
+    R=RNG(4107); q=F.to_frame(np.array([(e['m'][3],e['m'][7]) for e in T_])); D=np.hypot(*q.T); az=np.degrees(np.arctan2(q[:,0],q[:,1])); wedge=(D>6)&(D<60)&(np.abs(az)<43); thin=wedge&(R.random(len(T_))<np.where(D<14,.75,.52)); big=wedge&(D<16)&np.array(['young_a' in e['geo'] for e in T_]); T_[:]=[e for e,o in zip(T_,thin|big) if not o]; n0=len(T_); Z=lambda p:float(ground([F.to_world(np.array(p))])[0])      # the sky shows through this wood everywhere
+    # trunks at the height where they stand above the roofs: kind, pixel column there, metres away, thickness in pixels, lean to the right in degrees
+    for g,px,D,w,le in (('sugi_a_near',250,12.5,42,-12),('hinoki_a_near',177,15.,22,1),('kashi_a_near',203,10.5,12,18),('kashi_a_near',612,25.,13,2),('sugi_a_near',742,13.5,10,-7),('sugi_a_near',889,20.,22,-1),('sugi_a_near',862,22.,14,0),('hinoki_a_near',925,25.,7,6),('hinoki_a_near',1052,18.,9,5),('shii_a_near',470,22.,18,0),('kashi_a_near',330,17.,14,0),('kashi_a_near',820,31.,13,0),('hinoki_a_near',1000,27.,9,0),('hinoki_a_near',1110,23.,8,0),('kashi_a_near',545,20.,9,4),('shii_b_near',700,34.,14,0)):
+        r0=dict(sugi_a=.23,hinoki_a=.15,kashi_a=.20,shii_a=.36,shii_b=.36)[g[:-5]]; s=w/851*D/2/r0; h=382/851*D+1.1-.065*D; x=(px-640)/851*D-h*math.tan(math.radians(le)); M=F.W@move(x,D,0)@turn('y',le)@turn('z',R.uniform(0,360))@np.diag([s,s,max(s,.8)*R.uniform(.95,1.08),1.]); M[2,3]=Z((x,D))-.05; put(T_,g,0,0,yaw=0.,M=M)
+    for k,(g,x,y) in enumerate((('full',.02,3.98),('full',-.03,4.75),('full',-.08,5.6),('mid',-.12,6.5),('mid',-.1,7.5),('small',-1.62,1.78),('small',-1.52,2.28),('small',1.58,1.95),('small',1.52,2.42),('small',1.92,2.72),('small',1.28,3.22),('small',-1.50,3.30),('full',-2.75,3.9),('full',-2.95,5.1),('full',-3.2,6.4),('full',2.75,3.6),('full',3.2,4.8),('full',3.75,6.1))):      # dry leaves round the marker stone, in the corners beside the slabs and outside the rows
+        M=F.W@move(x,y,0)@turn('z',R.uniform(0,360)); M[2,3]=Z((x,y))-.004; put(L_,'floor_%s_%s'%(g,'abc'[k%3]),0,0,yaw=0.,M=M)
+    print('fork: %d trees taken out of the openings, %d set by the photograph'%(out.sum(),len(T_)-n0))
+GATESIDE=[(-13.4, 17.6), (-39.6, 118.6), (57.9, 101.6), (1.0, 15.1)]
 if __name__=='__main__':
     M_=[]; [put(M_,'%s_%s_near'%(k,v),x,y,s=s_,sink=.08) for x,y,k,v,s_ in FORK]; json.dump(M_,open(OUT+'/place_maple.json','w'))
     P,K,S=trees(); under(P,K); leaves(P,K)
     FREE=shapely.Polygon(rect(-15.,1.,-25.,-13.)); T_[:]=[e for e in T_ if not FREE.contains(shapely.Point(e['m'][3],e['m'][7]))]      # right of the gate stand only the pines of approach/front.py: photographs show open sky there
+    T_[:]=sight(T_)
+    BACK=shapely.Polygon(GATESIDE); T_[:]=[e for e in T_ if not BACK.contains(shapely.Point(e['m'][3],e['m'][7]))]      # behind the north fox stand the camphor, the lighter tree and the tiled house of place_gateside.json (match/kitsune_set.py), no wood: photograph of the fox with the key
+    fork_forest()
     for n,L in (('trees',T_),('under',U_),('leaves',L_)): f=OUT+'/place_%s.json'%n; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); print(n,len(L),'%.1f MB'%(os.path.getsize(f)/1e6))
     miss={e['geo'] for L in (T_,U_,L_) for e in L if not os.path.exists(GEO+'/%s.npz'%e['geo'])}; print('missing',miss)
     if len(sys.argv)>1: picture(sys.argv[1],P,K)

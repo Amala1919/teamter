@@ -6,8 +6,8 @@ SHOT=dict(
  # the fork in front of the two tunnels, stone torii as a frame
  fork=dict(cam=lambda:P(HILL,HILL.len-4.4,.0,1.50),look=lambda:P(RIGHT,8,1.7,1.10),mm=27,f=8,size=(3,2),light='hiru',wet=.55,dev=dict(exposure=-.2)),
  # the approach: second torii, stairs, gate
- sando=dict(cam=lambda:A(-50.19,-3.94,37.30),look=lambda:A(-11.35,-1.77,46.55),mm=31,f=8,size=(3,2),light='yuu',wet=.0,stone=60,near=30,skip=[(-33.5,9.6,1.5)],halls=('gate','outer'),sunny=lambda:(hall(-8,0),239,13,150),dev=dict(exposure=-2.6,bloom=.06,warm=.15,sat=1.10,shadow=(.93,.98,1.08),vig=.35,orange=.03)),
- gate=dict(cam=lambda:P(SANDO,SANDO.len-13.5,-1.2,1.45),look=lambda:P(SANDO,SANDO.len+11,-.2,6.4),mm=24,f=8,size=(4,5),light='yuu',wet=.0,stone=40,near=25,halls=('gate','outer'),sunny=lambda:(hall(-8,0),239,15,150),dev=dict(exposure=-2.5,bloom=.06,warm=.15,sat=1.10,shadow=(.93,.98,1.08),vig=.35,orange=.03)),
+ sando=dict(gb=9.2,cam=lambda:A(-50.19,-3.94,37.30),look=lambda:A(-11.35,-1.77,46.55),mm=31,f=8,size=(3,2),light='yuu',wet=.0,stone=60,near=30,skip=[(-33.5,9.6,1.5)],halls=('gate','outer'),sunny=lambda:(hall(-8,0),239,13,150),dev=dict(exposure=-2.6,bloom=.06,warm=.15,sat=1.10,shadow=(.93,.98,1.08),vig=.35,orange=.03)),
+ gate=dict(gb=9.2,cam=lambda:P(SANDO,SANDO.len-13.5,-1.2,1.45),look=lambda:P(SANDO,SANDO.len+11,-.2,6.4),mm=24,f=8,size=(4,5),light='yuu',wet=.0,stone=40,near=25,halls=('gate','outer'),sunny=lambda:(hall(-8,0),239,15,150),dev=dict(exposure=-2.5,bloom=.06,warm=.15,sat=1.10,shadow=(.93,.98,1.08),vig=.35,orange=.03)),
  # the famous bend: top end of the right tunnel, looking down, lettering left and right
  bend=dict(cam=lambda:P(RIGHT,RIGHT.sd([(239.6,-73.0)])[0][0],.10,1.02),look=lambda:P(RIGHT,RIGHT.sd([(231.5,-71.9)])[0][0],.28,1.02),mm=21,f=9,size=(3,2),light='hiru',sky=dict(az=241,el=31),sunny=lambda:(RIGHT.at(RIGHT.len-16)[0][0],241,11,34),wet=.25,near=14,dev=dict(exposure=.1,bloom=.06,warm=.2,sat=1.12,shadow=(.92,.98,1.12),vig=.4,orange=.035,black=.006,look='High Contrast')),
  # the long arc of the left tunnel
@@ -27,17 +27,17 @@ SHOT=dict(
  # night, lanterns, wet stone
  night=dict(cam=lambda:P(RIGHT,RIGHT.sd([(239.6,-73.0)])[0][0],.10,.62),look=lambda:P(RIGHT,RIGHT.sd([(231.5,-71.9)])[0][0],.28,1.0),mm=28,f=4,size=(3,2),light='yoi',wet=1.,near=10,dev=dict(exposure=8.6,bloom=.10,sat=1.14,shadow=(.86,.95,1.16),light=(1.02,1,.96),vig=.45,orange=.09,look='High Contrast')))
 def _match():
-    sys.path.insert(0,HERE+'/match'); import romon,rows,kitsune; return dict(q_romon=romon.SHOT,q_fox=kitsune.SHOT,**rows.SHOT)
+    sys.path.insert(0,HERE+'/match'); import romon,rows,kitsune,own_rows; return dict(q_romon=romon.SHOT,q_fox=kitsune.SHOT,**rows.SHOT,**own_rows.SHOT)
 SHOT.update(_match())      # pictures that stand beside a photograph
 def scene(s,k):
     if s.get('own'): return s['own'](s,k)
     view(s['cam'](),s['look'](),s['mm'],k['w'] if s['size'][0]>s['size'][1] else k['w']*s['size'][1]/s['size'][0])
     L=dict(LIGHT[s['light']]); L.update(s.get('sky',{})); sky(**L); c=s['cam'](); near=c[:2]; R=k.get('far',90.)
     for n in ('land/near','land/far')+tuple('stone/'+os.path.basename(f)[:-4] for f in glob.glob(GEO+'/stone/*.npz') if not any(q in f for q in ('/peb','/sett'))): put(n)
-    layout(['torii'],near,R); layout(['stone'],near,s.get('stone',26))
-    LIT['v']='_on' if s['light']=='yoi' else '_off'; LIT['near']=s.get('near',45.); LIT['skip']=s.get('skip'); LIT['clear']=LIT['clear'][:2]+[(float(x),float(y),1.25) for l in (RIGHT,LEFT) for x,y in l.p[::6]]; LIT['sun']=s['sunny']() if s.get('sunny') else None
-    for n in ('strip','props','extra','approach','halls','trees','under','leaves'):
-        if os.path.exists(OUT+'/place_%s.json'%n) and k.get('plants',1): layout([n],near,dict(strip=s.get('strip',24),extra=70,trees=170,under=45,leaves=22,props=70,approach=140,halls=70)[n])
+    LIT['ahead']=s.get('ahead'); layout(['torii'],near,R); layout(['stone'],near,s.get('stone',26))
+    LIT['v']='_on' if s['light']=='yoi' else '_off'; LIT['near']=s.get('near',45.); LIT['swap']=s.get('swap',{}); LIT['skip']=s.get('skip'); LIT['clear']=LIT['clear'][:2]+[(float(x),float(y),1.25) for l in (RIGHT,LEFT) for x,y in l.p[::6]]; LIT['sun']=s['sunny']() if s.get('sunny') else None
+    for n in ('strip','props','extra','approach','gateside','halls','trees','under','leaves'):
+        if os.path.exists(OUT+'/place_%s.json'%n) and k.get('plants',1): layout([n],near,dict(strip=s.get('strip',24),extra=70,trees=170,under=45,leaves=22,props=70,approach=140,gateside=140,halls=70)[n])
     for h in HALLS:
         if os.path.exists(GEO+'/halls/%s.npz'%h) and h in s.get('halls',HALLS) and np.hypot(*(HALLS[h]['at']-near))<130: put('halls/'+h,at(h)); [put('halls/'+x,at(h)) for x in ((('gate_wing',)+(('gate_lamps',) if s['light']=='yoi' else ())) if h=='gate' else ()) if os.path.exists(GEO+'/halls/%s.npz'%x)]
     if s.get('mist'): mist(**s['mist'])
@@ -52,13 +52,21 @@ def lanterns(near,R=60):
         f=OUT+'/place_%s.json'%n
         for e in json.load(open(f)) if os.path.exists(f) else []:
             g=e['geo']; M=np.array(e['m']).reshape(3,4)
-            if g.endswith(('_on','_off')) and np.hypot(M[0,3]-near[0],M[1,3]-near[1])<R: z,w=next(((z,w) for k,z,w in (('black',-.28,.45),('red',2.15,3.),('chochin',-1.05,1.6),('zodiac',-.60,1.6),('gilt',-.32,.7),('porch',-.55,1.8)) if k in g),(0,0)); w and lamp(M[:,3]+(0,0,z),w*LAMP.get('gain',1.),color=LAMP.get('color',(1,.62,.30)),r=.05)
+            if g.endswith(('_on','_off')) and np.hypot(M[0,3]-near[0],M[1,3]-near[1])<R: z,w=next(((z,w) for k,z,w in (('black',-.24,.45),('red',2.15,3.),('chochin',-1.05,1.6),('zodiac',-.60,1.6),('gilt',-.32,.7),('porch',-.55,1.8)) if k in g),(0,0)); w and lamp(M[:,3]+(0,0,z),w*LAMP.get('gain',1.),color=LAMP.get('color',(1,.62,.30)),r=.05)
     if np.hypot(*(HALLS['gate']['at']-near))<R and os.path.exists(GEO+'/halls/gate_lamps.npz'):      # the four lanterns of the gate
         B=Mesh.load(GEO+'/halls/gate_lamps.npz').b['solid']['pos'][0].reshape(-1,3); M=at('gate'); K=np.round(B[:,:2]/.5).astype(int)
         for q in np.unique(K,axis=0): c=np.array([*np.mean(B[(np.abs(K-q)<=1).all(1)],0)-(0,0,.5),1.]); lamp((M@c)[:3],1.6/max(1,sum((np.abs(u-q)<=1).all() for u in np.unique(K,axis=0))),r=.05)
+def small(tl):
+    """pictures shrunk in memory for tests: wood, paint and stone to tl, the rest to half of it, sheets with lettering whole (from match/own_shot.py)"""
+    if not tl: return
+    for im in bpy.data.images:
+        n=os.path.basename(im.filepath); w_,h_=im.size
+        if n[:5]=='sign_' or not w_: continue
+        f=(tl if n[:4] in('shu_','sumi','gran','pebb','soil') else tl//2)/max(w_,h_)
+        if f<1: im.scale(max(1,round(w_*f)),max(1,round(h_*f)))
 if __name__=='__main__':
-    from seat import seat; seat(8.5 if any(x.startswith('w=') and int(float(x[2:]))>1300 for x in sys.argv) else 7.)
-    name,out=sys.argv[1:3]; k=dict(spp=32,w=720,thr=.04,threads=3); k.update({a:float(b) for a,b in (x.split('=') for x in sys.argv[3:])}); s=SHOT[name]; w=int(k['w']); h=int(round(w*s['size'][1]/s['size'][0])); WET['v']=s.get('wet',0.); FLOOR.update(s.get('floor',{})); GLOSS.update(s.get('gloss',{})); S=start(int(k['spp']),k['thr'],int(k['threads']),w,h); tl=int(k.get('tl',1024 if w<1100 else 0)); S.render.use_simplify=tl>0; S.cycles.texture_limit_render=str(tl) if tl else 'OFF'; import time; t=time.time(); scene(s,k); print('built in %.0f s'%(time.time()-t),flush=True); f='%s/%s'%(out,name); shoot(f+'.exr'); d=dict(s['dev']); 
+    from seat import seat; seat(max(SHOT[sys.argv[1]].get('gb',0),8.5 if any(x.startswith('w=') and int(float(x[2:]))>1300 for x in sys.argv) else 7.))
+    name,out=sys.argv[1:3]; k=dict(spp=32,w=720,thr=.04,threads=3); k.update({a:float(b) for a,b in (x.split('=') for x in sys.argv[3:])}); s=SHOT[name]; w=int(k['w']); h=int(round(w*s['size'][1]/s['size'][0])); WET['v']=s.get('wet',0.); FLOOR.update(s.get('floor',{})); GLOSS.update(s.get('gloss',{})); S=start(int(k['spp']),k['thr'],int(k['threads']),w,h); tl=int(k.get('tl',1024 if w<1100 else 0));  import time; t=time.time(); scene(s,k); small(tl); print('built in %.0f s'%(time.time()-t),flush=True); f='%s/%s'%(out,name); shoot(f+'.exr'); d=dict(s['dev']); 
     if 'exp' in k: d['exposure']=k['exp']
     if s.get('jpg'): d.pop('exposure',None) if 'exp' not in k else d.update(ev=d.pop('exposure')); s['jpg'](dev.load(f+'.exr'),f+'.jpg',**d)
     else: dev.develop(dev.load(f+'.exr'),f+'.jpg',**d)

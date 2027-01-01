@@ -5,10 +5,10 @@ from scipy.interpolate import PchipInterpolator
 def curve2(p,n=16): p=np.asarray(p,float); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; u=np.linspace(0,t[-1],n); return np.c_[PchipInterpolator(t,p[:,0])(u),PchipInterpolator(t,p[:,1])(u)]
 def closeseam(q,rows,cols):
     for n in q.b['solid']['nrm']: g=n.reshape(rows,cols,3); a=unit(g[:,0]+g[:,-1]); g[:,0]=g[:,-1]=a
-def fork(W=4.3,H=3.6,r=.21,left='納||{大正十二年十一月}吉日',right='奉||{京都}|雲井惣右衛門',seed=3,mat='granite_old'):
+def fork(W=4.3,H=3.6,r=.21,left='納||{大正十二年十一月}吉日',right='奉||{京都}|雲井惣右衛門',seed=3,mat='granite_old',columns=True):
     """two round columns leaning in a little, double lintel of two stones each, tie beam through the columns; W = distance of the column axes at the foot, H = top of the lintel in the middle"""
     m=Mesh(); hs=H-.53; lean=.020; N=96; st=r*2*np.pi/N; sz=damp(0,2.4,.7,2.1)
-    for s,w in ((-1,left),(1,right)):
+    for s,w in ((-1,left),(1,right)) if columns else ():
         C=cyl(r,taper=.09,H=H,wob=.0016,seed=seed+s,a0=-s*.45); F=lambda p,C=C,s=s:(lambda q:np.stack([q[...,0]+s*(W/2-lean*q[...,2]),q[...,1],q[...,2]],-1))(C(p))      # the letters look a little towards the middle of the path
         g,hh=text(w,.155,top=2.62,pitch=1.04); k=9; y0=max(2.62-hh-.05,.3); u0=(.3+s*.4,.2)
         carve(m,g,(-k*st,y0,k*st,2.68),mat,F=F,strips=st,depth=.0055,levels=4,uv0=u0,size=sz,fill_tint=(.40,.38,.35))
@@ -32,10 +32,13 @@ def fork(W=4.3,H=3.6,r=.21,left='納||{大正十二年十一月}吉日',right='�
     return m
 def marker(mat='granite_old'):
     """奥之院へ: square post with a low pointed top, red letters on the two faces that people see; arrows to the left and right"""
-    h=.085; H=.85; m=Mesh(); f=dict(depth=.0042,fill='shu_old',fill_tint=(.50,.27,.24),levels=4,fsize=(.6,2.))
+    h=.067; H=.85; m=Mesh(); f=dict(depth=.0042,fill='rope',fill_tint=(.50,.07,.07),levels=4,fsize=(.6,2.))
     def top(p): k=np.maximum(np.abs(p[...,0]),np.abs(p[...,1]))/h; return np.stack([p[...,0],p[...,1],p[...,2]+np.where(p[...,2]>H-.045,(1-np.minimum(k,1))*.032,0)+.0006*wave(p,8,.3)],-1)
-    def words(s): g,_=text('奥之院へ|{一丁}',.098,top=H-.20,pitch=1.06); a=shapely.affinity.scale(Polygon([(-.050,.0),(.046,-.004),(.046,.005),(-.030,.006),(-.040,.030),(-.046,.027)]),s,1,origin=(0,0)); return unary_union([g,shapely.affinity.translate(a,0,H-.135)])
-    letterstone(m,(-h,-h,-.2),(h,h,H-.03),mat,dict(y=words(1),X=words(-1)),r=.007,F=top,step=.0175,size=damp(0,.7,.8,2.4),carvekw=f); return m
+    def words(s): g,_=text('奥之院へ|{一丁}',.088,top=H-.18,pitch=1.10); a=shapely.affinity.scale(Polygon([(-.050,.0),(.046,-.004),(.046,.005),(-.030,.006),(-.040,.030),(-.046,.027)]),s,1,origin=(0,0)); return unary_union([g,shapely.affinity.translate(a,0,H-.135)])
+    letterstone(m,(-h,-h,-.2),(h,h,H-.03),mat,dict(y=words(1),X=words(-1)),r=.007,F=top,step=.0175,size=damp(0,.7,.8,2.4),carvekw=f)
+    for B in m.b.values():      # green and dark with age, as photographed
+        for i,(k,c) in enumerate(zip(B['mat'],B['tint'])): B['tint'][i]=np.where(k==m.names.index('rope'),c,c*np.array([[.60,.63,.47]],'f4')).astype('f4')
+    return m
 def grate(L=1.,w=.16):
     """cast iron strip over the drain, three rows of slanting slots, lying in its frame; the grate is flush with the paving (z = 0)"""
     m=Mesh(); P=box(-L/2+.001,-w/2+.012,L/2-.001,w/2-.012); holes=[]; n=int(L/.0215)
@@ -46,6 +49,9 @@ def grate(L=1.,w=.16):
     m.add('solid',[(-L/2,-w/2,-.16),(L/2,-w/2,-.16),(L/2,w/2,-.16),(-L/2,w/2,-.16)],[(0,1,2),(0,2,3)],[(0,0),(L,0),(L,w),(0,w)],'concrete_old',nrm=(0,0,1),tint=(.25,.22,.2))
     for s in (-1,1): y=s*(w/2-.011); q=[(-L/2,y,-.16),(L/2,y,-.16),(L/2,y,-.05),(-L/2,y,-.05)]; m.quad('solid',q if s>0 else [q[1],q[0],q[3],q[2]],'concrete_old',tint=(.3,.27,.25))
     return m
+def measured():
+    """the stone torii of the fork as photographed: its two columns from stone/fork_stone.py, beams of the same build on top; in the frame of the fork"""
+    sys.path.insert(0,HERE+'/stone'); import fork_stone as FS; xa,ya=FS.ROWS['stone_a'][:2]; xb,yb=FS.ROWS['stone_b'][:2]; W_=math.hypot(xb-xa,yb-ya); m=fork(W=W_,H=3.6,r=.212,columns=False); q=Mesh(); q.join(m,place(((xa+xb)/2,(ya+yb)/2,float(FS.zz((xa+xb)/2,(ya+yb)/2))),math.atan2(yb-ya,xb-xa))); c=FS.columns(); FS.heal(c); q.join(c); return q
 if __name__=='__main__':
-    for n,f in (('torii_stone',fork),('marker',marker),('grate',grate)):
+    for n,f in (('torii_stone',measured),('marker',marker),('grate',grate)):
         if len(sys.argv)<2 or n in sys.argv[1:]: done(n,f())

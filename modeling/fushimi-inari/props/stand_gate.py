@@ -60,7 +60,7 @@ def field(p):
     op=np.minimum(arch(M['tf'],x),arch(M['ts'],y)); t=smax(t,-op,.010); inner=np.maximum(rect(.300-.055,.572-.055,.03),z-.160); t=smax(t,-inner,.006); t=smax(t,-z,.006); d=smin(smin(t,s,.004),b,.0035); return d+.0007*vn(p,71,.06)+.0004*vn(p,72,.02)
 def lines(p):
     """nearness to the raised lines: pale verdigris gathers there"""
-    M=_M; x,y,z=p.T; ax,ay=np.abs(x),np.abs(y); front=(ay-.572)>(ax-.300); L0=lambda m,u:map_coordinates(m.line.astype('f4'),[np.clip(z,.0005,.209)*1000*SS-.5,(u+m.w)*1000*SS-.5],order=1,mode='nearest'); d=np.where(front,L0(M['tf'],np.where(y<0,x,-x)),L0(M['ts'],np.where(x<0,-y,y))); return np.where(z<.205,np.exp(-(d/.0045)**2),0.)
+    M=_M; x,y,z=p.T; ax,ay=np.abs(x),np.abs(y); front=(ay-.572)>(ax-.300); L0=lambda m,u:map_coordinates(m.line.astype('f4'),[np.clip(z,.0005,.209)*1000*SS-.5,(u+m.w)*1000*SS-.5],order=1,mode='nearest'); d=np.where(front,L0(M['tf'],np.where(y<0,x,-x)),L0(M['ts'],np.where(x<0,-y,y))); return np.where(z<.205,np.exp(-(d/.0030)**2),0.)
 def build(cell=.0035,target=260000):
     """the left end of the casting is not as wide as the right one: table and slab are longer towards +x"""
     v,t,n=mesh(field,(-.44,-.71,-.008),(.44,.71,.506),cell,target); x,z=v[:,0],v[:,2]; k=(z<.3140).astype(float); w=sst(.24,.205,z); v[:,0]=x+k*.052*(sst(.24,.30,x)*(1-w)+sst(.03,.30,x)*w)+(1-k)*.008*sst(.0,.2,x); return v,t,n

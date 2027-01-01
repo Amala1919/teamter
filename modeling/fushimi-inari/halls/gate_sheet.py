@@ -27,12 +27,12 @@ def hanging(w,h,ppm,n,band=.19,sw=.072):
     W,H=int(w*ppm),int(h*ppm); S=blind(W,H,ppm); S[:int(band*ppm)]=brocade(W,int(band*ppm),ppm,.215,.078)
     for i in range(n): c=int(W*(i+1)/(n+1)); k=int(sw*ppm); S[int(band*ppm):,c-k//2:c-k//2+k]=np.rot90(brocade(H-int(band*ppm),k,ppm,.10,.026))
     k=int(.012*ppm); S[int(band*ppm):int(band*ppm)+k]*=np.linspace(.45,1,k)[:,None,None]; return S      # thin line of shade below the band
-def cloth(w,h,ppm,crest,seam=.05,base=(.66,.645,.60),dye=(.040,.020,.105)):
+def cloth(w,h,ppm,crest,seam=.05,base=(.66,.645,.60),dye=(.040,.020,.105),r=.185):
     """one strip of the white curtain: plain weave, red and blue band along its right edge, round flower of twelve petals in dark purple"""
     from halls.fittings import petals
     W,H=int(w*ppm),int(h*ppm); y,x=np.mgrid[0:H,0:W]; t=1+.030*np.sin(x*np.pi/1.5)*np.sin(y*np.pi/1.5)+.030*G(R.normal(0,1,(H,W)),(.6,9))*3+.030*G(R.normal(0,1,(H,W)),(9,.6))*3; S=np.array(base)[None,None]*t[...,None]; q=int(seam/2*ppm); S[:,W-2*q:W-q]=np.array((.42,.016,.014))*t[:,W-2*q:W-q,None]; S[:,W-q:]=np.array((.030,.036,.115))*t[:,W-q:,None]
     if crest:
-        K=3; im=Image.new('L',(W*K,H*K)); d=ImageDraw.Draw(im); G_,disc=petals(.185,12,.26,.10); cx,cy=(w/2-seam/2)*ppm*K,h*.44*ppm*K
+        K=3; im=Image.new('L',(W*K,H*K)); d=ImageDraw.Draw(im); G_,disc=petals(r,12,.26,.10); cx,cy=(w/2-seam/2)*ppm*K,h*.44*ppm*K
         for g in G_+[disc]: d.polygon([(cx+a*ppm*K,cy-b*ppm*K) for a,b in g.exterior.coords],fill=255)
         a=np.asarray(im.resize((W,H),Image.LANCZOS),float)/255; a=np.clip(G(a,.8)*1.02,0,1)[...,None]; S=S*(1-a)+np.array(dye)*t[...,None]*a
     return S
@@ -45,4 +45,4 @@ if __name__=='__main__':
         for name,a,x,y,wm,hm in parts: h,w=a.shape[:2]; S[y:y+h,x:x+w]=a; it[name]=dict(uv=[(x+2)/N,1-(y+h-2)/N,(x+w-2)/N,1-(y+2)/N],w=wm,h=hm)
         return S,it
     write('gate',*sheet([('blind3',hanging(1.86,.79,1095,3),0,0,1.86,.79),('blind2',hanging(2.11,.79,965,2),0,900,2.11,.79)]),.62)
-    write('gate_cloth',*sheet([('plain',cloth(.52,1.29,1500,False),0,0,.52,1.29),('crest',cloth(.52,1.29,1500,True),800,0,.52,1.29)]),.85)
+    write('gate_cloth',*sheet([('plain',cloth(.62,1.12,1500,False,r=.215),0,0,.62,1.12),('crest',cloth(.62,1.12,1500,True,r=.215),1000,0,.62,1.12)]),.85)

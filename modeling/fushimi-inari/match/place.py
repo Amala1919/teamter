@@ -14,7 +14,7 @@ def stand(name,q,line,s0,down=True,starts=(-1.,0.,1.)):
     def res(v):
         C=cam(v); R=[w*np.minimum(dist(C,v,d,z,p),150)/3 for d,z,p,w in q.OBS]; _,dd=line.at(v[0]+sg*1.5); f=sg*dd[0]; left=A(-f[1],f[0])
         for side,(x1,y1),(x2,y2) in q.POSTS: V=A(*(-left*side*.018),1.); dx=C.F*(V@C.r)-(x1-C.c[0])*(V@C.f); dy=-C.F*(V@C.u)-(y1-C.c[1])*(V@C.f); R.append([2.*(x1+dx/dy*(y2-y1)-x2)/3])
-        sh=q.KW.get('shift'); R.append([(v[0]-s0)*.3,v[5]*30,v[6]/max(q.KW.get('F_free',0) or .025,.01),v[7]*(3. if sh else 1e4),v[8]*30,v[9]*30,v[10]*40,v[11]*30]); return np.concatenate(R)
+        sh=q.KW.get('shift'); R.append([v[1]*q.KW.get('side',0.),(v[0]-s0)*.3,v[5]*30,v[6]/max(q.KW.get('F_free',0) or .025,.01),v[7]*(3. if sh else 1e4),v[8]*30,v[9]*30,v[10]*40,v[11]*30]); return np.concatenate(R)
     best=None
     for ds in starts:
         r=least_squares(res,np.r_[s0+ds,0,1.25,0,-.02,0,0,0,0,0,0,0],loss='soft_l1',x_scale=np.r_[.3,.1,.1,.1,.1,.05,.1,.5,.05,.05,.05,.05],max_nfev=300)
@@ -25,7 +25,7 @@ def stand(name,q,line,s0,down=True,starts=(-1.,0.,1.)):
 def record(C,size): q=C.p+C.f*5; return dict(p=C.p.round(4).tolist(),look=q.round(4).tolist(),mm=round(C.F/size[0]*36,3),roll=round(math.degrees(math.atan2(C.r[2],C.u[2]))*1.,4),cy=round(C.c[1]-size[1]/2,2),size=list(size))
 if __name__=='__main__':
     import p10,p36,p32; J=json.load(open(H+'/../site/bends.json')); out={}
-    for n,q,line,s0 in (('q_bend',p10,RIGHT,RIGHT.len-14.5),('q_night',p36,LEFT,LEFT.len-9.),('q_long',p32,LEFT,LEFT.len-.4)):
+    for n,q,line,s0 in (('q_bend',p10,RIGHT,RIGHT.len-14.5),('q_night',p36,LEFT,71.03),('q_long',p32,LEFT,79.63)):
         if len(sys.argv)>1 and n not in sys.argv[1:]: continue
         C,v=stand(n,q,line,s0); out[n]=dict(record(C,q.SIZE),v=v.round(5).tolist(),line='RIGHT' if line is RIGHT else 'LEFT')
     f=H+'/cams.json'; o=json.load(open(f)) if os.path.exists(f) else {}; o.update(out); json.dump(o,open(f,'w'),indent=0)
