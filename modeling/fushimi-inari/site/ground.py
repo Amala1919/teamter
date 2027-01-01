@@ -40,4 +40,4 @@ def main():
     np.savez_compressed(OUT+'/ground.npz',x0=X0,y0=Y0,step=ST,z=Z.astype('f4'),kind=K,dem=dem.astype('f4')); print('ground',Z.shape,Z.min().round(1),Z.max().round(1),{int(k):int((K==k).sum()*ST*ST) for k in np.unique(K)}); return X,Y,Z,K
 if __name__=='__main__':
     X,Y,Z,K=main(); from PIL import Image,ImageDraw
-    gy,gx=np.gradient(Z,ST); s=np.clip(.62-gx*.55+gy*.55,0,1); C=np.array([(.75,.72,.6),(.95,.95,.98),(.95,.9,.75),(1,.6,.5),(.8,.9,1),(.7,.85,.6),(.85,.8,.85)])[K]; im=Image.fromarray((C*s[...,None]*255).astype('u1')[::-1]); im.save('/tmp/claude-0/s/212887458467/scratchpad/fi/ground.png') if os.path.isdir('/tmp/claude-0/s/212887458467/scratchpad/fi') else None
+    gy,gx=np.gradient(Z,ST); s=np.clip(.62-gx*.55+gy*.55,0,1); C=np.array([(.75,.72,.6),(.95,.95,.98),(.95,.9,.75),(1,.6,.5),(.8,.9,1),(.7,.85,.6),(.85,.8,.85)])[K]; im=Image.fromarray((C*s[...,None]*255).astype('u1')[::-1]); (im.save(sys.argv[1]) if len(sys.argv)>1 else None)      # picture of the zones: ground.py <file.png>

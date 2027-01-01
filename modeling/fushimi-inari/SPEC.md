@@ -2,7 +2,7 @@
 
 The shrine at the foot of Mt Inari in Kyoto, from the great approach through the tower gate and the main halls, up the steps and through the tunnels of vermilion torii to the inner hall (Okusha).
 First aim: **pictures so beautiful that they look almost too good for a photograph** (path traced, 4K). Second: the same place to walk through in the browser and in Unity.
-The rules of the client come first: `/home/user/basyo/guide/00_instructions.md` (everything real close up, no plain one-colour surfaces, look at your own pictures, never claim what was not done). Numbers come from `../guide/` (20 buildings, 30 materials, 40 light, 60 nature). Facts about this place: `../work/fushimi-inari/refs/ARCH.md` and `TORII.md` with photos beside them (to look at only, never to copy into textures).
+The rules of the client come first: `basyo/guide/00_instructions.md` (everything real close up, no plain one-colour surfaces, look at your own pictures, never claim what was not done). Numbers come from `../guide/` (20 buildings, 30 materials, 40 light, 60 nature). Facts about this place: `../work/fushimi-inari/refs/ARCH.md` and `TORII.md` with photos beside them (to look at only, never to copy into textures).
 
 **Scene:** last week of November. It rained until four in the morning; now the air is clear above and thin mist hangs between the trees. Evergreen forest (camphor, chinquapin, oak, cedar, cypress, bamboo further up) with single maples in full red and orange. Nobody is there yet: stone freshly swept, leaves only where the wind leaves them. Three lights are made from one model:
 | name | when | light |
