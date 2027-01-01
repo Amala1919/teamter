@@ -16,7 +16,7 @@ def columns():
         def F(p): r_=r*(1-.028*p[...,1])+.0011*pc.wave(np.stack([p[...,0]*1.,p[...,1]*.6,0*p[...,0]],-1),3+ord(key),.34); a=face+p[...,0]/r; c=np.stack([x+sd*le*p[...,1],np.full(p.shape[:-1],y),zg+p[...,1]],-1); return c+np.stack([(r_+p[...,2])*np.cos(a),(r_+p[...,2])*np.sin(a),0*a],-1)
         zq=np.linspace(.1,3.1,400); hz=lambda y:float(np.interp(-y,-CAM.see(F(np.c_[0*zq,zq,0*zq]))[0][:,1],zq)); cols=[]
         for (x0,word,size,y0,y1) in COLT[key]:      # place round the column, text, size, from and to which row of the photograph
-            n_=len(word.replace('{','').replace('}','')); H_=hz(y0)-hz(y1); g,hh=pc.text(word,size,top=hz(y0),pitch=H_/n_/size,font=pc.SYUKU,rough=1.6); g=g.buffer(size*.042); cols.append(shapely.affinity.translate(g,x0,0))
+            n_=len(word.replace('{','').replace('}','')); H_=hz(y0)-hz(y1); g,hh=pc.text(word,size,top=hz(y0),pitch=H_/n_/size,font=pc.SYUKU,rough=2.8); g=g.buffer(size*.042); cols.append(shapely.affinity.translate(g,x0,0))
         g=unary_union(cols); k=30; lo,hi=.25,3.05
         pc.carve(m,g,(-k*st,lo,k*st,hi),mat,F=F,strips=st,depth=.0125,slope=1.05,levels=5,size=(.5,1.),fill=have('q7_collar','granite_old'),fill_tint=(.62,.60,.52)); xs=np.arange(k,N-k+1)*st; pc.surf(m,F,xs,np.linspace(lo,hi,22),mat,size=(.5,1.)); xa=np.arange(-k,N-k+1)*st; pc.surf(m,F,xa,np.linspace(-.15,lo,8),mat,size=(.7,1.)); pc.surf(m,F,xa,np.linspace(hi,3.3,4),mat)
         R=np.random.default_rng(ord(key)); tt=np.linspace(0,2*np.pi,97); pr=pc_curve([(Rr*1.01,-.2),(Rr*1.01,.012),(Rr*1.0,.045),(Rr*.965,.078),(Rr*.89,t*.93),(Rr*.78,t),(r*1.04,t*1.02),(r*.97,t*.96)]); ph=R.uniform(0,6,4); kk=1+.010*np.sin(2*tt+ph[0])+.006*np.sin(5*tt+ph[1]); kk[-1]=kk[0]
@@ -92,7 +92,7 @@ def paving():
             if n=='right' and d1-d0>.5: SL.slabs(m,Q[:1],GQ(Q[:1].reshape(-1,2)).reshape(-1,4),have('q7_chisel',mat),joint=.008,round_=.008,bump=.0016,step=0,tilt=0,seed=3,tint=(1,1.01),moss=(.05,.8),hue=0,inner=5,corner=.010); Q=Q[1:]
             SL.slabs(m,Q,GQ(Q.reshape(-1,2)).reshape(-1,4),mat,joint=.008,round_=.008,bump=.0016,step=.0022,tilt=.0016,seed=int(d0*100)+60,tint=(.90,1.10),moss=(.05,.8),hue=.012,inner=5,corner=.010)
         sg=np.arange(-.05,S,.12)      # earth in the two long joints
-        for d in (-.385,.385): w_=[(lambda p:np.c_[p,GQ(p)-.0072])(lay.at(sg,np.full(len(sg),d+e))[0]) for e in (-.011,.011)]; skin(m,np.stack(w_),'q7_mortar',flip=True,tint=(.50,.38,.33))
+        for d in (-.385,.385): w_=[(lambda p:np.c_[p,GQ(p)-.0072])(lay.at(sg,np.full(len(sg),d+e))[0]) for e in (-.0062,.0062)]; skin(m,np.stack(w_),'q7_mortar',flip=True,tint=(.66,.55,.47))
         heal(m); keep('fork_way_'+n,m)
 def start(Y,d):
     """where the edge d of a way meets the kerb"""

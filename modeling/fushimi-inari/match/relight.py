@@ -13,8 +13,11 @@ def sky_image(weights,AN,w=256,h=128):
         m=(el>=e[0])&(el<e[1]); q=np.ones(w,bool) if a is None else np.abs((b-a+180)%360-180)<=(22.5 if e==LO else 45)
         I[np.ix_(m,q)]+=k
     return gaussian_filter(I,(1.5,3),mode=('nearest','wrap'))
-def sky_world(I,tint=(.97,1.,1.04)):
-    import bpy; h,w=I.shape; S=bpy.context.scene; W=bpy.data.worlds.new('sky'); S.world=W; W.use_nodes=True; nt=W.node_tree; im=bpy.data.images.new('sky',w,h,float_buffer=True); im.colorspace_settings.name='Non-Color'; im.pixels.foreach_set(np.concatenate([I[...,None]*np.array(tint),np.ones((h,w,1))],-1).astype('f4').ravel()); im.pack() if False else im.update(); t=nt.nodes.new('ShaderNodeTexEnvironment'); t.image=im; nt.links.new(t.outputs[0],nt.nodes['Background'].inputs[0]); W.cycles.sampling_method='MANUAL'; W.cycles.sample_map_resolution=256
+def sky_world(I,tint=(.97,1.,1.04),seen=None):
+    import bpy; h,w=I.shape; S=bpy.context.scene; W=bpy.data.worlds.new('sky'); S.world=W; W.use_nodes=True; nt=W.node_tree; im=bpy.data.images.new('sky',w,h,float_buffer=True); im.colorspace_settings.name='Non-Color'; im.pixels.foreach_set(np.concatenate([I[...,None]*np.array(tint),np.ones((h,w,1))],-1).astype('f4').ravel()); im.pack() if False else im.update(); t=nt.nodes.new('ShaderNodeTexEnvironment'); t.image=im; nt.links.new(t.outputs[0],nt.nodes['Background'].inputs[0]); 
+    if seen is not None:      # what the camera itself sees through the leaves: white cloud
+        b=nt.nodes.new('ShaderNodeBackground'); b.inputs[0].default_value=(.96,1.,1.05,1); b.inputs[1].default_value=seen; l=nt.nodes.new('ShaderNodeLightPath'); x=nt.nodes.new('ShaderNodeMixShader'); nt.links.new(l.outputs['Is Camera Ray'],x.inputs[0]); nt.links.new(nt.nodes['Background'].outputs[0],x.inputs[1]); nt.links.new(b.outputs[0],x.inputs[2]); nt.links.new(x.outputs[0],nt.nodes['World Output'].inputs[0])
+    W.cycles.sampling_method='MANUAL'; W.cycles.sample_map_resolution=256
 def tree_shade(shade):
     """shade=False: the trees let all light through (they stay visible)"""
     import bpy
@@ -44,7 +47,7 @@ if __name__=='__main__':
         n,h,w,_=B.shape; LW=np.array([.2126,.7152,.0722]); P=dec(photo(H+'/../../work/fushimi-inari/refs/torii/07_double_path.jpg',(w,h))); q=lambda a:gf(a,2.)[2::4,2::4]; y=q(P@LW); B=np.stack([q(np.minimum(b@LW,np.quantile(b@LW,.998))) for b in B]); lim=np.array([np.quantile(b,.5) for b in B]); scale=B.mean((1,2)); scale=scale+.03*scale[:2*m].max()*(np.arange(n)<2*m); B=B/scale[:,None,None]
         Y,X=np.mgrid[2:h:4,2:w:4]*(1280/w); W=np.where(Y<95,.35,1.); lp=np.log2(y+.004); G0=k.get('exp',0)
         def f(u,out=False):
-            a=np.exp(u[:n])*ok; g=G0 or .84+.14*np.tanh(u[n]); E=np.tensordot(a,B,1); E=E/E.mean(); l=g*np.log2(E+2e-3); c=np.average(lp-l,weights=W); r=lp-l-c
+            a=np.exp(u[:n])*ok*(np.r_[np.ones(m),np.full(m,0. if k.get('noopen') else 1.),np.ones(n-2*m)]); g=G0 or .84+.14*np.tanh(u[n]); E=np.tensordot(a,B,1); E=E/E.mean(); l=g*np.log2(E+2e-3); c=np.average(lp-l,weights=W); r=lp-l-c
             if out: return a/(a@B.mean((1,2))),g,r
             return np.average(np.sqrt(r*r+.04),weights=W)+.004*np.sum(np.sqrt(a/a.sum()))+.010*(1-g)
         best=None

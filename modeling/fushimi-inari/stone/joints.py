@@ -19,7 +19,7 @@ def cuts(line,key,rows,seed,d,s0=.10):
     return np.array(out)
 def lay(m,line,s,d0,d1,seed,**k): Q_=np.array([[line.at(a,d0)[0][0],line.at(a,d1)[0][0],line.at(b,d1)[0][0],line.at(b,d0)[0][0]] for a,b in zip(s[:-1],s[1:])]); f=Q_[:,1]-Q_[:,0]; g=Q_[:,3]-Q_[:,0]; Q_=np.where((f[:,0]*g[:,1]-f[:,1]*g[:,0]>0)[:,None,None],Q_,Q_[:,::-1]); z=ground(Q_.reshape(-1,2)).reshape(-1,4); slabs(m,Q_,z,seed=seed,**k)
 def tunnel(name,line,seed,s0=.10):
-    m=Mesh(); k=dict(joint=.0075 if name=='right' else .0032,round_=.0065,bump=.0012,step=.0016,tilt=.0018,corner=0.,tint=(.91,1.08),hue=.014,inner=5)
+    m=Mesh(); k=dict(joint=.0095,round_=.0095,bump=.0012,step=.0016,tilt=.0018,corner=0.,tint=(.91,1.08),hue=.014,inner=5)
     lay(m,line,cuts(line,'c',(.26,.46),seed,0.,s0),-.3815,.3815,seed,**k); lay(m,line,cuts(line,'r',(.60,.92),seed+1,-.47,s0),.3895,.555,seed+1,**k); lay(m,line,cuts(line,'l',(.60,.92),seed+2,.47,s0),-.555,-.3895,seed+2,**k)
     for sd in (-1,1): # sand in the long joints
         S=np.arange(s0,line.len,.05); R_=np.random.default_rng(seed+5); w=R_.normal(0,.0012,len(S)); P_=np.stack([np.c_[line.at(S,sd*.3855+e)[0],ground(line.at(S,sd*.3855)[0])-.0075+.0015*np.sin(S*9)+w] for e in (-.011,.011)],1); P_=P_ if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])[2]>0 else P_[:,::-1]; skin(m,P_,'soil',tint=(.62,.66,.70),size=(.5,0))

@@ -9,7 +9,7 @@ def gpx(n,x,y,z=0.):
     C,line,v=cam(n); S,DD=np.meshgrid(v[0]-np.arange(.6,24,.02),np.arange(-1.3,1.3,.01),indexing='ij'); P_,w=C.see(along(line,S.ravel(),-DD.ravel(),z)); e=np.hypot(P_[:,0]-x,P_[:,1]-y)+1e6*(w<.2); i=int(e.argmin()); return float(S.ravel()[i]),float(DD.ravel()[i])
 # photograph, thing, foot (pixel), lean to the side and along (degrees), size
 WHAT=dict(qt_03=[('props/stake_0',1186,1143,0,0,1.),('props/stake_0',1222,1196,0,-5,1.1),('plants/fern_b',1236,1236,0,0,.28),('plants/seedling_b',1236,1215,0,0,1.5),('plants/seedling_a',1172,975,0,0,1.3)],
- qt_04=[('props/stake_1',183,1178,0,13,.8),('plants/seedling_a',430,1232,0,0,1.2),('plants/seedling_b',520,1278,0,0,1.1),('plants/seedling_b',602,1318,0,0,1.5),('plants/seedling_a',578,1322,0,0,.9),('plants/seedling_b',693,1372,0,0,1.0),('plants/seedling_a',712,1400,0,0,1.5),('plants/seedling_a',735,1430,0,0,1.1),('plants/seedling_b',330,1222,0,0,1.)])
+ qt_04=[('props/stake_1',183,1178,0,13,.8),('plants/seedling_a',430,1232,0,0,0.70),('plants/seedling_b',520,1278,0,0,0.64),('plants/seedling_b',602,1318,0,0,0.87),('plants/seedling_a',578,1322,0,0,0.52),('plants/seedling_b',693,1372,0,0,0.58),('plants/seedling_a',712,1400,0,0,0.87),('plants/seedling_a',735,1430,0,0,0.64),('plants/seedling_b',330,1222,0,0,0.58)])
 def things():
     L=[]; R_=np.random.default_rng(8)
     for n,W in WHAT.items():
@@ -17,6 +17,8 @@ def things():
         for g,x,y,ax,ay,k in W:
             s,d=gpx(n,x,y); q,t=line.at(s,-d); z=float(ground(line.at(s)[0])[0])-(.0 if 'stake' in g else .02); M=place((*q[0],z),math.atan2(t[0,1],t[0,0])+(0 if 'stake' in g else R_.uniform(0,6.28)))@turn('x',ax+R_.normal(0,1.5))@turn('y',ay+R_.normal(0,1.5))@np.diag([k,k,k,1.]); L.append(dict(geo=g,m=M[:3].round(5).ravel().tolist())); print(n,g,'s %.2f d %.2f'%(s,d))
     H_=hedge(RIGHT,-1,54.,70.5,3,True)+hedge(LEFT,-1,44.,80.,5,True)+hedge(LEFT,1,44.,79.,6,True)+hedge(RIGHT,1,58.,70.,7); L+=[e for e in H_ if clear(e)]
+    for g,s,d,k,a in (('under_c_near',64.35,-2.05,.98,.4),('shrub_a_near',65.15,-1.72,1.02,2.1),('under_c_near',62.9,-2.1,.95,4.)):      # leaves that the sun must pass before it reaches the floor of photograph 31
+        q,_=RIGHT.at(s,d); L.append(dict(geo='plants/'+g,m=(place((*q[0],float(ground(q)[0])-.05),a)@np.diag([k,k,k,1.]))[:3].round(5).ravel().tolist()))
     return L
 REACH={'fern_b':.6,'under_b_near':.85,'shrub_b_near':.55,'fern_a':.6,'shrub_a_near':.6,'under_c_near':.95,'under_a_mid':1.05}
 def clear(e):

@@ -51,7 +51,7 @@ def sleeve(K,side,w,r,row):
     if np.isnan(d).any() or d[0]<0 or d[-1]>0: return None
     return float(np.interp(0,-d,z))
 BEAMS=dict(L=[(2.132,'q7_beam_2'),(2.140,'q7_beam_r'),(2.200,'q7_beam_r'),(2.235,'q7_beam_r'),(2.173,'q7_beam_r'),(2.156,'q7_beam_r'),(2.17,'q7_beam_o')],R=[(2.182,'q7_beam_o'),(2.181,'q7_beam_o'),(2.198,'q7_beam_o'),(2.202,'q7_beam_2'),(2.192,'q7_beam_o'),(2.193,'q7_beam_r'),(2.196,'q7_beam_o')])      # height of the lintels (read between the front beams) and their surface
-TONE=dict(orange=(1.,1.,1.),deep=(.97,.90,.85),pink=(.98,1.20,1.55),pale=(1.02,1.10,1.15),olive=(.80,1.02,.95))
+TONE=dict(orange=(1.,1.08,1.05),deep=(.98,.98,.90),pink=(.98,1.25,1.55),pale=(1.02,1.10,1.15),olive=(.80,1.02,.95))
 PL=[]
 def rows():
     """front torii and the first metres of both rows: every torii where the photograph shows it, further up in the same manner -> geo/torii/fork_*; returns the places"""
@@ -77,5 +77,5 @@ def rows():
 def roofs():
     """what lies on the black boards: cushions of moss on the left front roof, leaves and needles in the joint"""
     m=Mesh(); R=np.random.default_rng(51); f=ROWS['L']['front']; K=Torii(LW,f[0],f[1],f[2],f[3],w=f[4],lean=f[5]); M=MT(K); zt=f[8]+HS+HR+.0015; xt=f[4]-f[5]*f[8]; from scipy.ndimage import gaussian_filter as gf
-    x=np.linspace(-xt-.48,xt+.10,420); y=np.linspace(-RD-.003,RD+.003,26); X,Y=np.meshgrid(x,y); n=gf(R.normal(0,1,X.shape),(1.6,2.6)); n/=n.std(); w=gf(R.normal(0,1,X.shape),(5,16)); w/=w.std(); env=np.interp(x,[-xt-.5,-xt+.1,-xt+.5,-xt+.9,0,.35,xt-.35,xt-.12,xt+.05,xt+.1],[.9,1.15,1.0,.55,.30,.25,.35,1.1,.9,.1]); h=.0135*env*(1+.75*n+.9*w)-.0038; edge=(np.minimum(np.linspace(0,1,26),np.linspace(1,0,26))*13)[:,None]; h=h*np.clip(edge,0,1)**.5-.004*(edge<.5); h=h.T if False else h; lift=.030*np.clip((np.abs(X)-xt+.10)/.60,0,1.2)**1.8; skin(m,np.stack([X,Y*1.03,zt+lift+h],-1),'moss',uv=np.stack([X,Y],-1),tint=(1.75,1.62,.80)); save('torii/fork_moss',m); PL.append(('torii/fork_moss',M,'L',0.))
+    x=np.linspace(-xt-.48,xt+.10,420); y=np.linspace(-RD-.003,RD+.003,26); X,Y=np.meshgrid(x,y); n=gf(R.normal(0,1,X.shape),(1.6,2.6)); n/=n.std(); w=gf(R.normal(0,1,X.shape),(5,16)); w/=w.std(); env=np.interp(x,[-xt-.5,-xt+.1,-xt+.5,-xt+.9,0,.35,xt-.35,xt-.12,xt+.05,xt+.1],[.9,1.15,1.0,.55,.30,.25,.35,1.1,.9,.1]); h=.0095*env*(1+.65*n+.8*w)-.0016; edge=(np.minimum(np.linspace(0,1,26),np.linspace(1,0,26))*13)[:,None]; h=h*np.clip(edge,0,1)**.5-.004*(edge<.5); h=h.T if False else h; lift=.030*np.clip((np.abs(X)-xt+.10)/.60,0,1.2)**1.8; skin(m,np.stack([X,Y*1.03,zt+lift+h],-1),'moss',uv=np.stack([X,Y],-1),tint=(1.75,1.62,.80)); save('torii/fork_moss',m); PL.append(('torii/fork_moss',M,'L',0.))
 if __name__=='__main__': print(len(rows()))
