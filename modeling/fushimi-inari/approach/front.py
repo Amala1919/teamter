@@ -302,7 +302,7 @@ def wires():
     def touch(u,v,up=.022):
         d=unit(on(u,v,1,0.)-EYE); h=np.cross(d,e2); a=(e1*h).sum(1); f=1/np.where(np.abs(a)<1e-12,1e-12,a); s_=EYE-RF[:,0]; x=f*(s_*h).sum(1); q_=np.cross(s_,e1); y=f*(q_@d); t_=f*(e2*q_).sum(1); ok=(x>=-1e-6)&(y>=-1e-6)&(x+y<=1+1e-6)&(t_>1); return EYE+d*(t_[ok].min()-up) if ok.any() else None
     for top,foot,end in (((318.5,434.5),(317,451.5),(286,487.5)),((962.5,434.),(964,449.),(989.5,477.))):
-        t=np.linspace(0,1,22)[:,None]; L_=np.array(foot)+(np.array(end)-foot)*t; d=np.array(end)-foot; L_=L_+unit(A(-d[1],d[0]))*(1 if d[0]>0 else -1)*np.sin(np.pi*t)*2.2; P=[touch(*q) for q in np.r_[[top+(np.array(foot)-top)*k for k in (.06,.3,.55,.8,1.)],L_]]; P=np.array([p for p in P if p is not None]); a=P[0]; tube(m,np.r_[[a+A(0,.50,.0),a+A(0,.16,.03)],P],.0105,'paper',7,tint=grey)
+        t=np.linspace(0,1,22)[:,None]; L_=np.array(foot)+(np.array(end)-foot)*t; d=np.array(end)-foot; L_=L_+unit(A(-d[1],d[0]))*(1 if d[0]>0 else -1)*np.sin(np.pi*t)*2.2; P=[touch(*q) for q in np.r_[[top+(np.array(foot)-top)*k for k in (.06,.3,.55,.8)],L_]]; P=np.array([p for p in P if p is not None]); a=P[0]; tube(m,np.r_[[a+A(0,.50,.0),a+A(0,.16,.03)],P],.0105,'paper',7,tint=grey)
     return m
 # ---- plants ----------------------------------------------------------------------------------------------------------------------
 def recolor(m,f):
