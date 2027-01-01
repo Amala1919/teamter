@@ -51,6 +51,7 @@ def surface(name,glow=False):
     else: key=name.split('_')[0]; col=g.mix(1.,(*FALL.get(key,(.3,.3,.3)),1),(1,1,1,1),'MULTIPLY'); rough=q.get('rough',.55); hgt=fine; nmap=None
     col=g.mix(1.,col,g.attr('tint'),'MULTIPLY')
     if name[:5]=='bark_': col=g.mix(1.,col,BARK,'MULTIPLY')
+    if name in('pebble','soil') and FLOOR.get('strip'): col=g.mix(1.,col,(*FLOOR['strip'],1),'MULTIPLY')      # pebbles and earth beside the paving: drier or damper on the day of the picture
     if name=='q7_mortar' and FLOOR.get('mortar'): col=g.mix(1.,col,(*FLOOR['mortar'],1),'MULTIPLY')      # earth in the long joints: another year, drier or darker
     if name=='granite_pave' and FLOOR['tint']!=1.: col=g.mix(1.,col,(FLOOR['tint'],)*3,'MULTIPLY'); q=dict(q,n_gain=q.get('n_gain',1.)*FLOOR['relief'])
     v=g.math('ADD',g.ramp(big,.3,.7,-.10,.10,False),g.ramp(mid,.25,.75,-.07,.07,False)); hs=g.n('HueSaturation'); g.put(col,hs.inputs['Color']); g.put(g.math('ADD',1.,g.math('MULTIPLY',v,q.get('macro',1.))),hs.inputs['Value']); g.put(g.ramp(rnd,0,1,.5-.006*q.get('vary',1.),.5+.006*q.get('vary',1.),False),hs.inputs['Hue']); col=hs.outputs[0]; rough=g.math('ADD',rough,g.ramp(mid,.25,.75,-.07,.09,False),clamp=True)
@@ -86,6 +87,8 @@ def picture(name,glow=False):
     if q.get('r') and os.path.exists(TEX+'/'+q['r']): g.put(g.sep(g.tex(TEX+'/'+q['r'],uv,True).outputs[0])[0],p.inputs['Roughness'])
     if q.get('n') and os.path.exists(TEX+'/'+q['n']): x=g.n('NormalMap',uv_map='UVMap'); g.put(g.tex(TEX+'/'+q['n'],uv,True).outputs[0],x.inputs['Color']); x.inputs['Strength'].default_value=1.; g.put(x.outputs[0],p.inputs['Normal'])
     if glow: g.put(col,p.inputs['Emission Color']); g.put(g.attr('glow',out='Fac'),p.inputs['Emission Strength'])
+    if GLOSS.get('ink') and q.get('sdf'):      # carved letters whose lacquer has gone dull: least roughness, flatter slopes
+        i=p.inputs['Roughness']; l=i.links[0].from_socket if i.links else None; l is not None and g.put(g.math('MAXIMUM',l,GLOSS['ink']),i); N_=[x for x in nt.nodes if x.type=='NORMAL_MAP']; [setattr(x.inputs['Strength'],'default_value',.6) for x in N_]
     if q.get('sdf') and al is not None: al=g.ramp(al,.47,.53,0.,1.,False)      # alpha holds the distance to the edge: cut clean at any nearness
     if q.get('alpha'): tr=g.n('BsdfTransparent'); mx=g.n('MixShader'); g.put(al,mx.inputs[0]); g.L.new(tr.outputs[0],mx.inputs[1]); g.L.new(p.outputs[0],mx.inputs[2]); g.L.new(mx.outputs[0],out.inputs[0])
     else: g.L.new(p.outputs[0],out.inputs[0])
@@ -95,6 +98,7 @@ def foliage(name):
     q=LEAVES.get(name,{}); m=bpy.data.materials.new('leaf:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); tl=g.n('BsdfTranslucent'); mx=g.n('MixShader'); uv=g.n('UVMap',uv_map='UVMap').outputs[0]; oi=g.n('ObjectInfo'); al=None
     if q.get('file') and os.path.exists(TEX+'/'+q['file']): t=g.tex(TEX+'/'+q['file'],uv); col,al=t.outputs[0],t.outputs[1]
     else: col=(*q.get('color',FALL['leaf']),1)
+    if name[:4]=='dry_' and FLOOR.get('dry_leaf'): col=g.mix(1.,col,(*FLOOR['dry_leaf'],1),'MULTIPLY')
     col=g.mix(1.,col,g.attr('tint'),'MULTIPLY'); hs=g.n('HueSaturation'); g.put(col,hs.inputs['Color']); g.put(g.ramp(oi.outputs['Random'],0,1,.5-.018*q.get('vary',1.),.5+.018*q.get('vary',1.),False),hs.inputs['Hue']); g.put(g.ramp(g.math('FRACT',g.math('MULTIPLY',oi.outputs['Random'],7.3)),0,1,.8,1.2,False),hs.inputs['Value']); col=hs.outputs[0]
     g.put(col,p.inputs['Base Color']); p.inputs['Roughness'].default_value=q.get('rough',.42); tc=g.mix(1.,col,(*q.get('through',(1.5,1.45,.55)),1),'MULTIPLY'); g.put(tc,tl.inputs[0]); mx.inputs[0].default_value=q.get('trans',.42); g.L.new(p.outputs[0],mx.inputs[1]); g.L.new(tl.outputs[0],mx.inputs[2]); last=mx
     if al is not None: tr=g.n('BsdfTransparent'); m2=g.n('MixShader'); g.put(g.math('GREATER_THAN',al,.45),m2.inputs[0]); g.L.new(tr.outputs[0],m2.inputs[1]); g.L.new(mx.outputs[0],m2.inputs[2]); last=m2
@@ -104,7 +108,7 @@ def material(bucket,name,glow=False):
     k=(bucket,name,glow)
     if k not in _mt: _mt[k]=picture(name,glow) if bucket=='sign' else foliage(name) if bucket=='leaf' else surface(name,glow)
     return _mt[k]
-BARK=(.58,.58,.47)      # trunks beside photograph 07: darker, a little green
+BARK=(.36,.38,.29)      # trunks beside photograph 07: darker, a little green
 EARTH=dict(litter=(.35,.50,.92),soil=(.43,.45,.51),moss=(.62,.62,.62))      # measured beside photograph 07: the floor of the real wood is darker and far less orange
 def earth(layers):
     """forest floor: 'mix:litter+soil+moss'. tint = weights of the three (r, g, b); the heights of the pictures decide who wins at the border"""

@@ -21,15 +21,15 @@ def tree_shade(shade):
     for o in bpy.context.scene.objects:
         if o.type=='MESH' and o.data.name.split('.')[0].split('/')[-1].startswith(('sugi','hinoki','kashi','shii','kusu','young','bamboo','momiji')): o.visible_shadow=shade; o.visible_diffuse=shade
 # openings in the roof of leaves, each a soft disc: place, point it looks at (frame of the picture), diameter in metres
-GAPS=dict(behind_left=((-4.,-3.,3.4),(0,4.5,1.),4.),behind_right=((4.,-3.,3.4),(0,4.5,1.),4.),behind=((0,-3.2,4.6),(0,5.,1.),3.5),left_out=((-6.4,11.,4.2),(-1.8,10.5,1.2),4.),between_near=((0.,7.,4.6),(0.,7.,0.),2.),between_far=((1.4,13.5,5.2),(1.0,13.5,0.),4.),right_out=((9.4,10.,4.2),(4.6,11.5,1.2),4.),right_far=((15.5,21.,4.8),(10.,24.,1.4),5.),middle_far=((5.,23.,4.8),(9.,24.5,1.4),5.),wood_left=((-4.,8.,8.),(-7.,17.,7.5),7.),wood_right=((7.,8.,8.5),(12.,21.,8.5),7.))
+GAPS=dict(low_behind=((0.,-1.7,1.75),(0,6.,1.6),2.6),low_left=((-2.3,-1.5,1.9),(1.,6.,1.5),2.2),low_right=((2.3,-1.5,1.9),(-1.,6.,1.5),2.2),behind_left=((-4.,-3.,3.4),(0,4.5,1.),4.),behind_right=((4.,-3.,3.4),(0,4.5,1.),4.),behind=((0,-3.2,4.6),(0,5.,1.),3.5),left_out=((-6.4,11.,4.2),(-1.8,10.5,1.2),4.),between_near=((0.,7.,4.6),(0.,7.,0.),2.),between_far=((1.4,13.5,5.2),(1.0,13.5,0.),4.),right_out=((9.4,10.,4.2),(4.6,11.5,1.2),4.),right_far=((15.5,21.,4.8),(10.,24.,1.4),5.),middle_far=((5.,23.,4.8),(9.,24.5,1.4),5.),wood_left=((-4.,8.,8.),(-7.,17.,7.5),7.),wood_right=((7.,8.,8.5),(12.,21.,8.5),7.))
 def gap(name,power=1000.,tint=(.97,1.,1.04)):
     import bpy; import doublepath as DP; from mathutils import Matrix; p,t,d=GAPS[name]; p,t=np.array(p,float),np.array(t,float); z=p-t; z/=np.linalg.norm(z); x=np.cross((0,1.,0) if abs(z[2])>.95 else (0,0,1.),z); x/=np.linalg.norm(x); M=np.eye(4); M[:3,:3]=np.stack([x,np.cross(z,x),z],1); M[:3,3]=p; l=bpy.data.lights.new(name,'AREA'); l.shape='DISK'; l.size=d; l.energy=power; l.color=tint; o=bpy.data.objects.new(name,l); bpy.context.scene.collection.objects.link(o); o.matrix_world=Matrix((DP.SF.W@M).tolist()); o.visible_camera=False; o.visible_glossy=False; return o
 if __name__=='__main__':
     OUT_=sys.argv[2]; k=dict(w=320.,spp=16.,gb=6.5,tl=512.); k.update({a:float(b) for a,b in (x.split('=') for x in sys.argv[3:])})
     if sys.argv[1]=='render':
         from seat import seat; seat(k['gb'],'relight fork')
-        from rk import *; import doublepath as DP,shots,time; from mats import WET; from fork_dev import exr
-        w=int(k['w']); h=round(w*853/1280); S=start(int(k['spp']),.2,3,w,h); S.render.use_simplify=True; S.cycles.texture_limit_render=str(int(k['tl'])); k['plants']=1; s=DP.SHOT; shots.scene(s,k); os.makedirs(OUT_,exist_ok=True); B=[]; t=time.time(); print(sorted({o.data.name for o in bpy.context.scene.objects if o.type=='MESH'})[:12])
+        from rk import *; import doublepath as DP,shots,time; from mats import WET,FLOOR; from fork_dev import exr
+        w=int(k['w']); h=round(w*853/1280); S=start(int(k['spp']),.2,3,w,h); S.render.use_simplify=True; S.cycles.texture_limit_render=str(int(k['tl'])); k['plants']=1; s=DP.SHOT; FLOOR.update(s['floor']); shots.scene(s,k); os.makedirs(OUT_,exist_ok=True); B=[]; t=time.time(); print(sorted({o.data.name for o in bpy.context.scene.objects if o.type=='MESH'})[:12])
         if k.get('gaps'):
             sky_world(np.zeros((128,256))); G=[]
             for n_ in GAPS: o=gap(n_); shoot(OUT_+'/b.exr'); G.append(exr(OUT_+'/b.exr').astype('f4')); bpy.data.objects.remove(o); np.savez_compressed(OUT_+'/gaps.npz',b=np.array(G)); print('gap',n_,'%.0f s'%(time.time()-t),flush=True)

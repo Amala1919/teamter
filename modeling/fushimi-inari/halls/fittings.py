@@ -19,18 +19,19 @@ def curtain(w,h,widths=(.26,.62,.62,.62,.62,.62,.26),crests=(1,3,5),seed=2,sh='g
         W=widths[i]*q_; x0=xx[i]+.003; x1=x0+W-.006; ph=R.uniform(0,6.28,4); am=R.uniform(.6,1.2,4)
         def fold(x,z):
             t=np.clip(-z/h,0,1); s=(x-x0)/W; return -(.012+.030*t*am[0]*np.sin(s*np.pi*2.1+ph[0]+t*.7)+.014*am[1]*np.sin(s*np.pi*5+ph[1])*(.35+.65*t)+.018*t*am[2]*np.cos(ph[2]+t*3.2)+.025*t**2*am[3]*(s-.5))
-        xs=np.linspace(x0,x1,37); zs=-np.linspace(0,h+.012*np.sin(ph[3]),31)[::-1]; X,Z=np.meshgrid(xs,zs); P=np.stack([X,fold(X,Z),Z+.006*np.sin((X-x0)/W*6.28+ph[1])*(-Z/h)],-1); k='crest' if i in crests else 'plain'; uu=(0,1) if W>.5 else ((1-W/.62,1) if i==0 else (0,W/.62)); sheet(m,sh,k,P,u=uu); B=P.copy(); B[...,1]+=.006; sheet(m,sh,k,B,u=uu,flip=True,tint=(.9,.9,.9)); sheet(m,sh,k,np.stack([B[0],P[0]]),u=uu,v=(0,.004),tint=(.9,.9,.9))
+        xs=np.linspace(x0,x1,37); zs=-np.linspace(0,h+.012*np.sin(ph[3]),31)[::-1]; X,Z=np.meshgrid(xs,zs); P=np.stack([X,fold(X,Z),Z+.006*np.sin((X-x0)/W*6.28+ph[1])*(-Z/h)],-1); k='crest' if i in crests else 'plain'; uu=(0,1) if W>.5 else ((1-W/.62,1) if i==0 else (0,W/.62)); sheet(m,sh,k,P,u=uu); B=P.copy(); B[...,1]+=.016; sheet(m,sh,k,B,u=uu,flip=True,tint=(.9,.9,.9)); sheet(m,sh,k,np.stack([B[0],P[0]]),u=uu,v=(0,.004),tint=(.9,.9,.9))
     tube(m,[(-w/2-.05,.012,.018),(w/2+.05,.012,.018)],.018,'wood_dark',12); k=part(tube,[(0,.012+.021*np.sin(a),.018+.021*np.cos(a)) for a in np.linspace(0,2*np.pi,9)],.004,'rope',6)
     many(m,k,[move(-w/2+(i+.5)*w/(n*3),0,0) for i in range(n*3)]); return m
-def tassel(l=.30):
-    m=Mesh(); lathe(m,[(0,-l),(.052,-l),(.049,-l*.6),(.041,-l*.34)],'cloth_red',n=24,tint=(.055,.55,.6)); k=part(tube,[(0,-.0525,-l),(0,-.0495,-l*.6),(0,-.0415,-l*.34)],.0022,'cloth_red',5,ends=False,tint=(.08,.6,.7)); many(m,k,[turn('z',i*15) for i in range(24)]); lathe(m,[(.041,-l*.34),(.044,-l*.30),(.042,-l*.14),(.036,-l*.08)],'cloth_red',n=24,tint=(.9,1.3,1.9)); lathe(m,[(.036,-l*.08),(.032,-l*.03),(0,0)],GILT,n=24); tube(m,[(0,0,-.01),(0,0,.10)],.006,'cloth_red',8); return m
+def tassel(l=.24):
+    """silk tassel: red knot, a dark skirt of threads that opens downwards"""
+    m=Mesh(); lathe(m,[(0,-l),(.076,-l),(.070,-l*.72),(.060,-l*.36)],'cloth_white',n=28,tint=(.055,.036,.040)); k=part(tube,[(0,-.0765,-l),(0,-.0705,-l*.72),(0,-.0605,-l*.36)],.0030,'cloth_white',5,ends=False,tint=(.085,.052,.056)); many(m,k,[turn('z',i*15) for i in range(24)]); lathe(m,[(.060,-l*.36),(.063,-l*.30),(.061,-l*.10),(.050,-l*.02),(0,0)],'cloth_red',n=28,tint=(1.1,1.6,1.)); tube(m,[(0,0,-.01),(0,0,.10)],.006,'cloth_red',8); return m
 def blind(w,h,strips=3,tassels=True):
     """bamboo blind with brocade edging, origin = upper middle"""
     m=Mesh(); f=lambda x,z:-.006*np.sin(x*2.3+1)*(-z/h); x=np.linspace(-w/2,w/2,17); X,Z=np.meshgrid(x,np.linspace(-h,0,9)); k='blind%d'%strips
     sheet(m,'gate',k,np.stack([X,f(X,Z),Z],-1)); sheet(m,'gate',k,np.stack([X,f(X,Z)+.008,Z],-1),flip=True,tint=(.9,.9,.9))
     tube(m,[(-w/2,.004,-h-.012),(w/2,.004,-h-.012)],.019,'bamboo',12,tint=(1.5,.8,.5))
     if tassels:
-        for s in (-1,1): m.join(tassel(.27),move(s*w*.25,-.012,-h-.07))
+        for s in (-1,1): m.join(tassel(),move(s*w*.25,-.012,-h+.0))
     return m
 def lantern(glow=0.,H=.74):
     """box lantern with a little gabled roof (gable to the front), hung on a post behind it (y=0 is the face of the post). Returns the lantern and its lit panes apart"""
@@ -82,39 +83,49 @@ def letters_gilt(text,w,h,seed=4):
         for g in P: G=G.difference(g) if G.contains(g.representative_point()) else G.union(g)
         out.append(affinity.translate(affinity.scale(G,s,s,origin=(0,0)),0,h/2-(i+.5)*h/n).simplify(.0008))
     return unary_union(out)
-def plaque(text='伏見稲荷大社',w=.54,h=1.17,W=1.19,H=1.80):
-    """blue field, raised gilt letters, gilt inner frame, carved cloud frame in green, blue, white and gold. Origin = middle of the back, field in the plane y=0"""
-    m=Mesh(); U=lambda y:upright((0,y,0)); plate(m,rect(-w/2-.01,-h/2-.01,w/2+.01,h/2+.01),.02,'sumi',.001,1,U(.01),tint=NAVY)
-    plate(m,letters_gilt(text,.36,1.04),.011,GILT,.003,1,U(-.0095),back=False,tint=(1,1,1))
+def running(text,w,h,seed=6):
+    """the same letters in a running hand: slim strokes, every letter its own size and slant, hair lines from one to the next. Middle at 0,0"""
+    from skimage.measure import find_contours; from scipy.ndimage import grey_erosion,gaussian_filter,map_coordinates
+    R=np.random.default_rng(seed); n=len(text); N=300; sz=np.array([1.12,.96,1.12,1.10,1.02,1.06,1.,1.])[:n]; wd=np.array([1.10,.74,1.0,.86,1.05,1.0,1.,1.])[:n]; sl=np.array([-.10,.16,-.02,.14,-.08,.04,0,0])[:n]; dx=np.array([.02,-.03,.015,-.02,.02,.0,0,0])[:n]; cell=h/sz.sum(); y=h/2; out=[]; E=[]
+    for i,c in enumerate(text):
+        a=np.pad(brush(glyph(c,N,.94),seed+i,1.),20); a=grey_erosion(a,footprint=np.hypot(*np.mgrid[-4:5,-4:5])<4.3); Y,X=np.mgrid[0:a.shape[0],0:a.shape[1]].astype(float); q=lambda k:(lambda b:b/b.std())(gaussian_filter(R.normal(0,1,a.shape),k)); a=gaussian_filter(map_coordinates(a,[Y+7*q(34),X+9*q(30)],order=1),2.2); M=a.shape[0]; P=[]
+        for q_ in find_contours(a,.40):
+            g=Polygon([(x/N-M/N/2,M/N/2-y_/N) for y_,x in q_]).buffer(0)
+            if g.area>2e-4: P.append(g)
+        P.sort(key=lambda g:-g.area); G=Polygon()
+        for g in P: G=G.difference(g) if G.contains(g.representative_point()) else G.union(g)
+        k=sz[i]*cell; G=affinity.affine_transform(G,[w*wd[i],w*.10*wd[i],sl[i]*k*.5,k*1.14,dx[i]*w,y-k/2]); G=G.simplify(.0008); y-=k; out.append(G); v=np.concatenate([np.array(g.exterior.coords) for g in getattr(G,'geoms',[G])]); E.append((v[v[:,1].argmax()],v[v[:,1].argmin()]))
+    for (t0,b0),(t1,b1) in zip(E[:-1],E[1:]): t=np.linspace(0,1,9)[:,None]; c=b0+(t1-b0)*t+A(.016,0)*np.sin(np.pi*t); d=unit(np.gradient(c,axis=0)); e=np.c_[-d[:,1],d[:,0]]*np.linspace(.0075,.0045,9)[:,None]; out.append(Polygon(np.r_[c+e,(c-e)[::-1]]).buffer(.001))
+    return unary_union(out)
+def plaque(text='伏見稲荷大社',w=.575,h=1.17,W=1.20,H=1.78):
+    """deep blue field with raised gilt letters, gilt inner frame with studs, carved and painted cloud board (green, two blues, red, white lines) with a thick gilt edge cut into lobes. Origin = middle of the back, field in the plane y=0"""
+    m=Mesh(); U=lambda y:upright((0,y,0)); plate(m,rect(-w/2-.01,-h/2-.01,w/2+.01,h/2+.01),.02,'cloth_red',.001,1,U(.01),tint=(.005,.40,3.2),size=(0,0))
+    plate(m,running(text,.215,1.10),.010,GILT,.003,1,U(-.0095),back=False,tint=(1.1,1.05,.95))
     fr=lambda a,b:rect(-w/2-b,-h/2-b,w/2+b,h/2+b).difference(rect(-w/2-a,-h/2-a,w/2+a,h/2+a))
-    plate(m,fr(-.008,.062),.050,GILT,.008,2,U(.005)); plate(m,fr(.012,.020),.056,GILT,.002,1,U(.005)); plate(m,fr(.040,.046),.056,GILT,.002,1,U(.005))
-    k=part(lathe,[(.0075,0),(.006,.004),(0,.006)],GILT,n=8); pts=[]; a,b=w/2+.030,h/2+.030
-    for i in np.linspace(-1,1,13): pts+=[(i*a,b),(i*a,-b)]
-    for i in np.linspace(-1,1,25)[1:-1]: pts+=[(a,i*b),(-a,i*b)]
-    many(m,k,[U(-.0445)@move(x,y) for x,y in pts],tint=(1,1,1))
-    # cloud frame: lobes round a rectangle, slightly hollow towards the field
-    ia,ib=w/2+.055,h/2+.055; L=[]; nx,ny=3,7
+    plate(m,fr(-.004,.050),.050,GILT,.016,3,U(.005)); k=part(lathe,[(.0095,0),(.008,.004),(0,.007)],'sumi',n=8); pts=[]; a,b=w/2+.023,h/2+.023
+    for i in np.linspace(-1,1,9): pts+=[(i*a,b),(i*a,-b)]
+    for i in np.linspace(-1,1,17)[1:-1]: pts+=[(a,i*b),(-a,i*b)]
+    many(m,k,[U(-.0445)@move(x,y) for x,y in pts],tint=(5.,2.6,.9))
+    # outline of one quarter: a square corner, half a lobe on top, one and a half lobes at the side; sharp cuts between them
+    def lobe(c,half,out,deep,ax,n=15): t=np.linspace(-1,1,n); u=c+half*t; v=out*(1-np.abs(t)**3.2*.10); return np.stack([v,u] if ax else [u,v],-1)
+    L=[rect(-W/2+.12,-H/2+.12,W/2-.12,H/2-.12)]
     for sx in (-1,1):
-        for j in range(ny): L.append(Point(sx*(W/2-.105),(j-(ny-1)/2)*(H-.30)/(ny-1)*1.0).buffer(.118,12))
-    for sy in (-1,1):
-        for j in range(nx): L.append(Point((j-1)*(W-.44)/2,sy*(H/2-.115)).buffer(.128,12))
+        for sy in (-1,1): L.append(Polygon([(sx*a_,sy*b_) for a_,b_ in ((W/2-.33,H/2-.33),(W/2-.33,H/2-.012),(W/2-.28,H/2+.004),(W/2+.006,H/2+.012),(W/2+.006,H/2-.34),(W/2-.006,H/2-.385),(W/2-.09,H/2-.395),(W/2-.2,H/2-.36))]).buffer(0))
+        for c,hh in ((0,.155),): L.append(Polygon([(sx*(W/2-.16),c-hh*.62),*[(sx*x,y) for x,y in lobe(c,hh,W/2-.002,.1,1)],(sx*(W/2-.16),c+hh*.62)]).buffer(0))
+        for sy in (-1,1): L.append(Polygon([(sx*(W/2-.16),sy*.335-.07),*[(sx*x,y) for x,y in lobe(sy*.335,.145,W/2-.004,.1,1)],(sx*(W/2-.16),sy*.335+.07)]).buffer(0))
+    for sy in (-1,1): L.append(Polygon([(-.13,sy*(H/2-.16)),*[(x,sy*y) for x,y in lobe(0,.20,H/2-.030,.1,0)],(.13,sy*(H/2-.16))]).buffer(0))
+    O=unary_union(L).buffer(-.004).buffer(.004); I=rect(-w/2-.045,-h/2-.045,w/2+.045,h/2+.045); F=O.difference(I); e=.072
+    plate(m,F.buffer(-.02),.03,'cloth_red',.001,1,U(.03),tint=(.02,.3,.3),size=(0,0)); rim=O.difference(O.buffer(-e,join_style='mitre')); plate(m,rim,.085,GILT,.030,4,U(.03),tint=(1.05,1.,.92))
+    g=O.buffer(-e+.002,join_style='mitre').difference(I); pnt=lambda q,d,c,mt='cloth_red':None if q.is_empty else plate(m,q,.008,mt,.001,1,U(-.022-d),back=False,tint=c,size=(0,0)); WH,GR,N1,N2,RD=(1.,28.,23.),(.02,5.,2.5),(.009,.57,3.1),(.14,6.7,12.),(1.,1.4,1.4)
+    ring_=lambda q,a_,b_:q.buffer(-a_).difference(q.buffer(-b_)); pnt(g,0,GR); pnt(ring_(g,.014,.023),.004,WH); pnt(g.buffer(-.046).difference(g.buffer(-.054)),.004,tuple(.55*q for q in WH))
+    def heart(x,y,r,turn_,c,mid=RD):
+        q=affinity.translate(affinity.rotate(unary_union([Point(-.42*r,.25*r).buffer(.55*r,8),Point(.42*r,.25*r).buffer(.55*r,8),Polygon([(-.88*r,.0),(0,-1.05*r),(.88*r,.0),(0,.5*r)])]),turn_,origin=(0,0)),x,y).intersection(g); pnt(q.buffer(.008).intersection(g),.008,WH); pnt(q,.012,c); pnt(affinity.scale(q,.42,.42),.016,mid)
     for sx in (-1,1):
-        for sy in (-1,1): L.append(Polygon([(sx*(W/2-.30),sy*(H/2-.03)),(sx*(W/2+.02),sy*(H/2+.03)),(sx*(W/2-.02),sy*(H/2-.34)),(sx*(W/2-.3),sy*(H/2-.3))]).buffer(.02))
-    O=unary_union([rect(-W/2+.11,-H/2+.11,W/2-.11,H/2-.11),*L]).buffer(-.012).buffer(.012); I=rect(-ia,-ib,ia,ib); F=O.difference(I)
-    plate(m,F,.055,GILT,.010,2,U(.03)); plate(m,F.buffer(-.018).difference(F.buffer(-.028)),.011,WHITE,.001,1,U(-.022),back=False); plate(m,F.buffer(-.028),.010,GREEN,.001,1,U(-.022),back=False)
-    spots=[]; 
-    for sx in (-1,1):
-        for sy in (-1,1): spots.append((sx*(W/2-.155),sy*(H/2-.165),math.degrees(math.atan2(-sy,-sx)),.155,0))
-        for j,yy in enumerate(np.linspace(-.42,.42,4)): spots.append((sx*(W/2-.105),yy,180 if sx>0 else 0,.088,1+j%2))
-    for sy in (-1,1): spots.append((0,sy*(H/2-.135),-90 if sy>0 else 90,.115,1))
-    col=[NAVY,(3.2,.5,.8),(.9,1.6,3.4)]
-    for x,y,a,r,c in spots:
-        for i,da in enumerate((-64,-32,0,32,64)):
-            p=affinity.translate(affinity.rotate(affinity.scale(Point(r*.60,0).buffer(1,10),r*.38,r*.20,origin=(r*.60,0)),a+180+da,origin=(0,0)),x+.35*r*math.cos(math.radians(a)),y+.35*r*math.sin(math.radians(a))).intersection(F.buffer(-.03))
-            if p.area<1e-5: continue
-            plate(m,p.difference(p.buffer(-.0055)),.010,WHITE,.001,1,U(-.030),back=False); plate(m,p.buffer(-.0055),.009,'sumi',.001,1,U(-.030),back=False,tint=col[c])
-        m.join(part(lathe,[(r*.16,0),(r*.15,.008),(r*.08,.015),(0,.017)],GILT,n=14),U(-.036)@move(x+.35*r*math.cos(math.radians(a)),y+.35*r*math.sin(math.radians(a))))
-    for s in (-1,1): bar(m,(s*.30,.10,-H/2+.05),(s*.30,-.02,-H/2-.03),.07,.09,'sumi',b=.01)
+        for sy in (-1,1):
+            x,y=sx*(W/2-.165),sy*(H/2-.165); heart(x,y,.058,math.degrees(math.atan2(sy,sx))-90,N1); heart(x-sx*.115,y+sy*.018,.040,0 if sy>0 else 180,N1,N2); heart(x+sx*.018,y-sy*.125,.040,90*-sx,N1,N2); heart(sx*(W/2-.115),sy*.49,.030,90*sx,RD,WH); heart(sx*(W/2-.115),sy*.165,.030,90*sx,RD,WH); heart(sx*(W/2-.125),sy*.33,.045,-90*sx,N1,N2); heart(sx*.235,sy*(H/2-.125),.030,180 if sy>0 else 0,RD,WH)
+        heart(sx*(W/2-.125),0,.050,-90*sx,N1)
+    for sy in (-1,1): heart(0,sy*(H/2-.135),.055,0 if sy>0 else 180,N1)
+    for s in (-1,1): bar(m,(s*.34,.10,-H/2+.05),(s*.34,-.02,-H/2-.03),.07,.09,'sumi',b=.01)
     return m
 # ---- ridge end, gable ------------------------------------------------------------------------------------------------------------
 def ridge_end(h=1.28,t=.37,mat='sumi_old',tint=(1.35,1.2,1.15)):
@@ -201,3 +212,26 @@ def guardian(robe=(.045,.30,.35),pink=(.50,.20,.24),open_mouth=True,q=1.,trim=(.
         a=math.radians(-40+i*68/12); d=A(math.sin(a),.05,math.cos(a)); p=A(.07+.22*math.sin(a),.25,.66); tube(m,[p,p+d*.66],.0042,'bamboo',6,tint=(.45,.38,.3)); b=p+d*.62
         for s in (-1,1): e=A(math.cos(a)*s,0,-math.sin(a)*s); plate(m,Polygon([(0,-.12),(.017,-.10),(.017,.0),(0,.02)]),.0015,'paper',0,1,frame(b,e,d,np.cross(e,d)),tint=(.35,.30,.27))
     m.join(part(block,(-.04,.20,.34),(.20,.30,.70),'sumi',.02)); t=np.linspace(-1,1,31); c=np.c_[-.46+.42*t,-.36+.05*np.cos(t*np.pi/2),.40-.20*t+.07*np.cos(t*np.pi)*.8]; tube(m,c,.0105,'sumi',8); tube(m,[c[0],c[-1]],.0018,'rope',5); g0=A(.50,-.05,.36); tube(m,[g0,A(.80,.12,.16)],[.018,.014],'sumi',10); tube(m,[A(.40,-.16,.46),A(.46,-.10,.60)],[.014,.016],'cloth_white',8); lathe(m,[(.020,0),(.024,.012),(.012,.03),(0,.034)],GILT,at=(.46,-.10,.60),n=12); return m
+def seated(left,q=1.):
+    """guard on his bench as the niches show him between blind and pickets: narrow shoulders, sleeves that end like leaves at both sides, a striped or plain robe front between patterned trousers. z=0 = seat, looks to -y; left: dark red silk, otherwise black"""
+    m=Mesh(); CW=A(.680,.665,.625); C=lambda *c:tuple(A(*c)/CW); W_='cloth_white'; cl=dict(size=(0,.0)); coat=C(.135,.024,.042) if left else C(.016,.017,.018); th=np.linspace(0,2*np.pi,41)
+    def ring(z,a,b,y=0.,p=.85): return np.stack([a*np.sign(np.cos(th))*np.abs(np.cos(th))**p,y+b*np.sign(np.sin(th))*np.abs(np.sin(th))**p,np.full(41,z)],-1)
+    rows=np.array([(.46,.300,.20),(.52,.315,.205),(.60,.330,.20),(.68,.325,.19),(.75,.300,.18),(.80,.262,.165),(.84,.200,.14),(.865,.130,.115),(.885,.085,.090)]); z=np.linspace(0,8,40); k=np.arange(9); P=np.stack([ring(*[np.interp(t,k,rows[:,c]) for c in range(3)]) for t in z]); N=P-A(0,0,0); f=np.sin(P[...,0]*31+P[...,2]*9)*np.sin(P[...,2]*17+P[...,0]*5); P=P*(1+.018*f[...,None]*A(1,1,0)); v=np.broadcast_to(.85+.25*np.clip((P[...,2:]-.5)/.35,0,1)+.10*f[...,None],P.shape); skin(m,P,W_,tint=(v*A(*coat)).reshape(-1,3),**cl); m.add('solid',P[0],[(0,i+1,i) for i in range(1,40)],P[0][:,:2],W_,nrm=(0,0,-1),tint=coat)
+    lathe(m,[(.092,.872),(.094,.90),(.078,.905)],W_,n=28,tint=C(.62,.58,.50),**cl); lathe(m,[(.055,.88),(.052,.97)],'wood_hinoki',n=20,tint=(.55,.30,.24)); blob(m,ell((0,-.01,1.05),(.082,.095,.115)),(-.11,-.13,.92),(.11,.11,1.18),.012/q,'wood_hinoki',tint=(.60,.34,.27)); blob(m,ell((0,.02,1.12),(.10,.11,.07)),(-.13,-.12,1.10),(.13,.16,1.20),.012/q,'sumi')
+    for s in (-1,1):
+        blob(m,ell((s*.105,.02,.975),(.028,.05,.055)),(s*.105-.05,-.05,.90),(s*.105+.05,.09,1.05),.010/q,'sumi')      # side hair and the fans of the hat
+        t=np.linspace(0,1,15); up=np.c_[.26+.40*t,.545+.030*np.sin(t*np.pi)-.075*t**1.5]; dn=np.c_[.26+.40*t,.405-.020*np.sin(t*np.pi)+.055*t**2]; g=Polygon(np.r_[up,dn[::-1]]*[s,1]).buffer(-.02).buffer(.03); U=upright((0,-.10,0)); plate(m,g,.07,W_,.028,3,U,tint=coat,**cl); li=affinity.scale(g,.80,.52,origin=(s*.50,.468)); plate(m,li,.073,W_,.002,1,U,tint=C(.30,.085,.115) if left else C(.10,.055,.062),back=False,**cl)
+        blob(m,ell((s*.085,-.215,.565),(.050,.040,.022)),(s*.085-.06,-.27,.53),(s*.085+.06,-.16,.60),.010/q,'wood_hinoki',tint=(.34,.17,.15))
+    # front of the robe: from the waist over the knees, narrow folds, colours in upright bands
+    xs=np.linspace(-.335,.335,135); zs=np.linspace(.02,.56,44); X,Z=np.meshgrid(xs,zs); a=np.abs(X); hang=1-np.clip((Z-.30)/.26,0,1)**2; Y=-.19-.21*hang-.035*np.exp(-((a-.19)/.07)**2)*hang+.10*np.clip((a-.27)/.07,0,1)**2+.006*np.sin(X*95); ck=((np.floor(X/.022)+np.floor(Z/.026))%2)[...,None]; dia=((np.floor((X+Z*.5)/.016)+np.floor((X-Z*.5)/.016))%2)[...,None]; B=lambda lo,hi:((a>=lo)&(a<hi))[...,None]; ln=(.75+.5*(np.sin(X*210)>0))[...,None]
+    if left: T=B(0,.050)*(A(.36,.38,.62)*(1-ck*.55))+B(.050,.175)*A(.30,.100,.190)*ln+B(.175,.262)*(A(.62,.50,.24)*dia+A(.30,.21,.10)*(1-dia))+B(.262,1)*A(.020,.045,.26)
+    else: T=B(0,.040)*(A(.62,.30,.085)*(1-.35*ck))+B(.040,.125)*A(.014,.014,.022)+B(.125,.140)*A(.05,.08,.35)+B(.140,.255)*(A(.66,.58,.42)*dia+A(.20,.15,.085)*(1-dia))+B(.255,1)*A(.014,.014,.016)
+    T=T*(.80+.25*np.sin(X*95+1.2))[...,None]; skin(m,np.stack([X,Y,Z],-1),W_,tint=(T/CW).reshape(-1,3),**cl)
+    for s in (-1,1): t=np.linspace(-.1,np.pi+.1,13); tube(m,np.c_[s*.115+.062*np.cos(t),np.full(13,-.46),.035+.040*np.sin(t)],.011,'paper',8,tint=(1.05,1.05,1.05)); blob(m,ell((s*.115,-.47,.018),(.050,.09,.045)),(s*.115-.07,-.58,-.04),(s*.115+.07,-.36,.08),.012/q,'sumi')
+    # bow on the back, end of the quiver, sword
+    tube(m,[(-.66,-.02,.84),(-.48,-.03,.77),(-.30,-.02,.72)],.008,'sumi',6); tube(m,[(.34,0,.80),(.46,-.01,.90),(.60,-.02,.97)],.006,'sumi',6); tube(m,[(.36,-.03,.40),(.50,-.06,.30),(.66,-.08,.16)],.010,'sumi',6); plate(m,affinity.rotate(rect(-.10,-.022,.10,.022),38),.02,'sumi',.004,1,upright((-.49,-.05,.30)),tint=(2.,1.8,1.7))
+    # the draped dais under him: black, teal in the middle, white squares along both edges
+    block(m,(-.60,-.62,-.52),(.60,.16,-.002),'sumi',.006); plate(m,rect(-.19,-.50,.19,-.06),.02,W_,.002,1,upright((0,-.62,0)),tint=C(.02,.20,.19),**cl)
+    for z_ in (-.045,-.345):
+        for i in range(-4,5): plate(m,rect(i*.145-.040,z_-.022,i*.145+.040,z_+.022),.012,'paper',.001,1,upright((0,-.642,0)),tint=(1.05,1.05,1.05))
+    return m

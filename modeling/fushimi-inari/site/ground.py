@@ -30,6 +30,7 @@ def main():
     a=S(HILL,(102.3,22.2)); b=S(HILL,(115.2,21.5)); c=S(HILL,(72.3,33.2)); d=S(HILL,(92.4,33.4)); e1,e2=S(HILL,(84.1,33.3)),S(HILL,(87.9,33.3))
     for lo,hi,hf in ((0,c,2.6),(e1,e2,3.2),(d,a,2.4),(b,HILL.len,1.15)): prof['hill%d'%lo]=bed(Z,K,HILL,hf,X,Y,lo,hi,win=8 if lo>40 else 3)
     for n,l in (('right',RIGHT),('left',LEFT)): prof[n]=bed(Z,K,l,1.05,X,Y,win=9,shoulder=.9)
+    fork.set_survey(dict(LEFT=(LEFT.t,prof['left']),RIGHT=(RIGHT.t,prof['right'])))
     fork.into_grid(Z,K,X,Y)      # measured heights where the two tunnels begin
     for n,s in STAIRS.items():
         p,q=np.array(s['foot'][0],float),np.array(s['foot'][1],float); r=unit(q-p); g=A(-r[1],r[0]); W=np.linalg.norm(q-p); f=(X-p[0])*r[0]+(Y-p[1])*r[1]; t=(X-p[0])*g[0]+(Y-p[1])*g[1]; L=s['n']*s['tread']; m=(f>=0)&(f<=W)&(t>=0)&(t<=L); k=np.ceil(np.clip(t/s['tread'],1e-6,s['n'])); rise=(s['z1']-s['z0'])/s['n']; sl=s['z0']+rise*np.clip(t/s['tread']+.5,0,s['n'])

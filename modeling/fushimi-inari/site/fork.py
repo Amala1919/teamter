@@ -12,11 +12,21 @@ class Way:
     """S metres along, h heading (0 = into the picture, + = to the left)"""
     def __init__(s,S,X,Y,Z): s.S,s.X,s.Y,s.Z=map(np.asarray,(S,X,Y,Z)); d=np.stack([np.gradient(s.X,s.S),np.gradient(s.Y,s.S)],-1); s.h=np.unwrap(np.arctan2(-d[:,0],d[:,1]))
     def at(s,q,d=0.,z=0.): q=np.asarray(q,float); f=lambda a:np.interp(q,s.S,a); h=f(s.h); return np.stack([f(s.X)-d*np.cos(h),f(s.Y)-d*np.sin(h),f(s.Z)+z],-1)
+RUN=5.      # metres over which the heights run over into the survey
+F_=H_+'/fork_ground.json'; _v={}
+def survey():
+    """heights of the survey along both ways (world), as ground.py found them before the fork was laid in. Never taken from out/ground.npz: that already contains the fork"""
+    if not _v: _v.update(json.load(open(F_)))
+    return _v
+def set_survey(prof):
+    """called by ground.py with the beds of both ways just made from the survey: {name: (s, height)}"""
+    s=np.arange(0,46.1,.25).round(2); v=dict(s=s.tolist(),**{n:np.interp(s,*prof[n]).round(4).tolist() for n in ('LEFT','RIGHT')}); _v.clear(); _v.update(v); _w.clear(); t=json.dumps(v)
+    if not os.path.exists(F_) or open(F_).read()!=t: open(F_,'w').write(t)
 _w={}
 def way(n,reach=46.):
     if n not in _w:
         import plan; l=getattr(plan,n); s=np.arange(-1.2,reach,.05); p=l.p[0]; t=l.dir[0]; q=np.where(s[:,None]<0,p+t*s[:,None],l.at(np.maximum(s,0))[0]); f=to_frame(q); z=np.interp(s,J[n+'_s'],J[n+'_z']); e=END[n]
-        g=os.path.join(os.path.dirname(plan.OUT),'out','ground.npz'); zg=plan.ground(l.at(np.maximum(s,0))[0])-Z0 if os.path.exists(g) else z; z=np.where(s<=e,z,zg+(z[np.abs(s-e).argmin()]-zg[np.abs(s-e).argmin()])*(1-soft((s-e)/.5))); _w[n]=Way(s,*f.T,z)
+        g=np.interp(s,survey()['s'],survey()[n])-Z0; k=np.abs(s-e).argmin(); z=np.where(s<=e,z,g+(z[k]-g[k])*(1-soft((s-e)/RUN))); _w[n]=Way(s,*f.T,z)
     return _w[n]
 def near(Y,x,y):
     """nearest place on a way: s, distance to the left, height there"""
@@ -29,6 +39,7 @@ def G(x,y,side=True):
 def into_grid(Z,K,X,Y):
     """called by ground.py: lays the measured heights into the common ground"""
     q=to_frame(np.stack([X,Y],-1)); m=(q[...,1]>-6)&(q[...,1]<40)&(np.abs(q[...,0])<22); x,y=q[m].T; L,R=way('LEFT'),way('RIGHT'); sl,dl,_=near(L,x,y); sr,dr,_=near(R,x,y)
-    wl=(1-soft((np.abs(dl)-1.5)/1.6))*(1-soft((sl-END['LEFT'])/6.))*(sl>.05); wr=(1-soft((np.abs(dr)-1.5)/1.6))*(1-soft((sr-END['RIGHT'])/5.))*(sr>.05); wf=(1-soft((np.abs(x)-2.5)/1.6))*soft((y+4.5)/4.)*(y<4.6); w=np.maximum(np.maximum(wl,wr),wf); Z[m]=Z[m]*(1-w)+(G(x,y,False)+Z0)*w
+    tl,tr=soft((sl-END['LEFT'])/2.),soft((sr-END['RIGHT'])/2.)      # further up as narrow as the beds of ground.py
+    wl=(1-soft((np.abs(dl)-1.5+.45*tl)/(1.6-.7*tl)))*(1-soft((sl-END['LEFT']-RUN)/2.))*(sl>.05); wr=(1-soft((np.abs(dr)-1.5+.45*tr)/(1.6-.7*tr)))*(1-soft((sr-END['RIGHT']-RUN)/2.))*(sr>.05); wf=(1-soft((np.abs(x)-2.5)/1.6))*soft((y+4.5)/4.)*(y<4.6); w=np.maximum(np.maximum(wl,wr),wf); Z[m]=Z[m]*(1-w)+(G(x,y,False)+Z0)*w
     from shapely import contains_xy,Polygon
     pv=contains_xy(Polygon(to_world(np.array(J['paved']))),X,Y); K[pv]=1; k=~pv[m]; q=Z[m]; q[k]-=.035*(wf*(np.maximum(wl,wr)<.5))[k]; Z[m]=q      # the soil lies a little lower than the slabs

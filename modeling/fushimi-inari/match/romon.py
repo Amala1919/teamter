@@ -32,12 +32,14 @@ def day():
         if 'm' in e: rk.put(e['geo'],np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]])
     for o in bpy.data.objects:      # colours of 2020: the same things before they were painted anew
         for e in J:
-            if e['geo'] not in o.name or 'paint' not in e or o.data.get('aged'): continue
+            if e['geo'] not in o.name or 'm' in e or o.data.get('aged'): continue
             me=o.data; me['aged']=1; n=len(me.polygons); mi=np.empty(n,'i4'); me.polygons.foreach_get('material_index',mi); vi=np.empty(n*3,'i4'); me.loops.foreach_get('vertex_index',vi); vi=vi.reshape(-1,3); a=me.attributes['tint']; c=np.empty(len(me.vertices)*4,'f4'); a.data.foreach_get('color',c); c=c.reshape(-1,4)
             for k,m in enumerate(me.materials):
-                t=e['paint'].get(m.name.split(':')[1].split('.')[0])
+                t=e.get('paint',{}).get(m.name.split(':')[1].split('.')[0])
                 if t: w=np.unique(vi[mi==k]); c[w,:3]*=np.array(t,'f4')
             a.data.foreach_set('color',c.ravel())
+            off=[k for k,m in enumerate(me.materials) if m.name.split(':')[1].split('.')[0] in e.get('hide',())]      # cloth that was another one in 2020 (match/rm_bib_*)
+            if off: import bmesh; b=bmesh.new(); b.from_mesh(me); bmesh.ops.delete(b,geom=[f for f in b.faces if f.material_index in off],context='FACES'); b.to_mesh(me); b.free()
 def jpg(a,out,ev=0.,wb=(1.,1.,1.),sat=1.06,sharp=.95,noise=.0035,toe=.0,seed=3):
     """what a plain digital camera makes of the light: white balance, its tone curve, sRGB, sharpening, a trace of noise"""
     from scipy.ndimage import gaussian_filter as GF_; from PIL import Image

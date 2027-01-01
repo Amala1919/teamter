@@ -29,7 +29,7 @@ def fox(q=1.,o=None):
 def faded(c):
     """sun and rain on the red cotton: uneven, paler where it stands out, a little greyer at the hem"""
     B=c.b['solid']; zz=np.concatenate([p[:,2] for p in B['pos']]); lo,hi=zz.min(),zz.max()
-    for i,p in enumerate(B['pos']): p=p.astype(float); h=(p[:,2]-lo)/(hi-lo); g=1+.060*vn(p,81,.07)+.045*vn(p*A(1,1,.35),82,.016)+.03*vn(p,83,.006); pale=np.clip(.35*h+.30*vn(p,84,.11),0,.6)[:,None]; B['tint'][i]=(B['tint'][i]*g[:,None]*(1+pale*A(.06,.30,.20))).astype('f4')
+    for i,p in enumerate(B['pos']): p=p.astype(float); h=(p[:,2]-lo)/(hi-lo); g=1+.060*vn(p,81,.07)+.045*vn(p*A(1,1,.35),82,.016)+.03*vn(p,83,.006); pale=np.clip(.35*h+.30*vn(p,84,.11),0,.6)[:,None]; B['tint'][i]=(B['tint'][i]*g[:,None]*(1+pale*A(.05,.10,.05))).astype('f4')
 def ball(m,o):
     """wish-granting jewel between the teeth, a line winding up to its point"""
     R_,H=hframe(o); c=H+R_@A(*U(.158,0,-.103)); B=R_@rot('x',-62); r=.030

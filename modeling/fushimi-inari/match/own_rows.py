@@ -5,7 +5,10 @@ def right(s): from plan import RIGHT; return RIGHT.at(s)[0][0]
 def over(line,s0,s1,d=0.,r=4.5):
     """no trees just above this stretch"""
     import plan; l=getattr(plan,line); return [(*l.at(s,d)[0][0],r) for s in np.arange(s0,s1,2.)]
+def aside(line,s,d):
+    """compass vector across the way"""
+    import plan; l=getattr(plan,line); v=l.at(s,d)[0][0]-l.at(s,0.)[0][0]; return tuple(float(x) for x in v/np.hypot(*v))
 DAY=dict(tint=(.82,1.03,1.20))      # light of an overcast sky that comes through leaves and off blue clouds
-SHOT=dict(qt_31=cam('qt_31',light='hiru',wet=0.,sky=dict(az=234.5,el=35,tint=(1.,.93,.80)),sunny=lambda:(right(65.),234.5,3.5,40),gloss=dict(coat=.35,rough=.16),floor=dict(dry=1,tint=.42),swap={'torii/s9':'torii/s8','torii/s0':'torii/s5'}),
- qt_04=cam('qt_04',light='kumori',sky=DAY,skip=over('LEFT',1.,10.,-2.5,4.),wet=0.,f=14.5,focus=11.5,gloss=dict(coat=.15,rough=.2),strip=32,near=30,floor=dict(dry=1,mortar=(.42,.52,.62)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}),
+SHOT=dict(qt_31=cam('qt_31',light='hiru',wet=0.,sky=dict(az=234.5,el=35,tint=(1.,.93,.80)),sunny=lambda:(right(65.),234.5,3.5,40),gloss=dict(coat=.35,rough=.16,ink=.42),floor=dict(dry=1,tint=.42),swap={'torii/s9':'torii/s8','torii/s0':'torii/s5'}),
+ qt_04=cam('qt_04',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,-3.)),skip=over('LEFT',1.,10.,-2.5,4.),wet=0.,f=15.,focus=12.2,gloss=dict(coat=.15,rough=.2,ink=.5),strip=32,near=30,floor=dict(dry=1,mortar=(.42,.52,.62)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}),
  qt_03=cam('qt_03',light='kumori',sky=DAY,skip=over('LEFT',72.,80.,0.,6.5)+over('LEFT',80.,92.,0.,9.),wet=0.,strip=26,near=24,floor=dict(dry=1,tint=.58),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}))

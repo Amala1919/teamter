@@ -3,7 +3,7 @@ Frame of the gate: x to the right, y away from the viewer, z up, 0 = floor of th
 import sys,os; HERE_=os.path.dirname(os.path.abspath(__file__)); UP_=os.path.dirname(HERE_); sys.path[:0]=[p for p in (HERE_,UP_,UP_+'/match',UP_+'/site',UP_+'/halls',UP_+'/stone') if p not in sys.path]
 from romon import *
 from shapely.geometry import Polygon,Point,box as rect; from shapely import affinity; from shapely.ops import unary_union
-RNG=np.random.default_rng; CREAM=(.95,1.12,1.32)      # old gilding under a white sky: pale, not orange
+RNG=np.random.default_rng; GOLD=(1.10,.98,.78)      # old gilding: deep yellow also under a white sky
 # ---- a rough stone ----------------------------------------------------------------------------------------------------------------
 class Wave:
     """smooth noise in space: sums of waves between two sizes (metres), mean 0, about -1..1"""
@@ -48,14 +48,14 @@ def stairs():
         J=list(J); J[0]=min(J[0],XI(-1,Y_(i))-.12); J[-1]=max(XI(1,Y_(i))+.12,J[-2]+.2); zb=Z_(i-1)-.03 if i>1 else -T_-.05
         m.box((J[0],Y_(i)+.05,zb),(J[-1],Y_(i)+TR,Z_(i)-.045),'soil',tint=(.30,.27,.22),skip='zY')
         for j,(a,b) in enumerate(zip(J[:-1],J[1:])):
-            dy,dz=R.normal(0,.010),R.normal(0,.006); g=R.uniform(.010,.022); s=i*17+j; tone=np.exp(R.normal(0,.085)); warm=R.normal(0,.028); dark=R.random()**2*.45; zt=Z_(i)+dz; wb=Wave(300+s,.05,.35); wt=Wave(400+s,.2,1.2); sag=R.uniform(.002,.011); cx,hw=(a+b)/2,(b-a)/2; ph=R.uniform(0,6.28)
+            dy,dz=R.normal(0,.010),R.normal(0,.006); g=R.uniform(.006,.012); s=i*17+j; tone=np.exp(R.normal(0,.045)); warm=R.normal(.012,.010); dark=R.random()**2*.35; zt=Z_(i)+dz; wb=Wave(300+s,.05,.35); wt=Wave(400+s,.2,1.2); sag=R.uniform(.001,.005); cx,hw=(a+b)/2,(b-a)/2; ph=R.uniform(0,6.28)
             def shade(P,N,zt=zt,zb=zb,wb=wb,wt=wt,dark=dark,s=s):
-                up=np.clip(N[:,2],0,1); f=np.clip(-N[:,1],0,1); h=np.clip((zt-P[:,2])/(zt-zb-.03),0,1); edge=np.exp(-((zt-P[:,2])/(.013+.006*np.clip(wb(P),-1,1)))**2)
-                run=np.clip(.70*WR(P*A(1.,1.,.10)+s*.7)+.5*WM(P+s*.3)-.42+.8*dark,0,1)*np.clip(1.15-.5*h,0,1); face=(.58+.06*wb(P)-.48*np.clip((h-.74)/.26,0,1)+.05*wt(P))*(1-.52*run)*(1-edge)+1.10*edge
-                back=np.clip((P[:,1]-(Y_(i)+TR-.10))/.10,0,1); top=1.72+.10*wt(P)+.06*wb(P)-1.15*back**1.3; v=np.where(up>.5,top,face*f+.40*(1-f)); mo=(np.clip((h-.80)/.2,0,1)*np.clip(WM(P*1.3+9)-.35,0,1)*(up<.5))[:,None]; return np.maximum(g3(v)*A(1+warm,1,1-warm*1.4)*(1-mo*A(.35,.10,.75)),.03)*tone
-            q=Mesh(); rbox(q,(a+g/2,Y_(i)+dy,zb),(b-g/2,Y_(i)+TR+.05,zt),'q_step',R.uniform(.012,.022),.045,(.0035,.0026,.0012),shade=shade,size=(.35,.35),skip='zY',chip=.030,seed=s,uv0=(R.uniform(0,2),R.uniform(0,2)))
+                up=np.clip(N[:,2],0,1); f=np.clip(-N[:,1],0,1); h=np.clip((zt-P[:,2])/(zt-zb-.03),0,1); edge=np.maximum(np.exp(-((zt-P[:,2])/(.016+.006*np.clip(wb(P),-1,1)))**2),.62*np.exp(-((hw-np.abs(P[:,0]-cx))/.020)**2))
+                run=np.clip(.70*WR(P*A(1.,1.,.10)+s*.7)+.5*WM(P+s*.3)-.42+.8*dark,0,1)*np.clip(1.15-.5*h,0,1); face=(.53+.05*wb(P)-.40*np.clip((h-.74)/.26,0,1)+.04*wt(P))*(1-.46*run)*(1-edge)+.98*edge
+                back=np.clip((P[:,1]-(Y_(i)+TR-.10))/.10,0,1); top=1.42+.09*wt(P)+.07*wb(P)-1.10*back**1.3; v=np.where(up>.5,top,face*f+.40*(1-f)); mo=(np.clip((h-.80)/.2,0,1)*np.clip(WM(P*1.3+9)-.35,0,1)*(up<.5))[:,None]; return np.maximum(g3(v)*A(1+warm,1,1-warm*1.4)*(1-mo*A(.35,.10,.75)),.03)*tone
+            q=Mesh(); rbox(q,(a+g/2,Y_(i)+dy,zb),(b-g/2,Y_(i)+TR+.05,zt),'q_step',R.uniform(.012,.018),.045,(.0016,.0012,.0010),shade=shade,size=(.35,.35),skip='zY',chip=.014,seed=s,uv0=(R.uniform(0,2),R.uniform(0,2)))
             for B in q.b.values():      # worn down where people walk, in long waves
-                for P in B['pos']: k=np.clip((P[:,2]-(zt-.05))/.05,0,1)*np.clip((Y_(i)+.20-P[:,1])/.20,0,1); u=(P[:,0]-cx)/hw; P[:,2]-=(k*(sag*(1-u*u)+.0035*(1+np.sin(P[:,0]*5.1+ph)))).astype('f4'); P[:,1]+=(k*.004*(1+np.sin(P[:,0]*3.3+ph*2))).astype('f4')
+                for P in B['pos']: k=np.clip((P[:,2]-(zt-.05))/.05,0,1)*np.clip((Y_(i)+.20-P[:,1])/.20,0,1); u=(P[:,0]-cx)/hw; P[:,2]-=(k*(sag*(1-u*u)+.0008*(1+np.sin(P[:,0]*5.1+ph)))).astype('f4'); P[:,1]+=(k*.004*(1+np.sin(P[:,0]*3.3+ph*2))).astype('f4')
             m.join(q)
     # the low kerb of the gate floor and the floor behind it
     for a,b in zip((-4.2,-2.35,-.6,1.25,3.0),(-2.35,-.6,1.25,3.0,4.0)): wt=Wave(int(70+a*9)%97,.2,1.); rbox(m,(a+.006,-7.01,-.14),(b-.006,-6.35,-.002),'q_step',.014,.06,(.003,.002,.001),shade=lambda P,N,wt=wt:g3(1.50+.12*wt(P)),size=(.3,.4),seed=int(40+a*7),chip=.014)
@@ -76,8 +76,10 @@ def cheeks():
         x0,x1=sorted((XI(s,-7.83),XI(s,-7.83)+s*.45)); rbox(m,(x0,-7.84,-.5),(x1,-7.0,-.08),'q_smooth',.01,.1,(.001,.001,0),size=(.25,.25),skip='zY',seed=3)
         # post with a low pyramid on top
         c,w_,z0,z1=((-4.83,-13.05),.255,Z_(1),-1.50) if s<0 else ((4.44,-12.98),.255,Z_(1),-1.50); wv=Wave(610+s,.06,.5); dark=.0 if s<0 else .42
-        sh=lambda P,N:g3(np.where(N[:,2]>.35,1.5,np.clip(1.22+.12*wv(P)-dark*3.4*np.exp(-((P[:,0]-c[0]-.02)/.15)**2)*np.clip(.9+.5*wv(P*.7),0,1.2)*(N[:,1]<-.3),.22,1.5)))
-        q=Mesh(); rbox(q,(c[0]-w_,c[1]-w_,z0-.03),(c[0]+w_,c[1]+w_,z1),'q_step' if s<0 else 'q_kerb',.022,.05,(.003,.002,.001),shade=(lambda P,N:sh(P,N)*.86) if s<0 else (lambda P,N:g3(np.where(N[:,2]>.35,1.2,np.where(N[:,1]<-.3,.62,1.)))),size=(.6,.6),skip='z',seed=77+s,chip=.01)
+        w5=Wave(630+s,.03,.13); w6=Wave(640+s,.10,.5)
+        def sh(P,N,s=s,c=c,z1=z1,z0=z0):      # pale grained granite; rain has run black down the right one, pale again at the foot and on top
+            up=N[:,2]>.35; h=np.clip((z1-P[:,2])/(z1-z0),0,1); run=np.clip(.55+.75*w5(P*A(1.,1.,.10))+.45*w6(P*A(1,1,.35)),0,1)*np.exp(-((h-.36)/.40)**2)*np.clip((h-.03)/.08,0,1)*(1. if s>0 else .28); foot=.35*np.exp(-((1-h)/.10)**2); v=np.where(up,1.35+.10*wv(P),(1.02+.10*wv(P))*(1-foot)); return g3(v)*(1-run[:,None]*np.where(up,0,1)[:,None]*A(.80,.845,.82))
+        q=Mesh(); rbox(q,(c[0]-w_,c[1]-w_,z0-.16),(c[0]+w_,c[1]+w_,z1),'q_step',.022,.035,(.002,.0015,.001),shade=sh,size=(.5,.5),skip='z',seed=77+s,chip=.01)
         for B in q.b.values():
             for i_,P in enumerate(B['pos']): r=np.maximum(np.abs(P[:,0]-c[0]),np.abs(P[:,1]-c[1]))/w_; k=np.clip((P[:,2]-(z1-.06))/.06,0,1); P[:,2]+=(k*.085*(1-r)).astype('f4')
         m.join(q)
@@ -122,22 +124,42 @@ def kerbs():
         m.quad('solid',[(a,-13.46,-2.15+zl(a)),(b,-13.46,-2.15+zl(b)),(b,-13.07,-2.15+zl(b)),(a,-13.07,-2.15+zl(a))],'soil',tint=(.3,.27,.2))
     for j,(a,b,mt) in enumerate(((4.72,6.55,'q_kerb'),(6.55,8.4,'q_crust'),(8.4,10.2,'q_kerb'),(10.2,12.1,'q_crust'),(12.1,13.9,'q_kerb'),(13.9,15.,'q_crust'))): z_=.024*((a+b)/2-5.); course(m,-13.06,-2.19+z_,-1.965+z_,[a,b],.26,seed=320+j,mat=mt,tone=(1.,1.08),shade=lambda P,N,s:g3(np.where(N[:,2]>.5,1.08,1.)),chip=.02,gap=.014,size=(.4,.5),hue=.008)
     # left: low kerb before the basin house, plinth of the lantern
-    course_(m,-13.33,-2.36,-2.245,split(-8.3,-5.2,.9,1.5,R),.16,seed=5,tone=(.75,.95),r=.014,mat='q_step',size=(.8,.8)); course_(m,-13.47,-2.36,-2.118,[-5.42,-4.52],.55,seed=6,tone=(.98,1.),shade=lambda P,N,s:g3(np.where(N[:,2]>.5,1.5,.85+.1*SV(P))),r=.02,mat='q_step',chip=.02)
+    course_(m,-13.30,-2.36,-2.245,split(-8.3,-5.2,.9,1.5,R),.13,seed=5,tone=(.75,.95),r=.014,mat='q_step',size=(.8,.8)); course_(m,-13.47,-2.36,-2.118,[-5.42,-4.52],.55,seed=6,tone=(.98,1.),shade=lambda P,N,s:g3(np.where(N[:,2]>.5,1.5,.85+.1*SV(P))),r=.02,mat='q_step',chip=.02)
     return m
 def stain_(q,k,lo,drip):
     f=stain(k,lo,drip); w=Wave(47,.25,1.1)
     for B in q.b.values():
         for i,(P,t) in enumerate(zip(B['pos'],B['tint'])): P=P.astype(float); B['tint'][i]=(np.repeat(t.mean(1,keepdims=True),3,1)*f(P,None,0)*np.stack([1.05+.05*w(P),np.ones(len(P)),.86-.08*w(P)],-1)).astype('f4')
-def split_wall(m,x0,x1,z0,z1,y,size,seed,mat,tone,flat=1.6,joint=.012,out=.03,cream=.1,jit=.30):
+def odd_rows(x0,x1,rows,seed):
+    """outlines of roughly squared blocks: rows [(lower z, upper z, width from, to, swing of the upper edge)], joints lean, tops arch; some blocks are cut in two. Coordinates from (x0, lowest z)"""
+    R=RNG(seed); zb=rows[-1][0]; C=[]; lo=None; L=x1-x0; xs=np.linspace(0,L,int(L/.04))
+    for z0,z1,a,b,amp in rows[::-1]:
+        W_=Wave(int(R.integers(1e6)),.5,1.6); X=split(0,L,a,b,R); up=np.full(len(xs),z1-zb)+(amp*.5*W_(np.c_[xs,0*xs,0*xs]) if amp else 0); lean=R.normal(0,.035,len(X)); lean[0]=lean[-1]=0
+        if amp:
+            for p,q in zip(X[:-1],X[1:]): k=(xs>=p)&(xs<=q); u=(xs[k]-p)/(q-p); up[k]+=amp*(R.uniform(.2,1.)*np.sin(np.pi*u)**.6-.5)+R.normal(0,amp*.3)
+        lo_=np.full(len(xs),z0-zb) if lo is None else lo
+        for i,(p,q) in enumerate(zip(X[:-1],X[1:])):
+            k=(xs>p+.01)&(xs<q-.01); f=lambda x,c:np.interp(x,xs,c); top=np.r_[[[p+lean[i],f(p+.012,up)]],np.c_[xs[k],up[k]],[[q+lean[i+1],f(q-.012,up)]]]; bot=np.r_[[[p-lean[i],f(p+.012,lo_)]],np.c_[xs[k],lo_[k]],[[q-lean[i+1],f(q-.012,lo_)]]]; g=Polygon(np.r_[bot,top[::-1]]).buffer(0)
+            if R.random()<.22 and q-p>.45: t=R.uniform(.35,.65); h=(z1-z0)*R.uniform(.4,.6)+z0-zb; cut=Polygon([(p-.2,h+R.normal(0,.03)),(q+.2,h+R.normal(0,.03)),(q+.2,h+5),(p-.2,h+5)]); C+=[g.intersection(cut),g.difference(cut)]
+            else: C.append(g)
+        lo=up
+    return C
+def weather(q,x0,z0,z1,dark,drip,moss,seed):
+    """what rain does to a wall: black violet clouds that start at the top and run down, pale lime drips through them, moss in the joints"""
+    a,b,c,d=Wave(seed,.30,1.3),Wave(seed+1,.05,.20),Wave(seed+2,.03,.08),Wave(seed+3,.18,.7)
+    for B in q.b.values():
+        for i,(P,t) in enumerate(zip(B['pos'],B['tint'])):
+            P=P.astype(float); t=np.array(t,float); v=np.clip(dark+.50*a(P*A(1,1,.45)+seed)+.42*b(P*A(1,1,.14)),0,1)[:,None]; pale=np.clip(1.1*c(P*A(1,1,.10))+.5*b(P*A(1,1,.2)+3)-1.15,0,1)[:,None]*drip*v; n=t.mean(1,keepdims=True); k=n*(1-v)*A(1.03,1.,.90)+n*v*A(.235,.195,.205)+pale*A(.62,.60,.58)*n; deep=(P[:,1]>q.face+.018)[:,None]; mo=(np.clip(d(P)+moss,0,1)*np.clip(.6+.5*c(P),0,1))[:,None]*np.where(deep,1.,.35); B['tint'][i]=(k*(1-mo)+mo*A(.13,.125,.030)*n*1.6).astype('f4')
+def split_wall(m,x0,x1,z0,z1,y,size,seed,mat,tone,flat=1.6,joint=.012,out=.03,cream=.1,jit=.30,cells=None,grid=.07,soft=.012):
     """stones split flat and fitted: cells of scattered points with sharp corners, each face a plane of its own"""
     import shapely; R=RNG(seed); L,H=x1-x0,z1-z0; nx,ny=int(L/(size*flat)),max(1,int(round(H/size))); gx,gy=np.meshgrid(np.arange(-1,nx+1),np.arange(-1,ny+1)); p=np.stack([(gx+.5*(gy%2)+.25+R.uniform(-jit,jit,gx.shape))*L/nx,(gy+.5+R.uniform(-jit*.66,jit*.66,gx.shape))*H/ny],-1).reshape(-1,2); S=A(1/flat,1.); m.box((x0,y+.03,z0),(x1,y+.06,z1),'soil',tint=(.30,.28,.24),skip='xXYzZ')
-    for c in shapely.voronoi_polygons(shapely.MultiPoint(p*S),extend_to=rect(-1,-1,L/flat+1,H+1)).geoms:
-        g=affinity.scale(c,flat,1,origin=(0,0)).intersection(rect(0,0,L,H)).buffer(-joint/2-.006,join_style='mitre').buffer(.006,3)
+    for c in cells or shapely.voronoi_polygons(shapely.MultiPoint(p*S),extend_to=rect(-1,-1,L/flat+1,H+1)).geoms:
+        g=(c if cells else affinity.scale(c,flat,1,origin=(0,0))).intersection(rect(0,0,L,H+.1)).buffer(-joint/2-soft/2,join_style='mitre').buffer(soft/2,3)
         if g.area<.004: continue
         g=max(getattr(g,'geoms',[g]),key=lambda h:h.area); c0=np.array(g.centroid.coords[0]); t=R.normal(0,.010); tx,ty=R.normal(0,.035,2); w=Wave(int(R.integers(1e6)),.04,.25); tn=R.uniform(*tone); h=R.normal(0,.02)+cream*R.random(); q=Mesh(); rim=g.buffer(-.012,join_style='mitre'); f=lambda P:out+t+tx*(P[:,0]-c0[0])+ty*(P[:,1]-c0[1])+.004*w(np.c_[P,0*P[:,0]])
-        for cell in _grid(rim if not rim.is_empty else g,.07):
+        for cell in _grid(rim if not rim.is_empty else g,grid):
             for T in tris(cell): z=f(T); q.add('solid',np.c_[T,z],[(0,1,2)],T,mat,nrm=(0,0,1),size=(1,1))
-        r=np.array(g.exterior.segmentize(.06).coords); r=r if g.exterior.is_ccw else r[::-1]; d=unit(np.gradient(r,axis=0)); n=np.c_[d[:,1],-d[:,0]]; r2=r-n*.013; E=np.stack([np.c_[r,np.full(len(r),-.01)],np.c_[r,f(r)-.010],np.c_[r2,f(r2)]]); skin(q,E,mat,uv=E[...,:2],size=(1,1))
+        r=np.array(g.exterior.segmentize(min(.06,grid)).coords); r=r if g.exterior.is_ccw else r[::-1]; d=unit(np.gradient(r,axis=0)); n=np.c_[d[:,1],-d[:,0]]; r2=r-n*.013; E=np.stack([np.c_[r,np.full(len(r),-.01)],np.c_[r,f(r)-.010],np.c_[r2,f(r2)]]); skin(q,E,mat,uv=E[...,:2],size=(1,1))
         for B in q.b.values():
             for i,P in enumerate(B['pos']): v=1+.10*w(P.astype(float)*A(1,1,0)+2.); B['tint'][i]=(g3(v*tn)*A(1+h,1,1-1.6*h)).astype('f4')
         m.join(q,frame((x0,y,z0),(1,0,0),(0,0,1),(0,-1,0)))
@@ -160,9 +182,10 @@ def terraces():
     for k,(z0,z1) in enumerate(((-1.60,-1.27),(-1.95,-1.605),(-2.36,-1.955))): course(m,Y,z0,z1,split(-15,-4.5,.7,1.3,R),.2,seed=32+k,tone=(.50,.60),shade=stain(.55,.12,.16),r=.010,gap=.004,amp=(.004,.004,.002),chip=.006,size=(.7,1.0),cream=-.02)
     # right: cover stones, a course of pale blocks, below them rough dark stones with moss
     course(m,-7.42,-.235,-.085,split(4.55,16,1.2,2.,R),.40,seed=41,tone=(.68,.85),shade=stain(.5,.1),size=(1,1),r=.012,amp=(.004,.003,.001),chip=.01); Y=-7.32; m.box((4.55,Y+.06,-1.7),(16,Y+.1,-.15),'soil',tint=(.28,.26,.22),skip='xXYzZ')
-    X=split(4.55,16,.26,.52,R); course(m,Y,-.60,-.245,X,.2,seed=42,tone=(.95,1.35),shade=stain(.70,-.05,.35),cream=.09,r=.016,amp=(.008,.007,.003),gap=.008,size=(1.2,1))
-    q=Mesh(); split_wall(q,4.55,16.,-1.7,-.61,Y,.31,45,'q_step',(.55,.95),1.45,.011,cream=.06); stain_(q,.80,.20,.45); m.join(q)
-    for k,(z0,z1) in enumerate(()): course(m,Y-.01*k,z0,z1,split(4.55,16,.42,.95,R),.25,seed=43+k,tone=(.50,.78),shade=stain(.72,.25,.5),r=.05,amp=(.03,.018,.004),gap=.03,size=(3.0,1.2),step=.05)
+    rows=[(-.60,-.245,.26,.62,.0),(-.99,-.60,.34,.85,.07),(-1.72,-.99,.45,1.05,.10)]; q=Mesh(); split_wall(q,4.55,16.,-1.72,-.245,Y,.31,45,'q_step',(.85,1.30),cells=odd_rows(4.55,16.,rows,46),joint=.008,cream=.05,grid=.045,soft=.03,out=.035); q.face=Y-.035; weather(q,4.55,-1.7,-.24,.50,.9,-.55,430)
+    for B in q.b.values():      # the lower the darker and damper
+        for i,P in enumerate(B['pos']): B['tint'][i]*=np.interp(P[:,2],[-1.7,-.70,-.55,-.2],[.62,.66,1.0,1.05])[:,None].astype('f4')
+    m.join(q)
     # returns at both ends
     for yaw,x0,a,b,z0,z1 in ((-math.pi/2,-15.,7.66,9.0,-2.4,-1.265),(-math.pi/2,-15.,3.2,7.66,-2.4,-.19),(math.pi/2,16.,-7.35,-3.7,-1.9,-.235)):
         e=Mesh(); zs=np.linspace(z0,z1,int(round((z1-z0)/.30))+1)
@@ -231,11 +254,12 @@ def feet():
         wv=Wave(820+sd,.05,.5); sh=lambda P,N,wv=wv:g3(np.where(N[:,2]>.5,1.04,.80+.05*wv(P)-.10*np.clip(wv(P*A(1,1,.2)),0,1)))*A(1,1,.95); rbox(m,(x-.44,-12.40,z-.33),(x+.44,-11.5,z),'q_smooth',.02,.07,(.003,.002,.001),shade=sh,size=(.5,.5),seed=sd,chip=.006,skip='z'); rbox(m,(x-.60,-12.55,z-.72),(x+.55,-11.35,z-.335),'q_smooth',.02,.07,(.003,.002,.001),shade=sh,size=(.6,.5),seed=sd+4,chip=.006,skip='z')
         if x<0: rbox(m,(x-.74,-12.9,z-.80),(x+1.3,-11.3,z-.66),'q_stone',.02,.07,(.004,.003,.001),shade=lambda P,N:g3(np.where(N[:,2]>.5,.95,.6)),size=(.6,.5),seed=9)
     # dark slab, run with white
-    w=Wave(830,.05,.4); w2=Wave(831,.02,.09)
-    def dark(P,N): v=np.clip(w(P*A(3.5,1.,.06))*.55+.30*w2(P*A(1.6,1,.10))+.55*np.exp(-((P[:,0]-8.40)/.10)**2)+.3*np.exp(-((P[:,0]-8.68)/.05)**2)-.20,0,1); return A(.105,.10,.115)*(1-v[:,None])+A(.40,.44,.50)*v[:,None]
-    q=Mesh(); rbox(q,(8.13,-8.64,-.62),(9.19,-8.36,1.30),'q_smooth',.02,.04,(.008,.004,.001),shade=dark,size=(.5,.2),chip=.02,skip='z',seed=3)
+    w,w2,w3=Wave(830,.03,.16),Wave(831,.012,.035),Wave(833,.15,.6)
+    def dark(P,N):
+        x=P[:,0]-.03*(P[:,2]+.62); big=.55*np.exp(-((x-8.27)/.075)**2)+.42*np.exp(-((x-8.47)/.06)**2)*np.clip((.5-P[:,2])/.8,0,1)+.25*np.exp(-((x-8.80)/.05)**2); fine=np.clip(.55*w(P*A(1.,1.,.045))+.45*w2(P*A(1.,1,.06))+.25*w3(P*A(1,1,.4)),-1,1.6); v=np.clip(big*(1+.45*fine)+.20*np.clip(fine-.10,0,1)+.02,0,.85); return A(.108,.098,.108)*(1-v[:,None])+A(.34,.36,.40)*v[:,None]
+    q=Mesh(); rbox(q,(8.13,-8.64,-.62),(9.19,-8.36,1.30),'q_smooth',.02,.022,(.0016,.0010,.0006),shade=dark,size=(.3,.2),chip=.012,skip='z',seed=3)
     for B in q.b.values():
-        for P in B['pos']: P[:,2]+=((P[:,2]+.62)/1.92*(.10*(P[:,0]-8.13)+.03*np.sin(P[:,0]*9))).astype('f4')
+        for P in B['pos']: P[:,2]+=((P[:,2]+.62)/1.92*(.10*(P[:,0]-8.13))).astype('f4')
     m.join(q); rbox(m,(7.72,-8.95,-1.45),(9.50,-8.05,-.56),'q_smooth',.02,.08,(.004,.003,.001),shade=lambda P,N:g3(.155+.03*SW(P)),size=(.8,.6),seed=6,chip=.015)
     # fence of stone posts with a flat rail behind the hedges, barrels behind it stand on wood
     for a,b in ((-15.,-4.95),(5.2,16.)):
@@ -248,12 +272,16 @@ def wires():
     """what hangs on the gate all year: wires of the gutters, lightning conductors down both roofs, a pipe on the lower wall"""
     m=Mesh()
     tube(m,[(-8.9,-9.1,-1.80),(-7.6,-9.1,-1.80)],.012,'paper',8)
-    # rain chains' wires from the gutters, lightning conductors on the roofs
-    for s,x0,x1 in ((-1,-8.10,-8.17),(1,8.09,8.19)): t=np.linspace(0,1,9); tube(m,np.c_[x0+(x1-x0)*t,np.full(9,-3.4),7.98-4.55*t],.0085,'iron',6,tint=(5,5,5.3))
+    # a small funnel at the front end of both side gutters, held by a strap; the wire hangs from its rim
     from halls.gate import ROOF; from coat import gate_z
     for s in (-1,1):
-        t=np.linspace(0,1,40); x=5.25+.25*t+.95*t**2.2; y=.30+(3.9-.30)*t**1.25; z=ROOF.F(6.2-y,8.29-x); P=np.c_[s*x,-y,z+.035]; P=gate_z(P); tube(m,P,.017,'iron',8,tint=(9,9,9)); tube(m,gate_z(np.array([(s*5.25,-.31,13.05),(s*5.25,-.42,13.35),(s*5.25,-.30,13.62)],float)),.014,'iron',6,tint=(4,3.8,3.6))
-    for p,q in ((on(957,438,1,-.30),on(990,476,1,-1.8)),(on(318,443,1,-.30),on(286,490,1,-1.9))): t=np.linspace(0,1,14)[:,None]; P=p+(q-p)*t; P[:,2]-=.05*np.sin(np.pi*t[:,0]); tube(m,P,.014,'paper',7,tint=(.55,.55,.56))
+        c=A(s*8.13,-3.46,8.50); c[2]=gate_z(c[None])[0,2]; lathe(m,[(.030,-.33),(.036,-.33),(.040,-.14),(.050,-.10),(.092,-.03),(.100,0),(.092,0),(.044,-.09),(.034,-.14)],'q_patina',at=c,n=20,tint=(.75,.95,1.05)); tube(m,[c+A(-s*.07,.10,-.03),c+A(-s*.16,.24,.0)],.022,'q_patina',8,tint=(.35,.35,.35)); tube(m,[c+A(s*.07,-.05,-.325),c+A(0,0,-.315),c+A(-s*.16,.22,-.25)],.013,'sumi_old',6,tint=(.9,.9,1.)); t=np.linspace(0,1,9); e=A(s*8.19,-3.42,3.43); w=c+A(s*.045,-.04,-.32); tube(m,w+(e-w)*t[:,None],.0060,'iron',6,tint=(8,8,8.6))
+    # lightning conductors: over the ridge, down its face, in a bow across the bark
+    grey=(.27,.25,.24)
+    for s in (-1,1):
+        t=np.linspace(0,1,40); x=5.25+.25*t+.95*t**2.2; y=.30+(3.9-.30)*t**1.25; z=ROOF.F(6.2-y,8.29-x); tube(m,gate_z(np.c_[s*x,-y,z+.020]),.0105,'paper',8,tint=tuple(1.5*g for g in grey)); tube(m,gate_z(np.array([(s*5.25,.30,13.62),(s*5.25,0,13.66),(s*5.25,-.30,13.62),(s*5.25,-.42,13.35),(s*5.25,-.33,13.05)],float)),.0095,'paper',6,tint=grey)
+    for top,foot,end in (((318.5,434.5),(317,451.5),(286,487.5)),((962.5,434.),(964,449.),(989.5,477.))):
+        a,b,c=on(*top,1,-.20),on(*foot,1,-.34),on(*end,1,-1.95); t=np.linspace(0,1,14)[:,None]; P=b+(c-b)*t; P[:,2]-=.07*np.sin(np.pi*t[:,0]); P[:,0]+=np.sign(c[0]-b[0])*-.05*np.sin(np.pi*t[:,0]); tube(m,np.r_[[a+A(0,.45,-.02),a+A(0,.1,.02)],[a],P],.0100,'paper',7,tint=grey)
     return m
 # ---- plants ----------------------------------------------------------------------------------------------------------------------
 def recolor(m,f):
@@ -368,7 +396,7 @@ def basin():
     M=frame((-9.52+.10,-11.55,.89),(0,1,0),(0,0,1),(1,0,0)); g=Polygon([(-.72,0),(-.55,.02),(-.42,.30),(-.20,.46),(.20,.46),(.42,.30),(.55,.02),(.72,0),(.72,-.02),(-.72,-.02)]); plate(m,g,.10,RD,.01,2,M@move(0,0,-.05)); gi=Polygon([(-.40,.02),(-.30,.27),(-.14,.38),(.14,.38),(.30,.27),(.40,.02)]); plate(m,gi.buffer(.018),.008,'plaster',.001,1,M@move(0,0,.051)); plate(m,gi,.012,'sumi',.001,1,M@move(0,0,.051),tint=(1.2,2.4,7.))
     for x,y,r,c,tt in ((0,.27,.075,'cloth_red',(1.5,5.,5.)),(-.17,.20,.075,'green',(1.5,1.9,2.4)),(.17,.20,.075,'green',(1.5,1.9,2.4)),(-.26,.08,.06,'sumi',(4,9,26)),(.26,.08,.06,'sumi',(4,9,26)),(-.08,.09,.065,'green',(2.,2.6,3.2)),(.08,.09,.065,'sumi',(4,9,26))): t=np.linspace(0,2.6*np.pi,26); k=r*(1-.85*t/t[-1]); tube(m,[(M@A(x+a*math.cos(b),y+a*math.sin(b),.066,1))[:3] for a,b in zip(k,t)],np.linspace(.016,.008,26),c,6,tint=tt)
     # pendant: pale pink with gilt rim
-    o=Polygon([(-.10,.34),(.10,.34),(.15,.22),(.09,.10),(.19,.02),(.21,-.12),(.12,-.22),(.03,-.24),(0,-.31),(-.03,-.24),(-.12,-.22),(-.21,-.12),(-.19,.02),(-.09,.10),(-.15,.22)]).buffer(.02).buffer(-.02).difference(unary_union([Point(-.09,-.09).buffer(.028),Point(.09,-.09).buffer(.028)])); gp=on(113,473,0,-7.70); M=frame(gp,(0,1.2,0),(0,0,1.15),(1,0,0)); plate(m,o,.05,'cloth_white',.006,2,M,tint=(1.25,.72,.68)); plate(m,o.buffer(.016).difference(o.buffer(-.012)),.046,'q_gold',.004,1,M,tint=CREAM); lathe(m,[(.065,0),(.06,.02),(.03,.03),(0,.032)],'sumi',M=M@move(0,.20,.05),n=20,tint=(1.5,1.5,1.8))
+    o=Polygon([(-.10,.34),(.10,.34),(.15,.22),(.09,.10),(.19,.02),(.21,-.12),(.12,-.22),(.03,-.24),(0,-.31),(-.03,-.24),(-.12,-.22),(-.21,-.12),(-.19,.02),(-.09,.10),(-.15,.22)]).buffer(.02).buffer(-.02).difference(unary_union([Point(-.09,-.09).buffer(.028),Point(.09,-.09).buffer(.028)])); gp=on(113,473,0,-7.70); M=frame(gp,(0,1.2,0),(0,0,1.15),(1,0,0)); plate(m,o,.05,'cloth_white',.006,2,M,tint=(1.25,.72,.68)); plate(m,o.buffer(.016).difference(o.buffer(-.012)),.046,'q_gold',.004,1,M,tint=GOLD); lathe(m,[(.065,0),(.06,.02),(.03,.03),(0,.032)],'sumi',M=M@move(0,.20,.05),n=20,tint=(1.5,1.5,1.8))
     # ridge: three layers, end block with a ring and a folded gable
     for z0,z1,w,c in ((3.34,3.46,.52,(.34,.40,.42)),(3.46,3.51,.60,(1.7,1.75,1.5)),(3.51,3.68,.50,(.32,.40,.42)),(3.68,3.76,.62,(1.5,1.6,1.4))): bar(m,(-16,YR,z0),(-8.06,YR,z0),w,z1-z0,'q_patina',b=.012,tint=c)
     e=Polygon([(-.34,-.02),(.34,-.02),(.34,.42),(.20,.50),(-.20,.50),(-.34,.42)]); M=frame((-8.20,YR,3.36),(0,1,0),(0,0,1),(1,0,0)); plate(m,e,.44,'q_patina',.02,2,M,tint=(.75,.85,.82)); 

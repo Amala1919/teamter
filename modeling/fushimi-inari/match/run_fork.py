@@ -2,7 +2,7 @@
 import sys,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H,H+'/../render',H+'/..']
 k=dict(spp=24.,w=1280.,thr=.05,threads=3.,tl=2048.,gb=8.,crop=None); out=sys.argv[1]; k.update({a:(tuple(map(float,b.split(','))) if ',' in b else float(b)) for a,b in (x.split('=') for x in sys.argv[2:])})
 from seat import seat; seat(k['gb'],'q_fork')
-from rk import *; import doublepath,shots,time; from mats import WET
+from rk import *; import doublepath,shots,time; from mats import WET,FLOOR
 def small_textures(n,keep=('q7_','honou','donor')):
     """only what stands right before the camera (q7_*) keeps its large pictures; all others come as copies of n pixels: saves about 2 GB"""
     from PIL import Image; D=os.path.join(os.path.dirname(TEX),'tex_%d'%n); os.makedirs(D,exist_ok=True); c=0
@@ -15,7 +15,7 @@ def small_textures(n,keep=('q7_','honou','donor')):
         if not os.path.exists(o) or os.path.getmtime(o)<os.path.getmtime(f): q.resize((round(w*e),round(h*e)),Image.LANCZOS if q.mode in('RGB','L','RGBA') else Image.NEAREST).save(o+'.t',format='JPEG' if b.endswith('jpg') else 'PNG',**(dict(quality=93) if b.endswith('jpg') else {})); os.replace(o+'.t',o)
         im.filepath=o; c+=1
     print('textures made smaller',c,'of',len(bpy.data.images),flush=True)
-s=doublepath.SHOT; k['plants']=0 if k.get('only') else 1; WET['v']=s['wet']; w=int(k['w']); h=round(w*853/1280); S=start(int(k['spp']),k['thr'],int(k['threads']),w,h); S.render.use_simplify=True; S.cycles.texture_limit_render=str(int(k['tl'])); t=time.time(); shots.scene(s,k); small_textures(1024); print('built in %.0f s'%(time.time()-t),flush=True)
+s=doublepath.SHOT; k['plants']=0 if k.get('only') else 1; WET['v']=s['wet']; FLOOR.update(s['floor']); w=int(k['w']); h=round(w*853/1280); S=start(int(k['spp']),k['thr'],int(k['threads']),w,h); S.render.use_simplify=True; S.cycles.texture_limit_render=str(int(k['tl'])); t=time.time(); shots.scene(s,k); small_textures(1024); print('built in %.0f s'%(time.time()-t),flush=True)
 if k['crop']: x0,y0,x1,y1=k['crop']; R=S.render; R.use_border=R.use_crop_to_border=True; R.border_min_x,R.border_max_x,R.border_min_y,R.border_max_y=x0/1280,x1/1280,1-y1/853,1-y0/853
 os.makedirs(out,exist_ok=True); n='/q_fork%s'%('_c' if k['crop'] else ''); f=H+'/fork_sky.json'
 if os.path.exists(f) and k.get('sky',1):      # two exposures added up: trees that shade, and the light that their thin crowns let through (relight.py)

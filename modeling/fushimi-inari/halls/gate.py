@@ -138,7 +138,7 @@ def inside(m,q=1.):
     for s in (-1,1):
         a,b=(X2+R1-.03,X1-R1+.03); a,b=(a,b) if s>0 else (-b,-a); F=move(0,-fr,0); screen(m,F,a,b); bar(m,(a-.1,-fr,ZN[0]),(b+.1,-fr,ZN[0]),.165,ZN[1]-ZN[0],OLD,b=.008)
         for x in (a+.035,b-.035): bar(m,(x,-fr+.02,1.53),(x,-fr+.02,ZN[0]),.07,.10,RED,up=(0,1,0),mid=True)
-        m.join(blind(b-a-.14,.79),move((a+b)/2,-fr+.03,ZN[0]-.005))
+        m.join(blind(b-a-.14,.735),move((a+b)/2,-fr+.03,ZN[0]-.005))
         # towards the passage: the same low screen, open above with a blind; beams on both heights
         G=place((s*X2,-fr/2,0),-s*math.pi/2); w=fr/2-R1+.02; screen(m,G,-w,w); m.join(blind(2*w-.1,.79,2),G@move(0,.02,ZN[0]-.005))
         for y0,y1 in ((-fr,0),(0,fr)):
@@ -146,11 +146,10 @@ def inside(m,q=1.):
         # outer wall, back wall of the niches
         W=place((s*X1,0,0),s*math.pi/2); rails=((.016,.37),(1.27,.23)); 
         for y0,y1 in ((-fr,0),(0,fr)): white_bay(m,W,y0,y1,(.3,ZK[0]+.05),rails)
-        white_bay(m,I4,*((X2,X1) if s>0 else (-X1,-X2)),(.3,ZK[0]+.05),rails+((ZN[0],ZN[1]-ZN[0]),)); [bar(m,(x,-.07,1.5),(x,-.07,ZN[0]),.16,.09,up=(0,1,0),mid=True) for x in (s*3.535-.62,s*3.535+.62)]
+        white_bay(m,I4,*((X2,X1) if s>0 else (-X1,-X2)),(.3,ZK[0]+.05),rails+((ZN[0],ZN[1]-ZN[0]),))
         # bench with the guard
-        block(m,(s*3.535-.78,-1.60,.62),(s*3.535+.78,-.25,1.02),'wood_dark',.01,tint=(1.2,.9,.8)); bar(m,(s*3.535-.86,-1.0,1.02),(s*3.535+.86,-1.0,1.02),1.42,.07,RED); plate(m,rect(-.62,-.55,.62,.45),.05,'cloth_white',.01,2,move(s*3.535,-.80,1.092),tint=(.45,.55,.35))
-        g=guardian((.045,.30,.35) if s>0 else (.22,.75,1.1),open_mouth=s>0); M=move(s*3.535,-.62,1.36)@np.diag([.98,.98,.98,1.]); m.join(g,M)
-        m.join(part(block,(-.36,-.30,1.142),(.36,.30,1.40),'sumi',.012),move(s*3.535,-.62,0))
+        block(m,(s*3.535-.78,-1.60,.62),(s*3.535+.78,-.25,1.02),'wood_dark',.01,tint=(1.2,.9,.8)); bar(m,(s*3.535-.86,-1.0,1.02),(s*3.535+.86,-1.0,1.02),1.42,.07,RED); 
+        m.join(seated(s<0),move(s*3.585,-.80,1.885))      # dais and figure; the figure is hidden by the blind from the chin up
         # jambs, doors standing open towards the back
         bar(m,(s*1.975,0,.03),(s*1.975,0,3.60),.29,.26,RED,up=(0,1,0),mid=True,b=.008); m.join(part(shoe_jamb),move(s*1.975,0,.03)); D=door_leaf(1.80,3.42); M=place((s*1.80,.16,.11),math.radians(90-s*3)); m.join(D,M if s<0 else M@np.diag([1,-1,1,1.]))
         # ceiling pieces: joists of the balcony floor above the niches

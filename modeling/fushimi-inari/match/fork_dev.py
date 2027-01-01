@@ -23,5 +23,12 @@ def lift(a,k,r=.045):
     """what the photographer did to the shadows: dark regions opened by k stops per stop, edges kept (guided by the light itself)"""
     from scipy.ndimage import uniform_filter as uf
     l=np.log2(np.maximum(a@LW,1e-6)); n=int(a.shape[1]*r)|1; m=uf(l,n); v=uf(l*l,n)-m*m; g=v/(v+.35); b=uf(g,n)*l+uf(m*(1-g),n); ref=np.quantile(b,.80); return a*2.**(k*(ref-b))[...,None]
+def clarity(y,k,s):
+    """middle-sized contrast, as such a photograph has been given in its developing"""
+    from scipy.ndimage import gaussian_filter as gf
+    l=y@LW; h=l-gf(l,s); return np.clip(y+(np.clip(h,-.25,.25)*k*(1-np.abs(2*l-1)**3))[...,None],0,1)
 if __name__=='__main__':
-    f=sys.argv[1]; k={x.split('=')[0]:float(x.split('=')[1]) for x in sys.argv[2:] if '=' in x}; a=np.load(f+'/q_fork.npz')['a'].astype('f8') if os.path.exists(f+'/q_fork.npz') else exr(f+'/q_fork.exr'); h,w=a.shape[:2]; ph=photo(os.path.join(H,'../../work/fushimi-inari/refs/torii/07_double_path.jpg'),(w,h)); a=lift(a,k.pop('lift',.28)); p=np.array(json.load(open(f+'/q_fork.json'))) if k.pop('same',0) and os.path.exists(f+'/q_fork.json') else fit(a,ph); y=camera(a,p,**k); write(y,f+'/q_fork.jpg'); json.dump(p.tolist(),open(f+'/q_fork.json','w')); pair=np.ones((h,w*2+8,3)); pair[:,:w]=ph; pair[:,w+8:]=y; write(pair,f+'/q_fork_pair.jpg',92); print('difference of the small pictures %.4f'%np.abs(small(y)-small(ph)).mean())
+    f=sys.argv[1]; k={x.split('=')[0]:float(x.split('=')[1]) for x in sys.argv[2:] if '=' in x}; a=np.load(f+'/q_fork.npz')['a'].astype('f8') if os.path.exists(f+'/q_fork.npz') else exr(f+'/q_fork.exr'); h,w=a.shape[:2]; ph=photo(os.path.join(H,'../../work/fushimi-inari/refs/torii/07_double_path.jpg'),(w,h)); cl=k.pop('clarity',.35); best=None
+    for q in ([k.pop('lift')] if 'lift' in k else (0.,.15,.3,.45,.6)):      # how far the shadows were opened is part of the fit
+        b=lift(a,q) if q else a; p=fit(b,ph,n=128); d_=np.abs(small(enc(film(b,p)),128)-small(ph,128)).mean(); print('  lift %.2f difference %.4f'%(q,d_)); best=(d_,q,p) if best is None or d_<best[0] else best
+    d_,q,p=best; y=clarity(camera(lift(a,q) if q else a,p,**k),cl,9*w/1280); write(y,f+'/q_fork.jpg'); json.dump(dict(lift=q,film=p.tolist(),clarity=cl),open(f+'/q_fork.json','w')); pair=np.ones((h,w*2+8,3)); pair[:,:w]=ph; pair[:,w+8:]=y; write(pair,f+'/q_fork_pair.jpg',92); print('lift %.2f, difference of the small pictures %.4f'%(q,np.abs(small(y)-small(ph)).mean()))

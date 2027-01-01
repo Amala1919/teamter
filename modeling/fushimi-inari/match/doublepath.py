@@ -5,8 +5,10 @@ V=np.array(json.load(open(H_+'/match/fork.json'))['v']); CAM=p07.parts(V)[0]; MM
 def day():
     import rk,bpy; backdrop(SHOT); bpy.context.scene.cycles.filter_width=1.2
     for t in json.load(open(OUT+'/fork_day.json')): rk.put(t['geo'],SF.W)
+    for o in bpy.context.scene.objects:      # split stakes that only another photograph, of another day, shows
+        if 'stake_' in o.name or o.data is not None and 'stake_' in o.data.name: o.hide_render=True
 def backdrop(s):
     """a closed cloud cover half an hour after sunrise, as the wood lets it through: dull overhead, bright low before the camera (south-east) and, over the open place, low behind it on the right"""
     import bpy; from mats import Net; S=bpy.context.scene; w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; g=Net(w.node_tree); nt=w.node_tree; d=g.n('TexCoord').outputs['Generated']; x,y,z=g.sep(d); M,A_=(lambda a,b:g.math('MULTIPLY',a,b)),(lambda a,b:g.math('ADD',a,b))
     f=A_(M(x,-SF.S_),M(y,SF.C_)); r=A_(M(x,SF.C_),M(y,SF.S_)); side=A_(A_(M(r,.50),M(f,-.80)),M(z,.33)); low=g.ramp(z,.05,.75,s.get('low',1.),s.get('zenith',.42),False); lum=M(low,g.ramp(f,-.2,.8,1.,s.get('front',2.4),False)); lum=A_(lum,M(g.math('POWER',g.math('MAXIMUM',side,0.),5.),s.get('side',4.2))); lum=M(M(lum,g.ramp(g.noise(d,2.,5,.55,.4),.3,.7,.85,1.15)),s.get('cloud',6.)); g.put((*s.get('tint',(.96,1.,1.05)),1),nt.nodes['Background'].inputs[0]); g.put(lum,nt.nodes['Background'].inputs[1])
-SHOT=dict(cam=cam,look=look,mm=MM,roll=-ROLL,f=None,size=(1280,853),light='kumori',halls=('none',),stone=14,near=18,strip=34,more=day,wet=0.,dev=dict(exposure=-2.5))
+SHOT=dict(cam=cam,look=look,mm=MM,roll=-ROLL,f=None,size=(1280,853),light='kumori',halls=('none',),stone=14,near=18,strip=34,more=day,wet=0.,floor=dict(strip=(1.75,1.85,2.1),dry_leaf=(1.45,1.45,1.5)),dev=dict(exposure=-2.5))

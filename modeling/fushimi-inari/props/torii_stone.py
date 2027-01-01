@@ -32,12 +32,12 @@ def fork(W=4.3,H=3.6,r=.21,left='納||{大正十二年十一月}吉日',right='�
     return m
 def marker(mat='granite_old'):
     """奥之院へ: square post with a low pointed top, red letters on the two faces that people see; arrows to the left and right"""
-    h=.067; H=.85; m=Mesh(); f=dict(depth=.0042,fill='rope',fill_tint=(.50,.07,.07),levels=4,fsize=(.6,2.))
+    h=.067; H=.85; m=Mesh(); f=dict(depth=.0042,fill='rope',fill_tint=(.62,.035,.03),levels=4,fsize=(.6,2.))
     def top(p): k=np.maximum(np.abs(p[...,0]),np.abs(p[...,1]))/h; return np.stack([p[...,0],p[...,1],p[...,2]+np.where(p[...,2]>H-.045,(1-np.minimum(k,1))*.032,0)+.0006*wave(p,8,.3)],-1)
-    def words(s): g,_=text('奥之院へ|{一丁}',.088,top=H-.18,pitch=1.10); a=shapely.affinity.scale(Polygon([(-.050,.0),(.046,-.004),(.046,.005),(-.030,.006),(-.040,.030),(-.046,.027)]),s,1,origin=(0,0)); return unary_union([g,shapely.affinity.translate(a,0,H-.135)])
+    def words(s): g,_=text('奥之院へ|{一丁}',.088,top=H-.18,pitch=1.10); g=g.buffer(.0016); a=shapely.affinity.scale(Polygon([(-.050,.0),(.046,-.004),(.046,.005),(-.030,.006),(-.040,.030),(-.046,.027)]),s,1,origin=(0,0)); return unary_union([g,shapely.affinity.translate(a,0,H-.135)])
     letterstone(m,(-h,-h,-.2),(h,h,H-.03),mat,dict(y=words(1),X=words(-1)),r=.007,F=top,step=.0175,size=damp(0,.7,.8,2.4),carvekw=f)
     for B in m.b.values():      # green and dark with age, as photographed
-        for i,(k,c) in enumerate(zip(B['mat'],B['tint'])): B['tint'][i]=np.where(k==m.names.index('rope'),c,c*np.array([[.60,.63,.47]],'f4')).astype('f4')
+        for i,(k,c) in enumerate(zip(B['mat'],B['tint'])): B['tint'][i]=np.where(k==m.names.index('rope'),c,c*np.array([[.60,.61,.50]],'f4')).astype('f4')
     return m
 def grate(L=1.,w=.16):
     """cast iron strip over the drain, three rows of slanting slots, lying in its frame; the grate is flush with the paving (z = 0)"""

@@ -8,7 +8,7 @@ def own(s,k):
     c=s['cam'](); near=c[:2]; view(c,s['look'](),s['mm'],k['w'] if s['size'][0]>s['size'][1] else k['w']*s['size'][1]/s['size'][0]); L=dict(LIGHT[s['light']]); L.update(s.get('sky',{})); sky(**L)
     for n in ('land/near',)+tuple('stone/'+x for x in s.get('ways',('left','right'))+tuple(os.path.basename(f)[:-4] for f in glob.glob(GEO+'/stone/fork*.npz'))): put(n)
     layout(['torii'],near,s.get('torii',34.)); LIT['v']='_off'; LIT['swap']=s.get('swap',{}); LIT['near']=s.get('near',14.); LIT['skip']=s.get('skip'); LIT['clear']=LIT['clear'][:2]+[(float(x),float(y),1.25) for l in (RIGHT,LEFT) for x,y in l.p[::6]]; LIT['sun']=s['sunny']() if s.get('sunny') else None
-    for n,r in dict(strip=s.get('strip',24),props=s.get('props',22),trees=s.get('trees',55),under=s.get('under',22),leaves=s.get('leaves',14)).items():
+    for n,r in dict(strip=s.get('strip',24),props=s.get('props',22),extra=s.get('extra',24),trees=s.get('trees',55),under=s.get('under',22),leaves=s.get('leaves',14)).items():
         if r: layout([n],near,r)
     if s.get('more'): s['more'](k)
     print('triangles %.2f M'%(sum(len(m.polygons) for m in bpy.data.meshes)/1e6),flush=True); camera(c,s['look'](),s['mm'],s.get('f'),s.get('focus'),s.get('roll',0),s.get('shift',(0,0)))

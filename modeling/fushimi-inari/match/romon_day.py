@@ -4,19 +4,15 @@ from front import *
 def street():
     """what people put there: cones with a striped bar, a notice with drawings, bamboo stand"""
     m=Mesh(); W_='paper'; 
-    for x,y,t in ((-7.86,-13.15,.14),(-5.55,-13.52,-.08)):
-        M=place((x,y,Z0+.005),t); M=M@np.array([[1,0,.02,0],[0,1,0,0],[0,0,1,0],[0,0,0,1.]]); lathe(m,[(.165,.022),(.150,.03),(.033,.70),(.030,.715),(.016,.732),(0,.735)],W_,M=M,n=28,tint=(1.10,1.13,1.18)); plate(m,rect(-.20,-.20,.20,.20).buffer(.01),.022,W_,.005,2,M,tint=(1.05,1.08,1.12)); plate(m,rect(-.215,-.215,.215,.215),.008,'sumi_old',.002,1,M@move(0,0,-.004),tint=(.9,.9,.9))
+    CONE=((-7.71,-13.57,.10),(-5.53,-13.70,-.08)); ZC=Z0-.010      # both stand on the rough strip before the kerb
+    for x,y,t in CONE:
+        M=place((x,y,ZC),t); M=M@np.array([[1,0,.02,0],[0,1,0,0],[0,0,1,0],[0,0,0,1.]])@np.diag([1,1,1.055,1]); lathe(m,[(.168,.030),(.150,.042),(.033,.70),(.030,.715),(.016,.732),(0,.735)],W_,M=M,n=28,tint=(1.10,1.13,1.18)); plate(m,rect(-.185,-.185,.185,.185).buffer(.01),.014,W_,.004,2,M@move(0,0,.020),tint=(1.05,1.08,1.12)); plate(m,rect(-.205,-.205,.205,.205),.024,'sumi_old',.003,1,M@move(0,0,0),tint=(.7,.7,.7))
         for i,c in enumerate('伏見稲荷大社'):      # lettering of the place, in red, down the front
-            from halls.fittings import letters_gilt; z=.50-i*.062; r=.150-(z-.03)*(.117/.67); g=letters_gilt(c,.050,.050,seed=30+i); q=Mesh(); plate(q,g,.0012,'cloth_red',0,1,frame((0,-r-.001,z),(1,0,0),unit(A(0,.172,.98)),unit(A(0,-.98,.172))),back=False,tint=(1.0,2.2,2.6)); m.join(q,M)
-    a,b=A(-9.6,-13.12,-1.68),A(-5.57,-13.5,-1.655); n=18; L=b-a
+            from halls.fittings import letters_gilt; z=.50-i*.062; r=.150-(z-.03)*(.117/.67); g=letters_gilt(c,.058,.058,seed=30+i); q=Mesh(); plate(q,g,.0012,'cloth_red',0,1,frame((0,-r-.001,z),(1,0,0),unit(A(0,.172,.98)),unit(A(0,-.98,.172))),back=False,tint=(1.0,2.2,2.6)); m.join(q,M)
+    a,b=[A(x,y-.045,ZC+.655) for x,y,_ in CONE]; a=a+(a-b)*.9; n=22; L=b-a
     for i in range(n): p,q=a+L*i/n,a+L*(i+1)/n; s=lambda t:A(0,0,-.012*math.sin(math.pi*t)); tube(m,[p+s(i/n),q+s((i+1)/n)],.0155,W_ if i%2 else 'cloth_red',12,ends=False,tint=(1.1,1.12,1.15) if i%2 else (1.2,1.3,1.3))
-    # notice: how to use the basin, invented drawing of lines only
-    F=frame((-8.95,-12.45,-1.0),(1,0,0),(0,0,1),(0,-1,0)); plate(m,rect(-.60,0,.66,.52),.012,W_,.002,1,F,tint=(.40,.43,.49)); R=RNG(7)
-    from halls.fittings import letters_gilt
-    for i,c in enumerate('つかいかた'): g=letters_gilt(c,.085,.085,seed=50+i); plate(m,affinity.translate(g,.02+i*.105,.43),.003,'sumi',0,1,F@move(0,0,.0115),back=False)
-    for k,(x,y) in enumerate(((-.05,.20),(.22,.18),(.47,.19))):
-        t=np.linspace(0,2*np.pi,24); tube(m,[(F@A(x-.07+.05*math.cos(v),y+.06+.055*math.sin(v),.014,1))[:3] for v in t],.0025,'sumi',5,ends=False); 
-        for j in range(5): p=np.cumsum(R.normal(0,.022,(7,2)),0)+(x+R.uniform(-.06,.06),y+R.uniform(-.14,.05)); tube(m,[(F@A(u_,np.clip(v_,.02,.5),.014,1))[:3] for u_,v_ in p],.002,'sumi',5,ends=False)
+    # notice: how to use the basin, all invented (sheet `notice` of halls/gate_sheet.py)
+    from halls.fittings import sheet; c=on(43.5,662,1,-12.45); F=frame((c[0]-.475,-12.45,c[2]-.25),(1,0,.012),(0,0,1),(0,-1,0)); plate(m,rect(-.478,-.008,.478,.528),.012,W_,.002,1,F@move(0,0,-.014),tint=(.40,.43,.49)); X,Z=np.meshgrid((-.475,.475),(0,.52)); sheet(m,'notice','notice',np.stack([X,0*X,Z],-1),M=F@np.linalg.inv(frame((0,0,0),(1,0,0),(0,0,1),(0,-1,0))),tint=(.52,.52,.53))
     for x in (-9.3,-8.45): tube(m,[(x,-12.40,-2.3),(x,-12.40,-.9)],.02,'sumi_old',10,tint=(4,4,4.2))
     for p,q,r in (((-8.50,-13.0,-2.3),(-8.46,-13.0,-1.03),.032),((-8.75,-12.98,-1.24),(-8.28,-13.02,-1.20),.030),((-8.60,-13.06,-1.10),(-8.33,-12.96,-1.06),.026)): tube(m,[A(*p)+(A(*q)-A(*p))*t for t in (0,.3,.31,.32,.66,.67,.68,1)],[r,r,r*1.15,r,r,r*1.15,r,r],'bamboo',14,tint=(2.1,1.35,1.0))
     return m
@@ -39,8 +35,14 @@ def papers():
         a_,b_=on(u0,617.5,1,13.45),on(u1,606,1,13.45); w_,h_=b_[0]-a_[0],b_[2]-a_[2]; n_=max(2,int(round(w_/.155))); plate(m,rect(0,0,w_,h_).difference(unary_union([Point((i_+.5)*w_/n_,h_*.55).buffer(.045,8) for i_ in range(n_)])),.03,'q_shu',.004,1,frame(a_,(1,0,0),(0,0,1),(0,-1,0)),tint=(1.1,1.1,1.1))
     a_,b_=on(631,607,1,12.9),on(657,600,1,12.9); rbox(m,(a_[0],12.9,a_[2]),(b_[0],13.3,b_[2]),'plaster',.02,.3,(0,0,0),skip='z',tint=(.8,.8,.8))
     return m
-AGE=[dict(geo='props/fox_bronze',paint=dict(gate_bronze=[1.9,1.75,1.45],cloth_red=[1.5,5.5,5.5])),dict(geo='props/pedestal_gate_top',paint=dict(gate_granite=[1.28,1.27,1.26]))]      # before the foxes were painted anew in 2023: paler, bluer, bib faded; stone dry and bright
-DAY=dict(rm_street=street,rm_papers=papers)
+def bib(jewel):
+    """the cloth of 2020: wide, bleached to salmon, sewn together round the whole neck"""
+    sys.path.insert(0,HERE+'/props'); import gate_key as GK,fox_gate as FG,fox as FX
+    o=GK.JEWEL if jewel else {}; P,_=FG.bib2(o,half=(-2.15,2.35),drop=.285,nu=220,flare=((-2.2,.14),(-1.3,.150),(-.8,.135),(0.,.120),(.8,.115),(1.5,.130),(2.4,.14)),gather=.006); m=Mesh(); P=P[:,::-1]*A(-1,1,1) if jewel else P; c=Mesh(); FX.cloth(c,P,'cloth_white',.0030,.62,.28,tint=(1,1,1),hem=(.04,(.93,.90,.90))); w,w2,w3=Wave(90+jewel,.10,.40),Wave(92,.02,.08),Wave(93,.05,.2)
+    def sun(b,P_,t): z=(P_[:,2]-P[...,2].min())/np.ptp(P[...,2]); soot=np.clip(w3(P_*A(1.6,1.6,.25)+jewel)-1.05,0,1)[:,None]; a=np.clip(.45+.30*w(P_)+.25*z,0,1)[:,None]; return t*(A(.80,.145,.110)*(1-a)+A(.90,.300,.240)*a)*(1+.05*w2(P_*A(1,1,.4)))[:,None]*(1-.55*soot)*1.18
+    recolor(c,sun); s=(-5.42,-6.071,2.028) if not jewel else (5.21,-6.071,2.064); m.join(c,move(*s)@turn('z',90 if not jewel else -90)@np.diag([1.24,1.24,1.24,1.])@move(0,0,GK.ZT)); return m
+AGE=[dict(geo='props/fox_bronze',hide=['cloth_red','cloth_white','props'],paint=dict(gate_bronze=[1.9,1.75,1.45])),dict(geo='props/pedestal_gate_top',paint=dict(gate_granite=[1.28,1.27,1.26]))]      # before the foxes were painted anew in 2023: paler, bluer, bib faded; stone dry and bright
+DAY=dict(rm_street=street,rm_papers=papers,rm_bib_l=lambda:bib(0),rm_bib_r=lambda:bib(1))
 if __name__=='__main__':
     for n,f in DAY.items():
         if len(sys.argv)<2 or n in sys.argv[1:]: keep('match/'+n,f())

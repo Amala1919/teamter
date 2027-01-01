@@ -15,7 +15,7 @@ def granite(t,worn,dirt,big=.0088,base=.215,amp=1.12,relief=1.,strokes=None):
 def q7_front(t):
     px,py=view(t.X-2.2,t.Y+1.5); n=t.noise(.30,.03,.7); py=py+14*n; px=px+30*t.noise(.35,.05,.8)
     worn=S_(742,764,py)*S_(822,792,py)*S_(330,430,px)*S_(1000,900,px); worn=np.maximum(worn,.55*S_(985,1040,px)*S_(735,760,py)); worn=np.maximum(worn,.50*S_(250,215,px)*S_(742,765,py)*S_(815,780,py)); worn=np.clip(worn*.95+.16*n+.06,0,1); worn=np.maximum(worn,.30*S_(700,712,py)*S_(760,744,py)*g_(px,640,150))
-    dirt=S_(765,722,py)*(.62+.25*n)*S_(1060,960,px)+.10; near=S_(798,822,py); c,h,r,pit=granite(t,worn*(1-near),np.clip(dirt,0,1)); return dict(col=c,h=h,rough=r)
+    dirt=S_(765,722,py)*(.62+.25*n)*S_(1060,960,px)+.10; near=S_(798,822,py); c,h,r,pit=granite(t,worn*(1-near),np.clip(dirt,0,1),amp=.92); return dict(col=c,h=h,rough=r)
 @layer('q7_kerb',2.,2.,2048,porous=.5,moss=.1,dirt=.0,micro=.0,macro=.3,vary=.2)
 def q7_kerb(t): n=t.noise(.35,.04,.7); c,h,r,_=granite(t,np.clip(.25+.22*n,0,1),np.clip(.55+.3*t.noise(.25,.03),0,1)); return dict(even=.4,reach=.3,col=c,h=h,rough=r)
 @layer('q7_way',2.,2.,4096,porous=.5,moss=.1,dirt=.0,micro=.0,macro=.35,vary=.2,note='paving inside the tunnels: trodden, dirt in the hollows')
@@ -27,7 +27,7 @@ def column(t,key,blobs):
     """weathered granite column, unrolled: u = round the post (0 towards the camera), v = height; blobs = clouds of lichen, soot and wet, given at pixels of the picture: (x, y, half width, half height, colour factor, strength)"""
     import p07_rows
     q=json.load(open(H_+'/fork_rows.json'))['stone_'+key]; x,y,r,le,_,_=q; sd=1 if key=='a' else -1; u=(t.X+t.w/2)%t.w-t.w/2; z=t.Y; face=np.arctan2(-y,-x); an=face+u/r; rr=r*(1-.028*z); P=np.stack([x+sd*le*z+rr*np.cos(an),y+rr*np.sin(an),float(zz(x,y))+z],-1).astype(float); p,w=CAM.see(P); hid=np.abs(u)>r*1.62; px,py=p[...,0].astype(f4),p[...,1].astype(f4)
-    I=t.cells(.0036,.5)[2]; n=int(I.max())+1; g=t.per(I,n,0,1); f=t.noise(.0026,.0008,.2); s=t.band(.0052,.45); m=t.band(.020,.6); v=.335*np.exp(.24*s+.15*f+.06*m); c=rgb(A(.985,1.,1.015),v); c=mix(c,A(.150,.145,.143),((g<.14)*.72).astype(f4)); c=mix(c,A(.62,.62,.62),((g>.86)*.55).astype(f4)); pit=S_(1.0,1.9,-s+.35*f-.2*m); c=mix(c,A(.115,.110,.102),pit*.66)
+    I=t.cells(.0036,.5)[2]; n=int(I.max())+1; g=t.per(I,n,0,1); f=t.noise(.0026,.0008,.2); s=t.band(.0052,.45); m=t.band(.020,.6); v=.335*np.exp(.14*s+.09*f+.04*m); c=rgb(A(.985,1.,1.015),v); c=mix(c,A(.150,.145,.143),((g<.14)*.72).astype(f4)); c=mix(c,A(.62,.62,.62),((g>.86)*.55).astype(f4)); pit=S_(1.0,1.9,-s+.35*f-.2*m); c=mix(c,A(.115,.110,.102),pit*.66)
     wob=t.crumb(.14,2.2); wx,wy=9*t.noise(.10,.01,.7),22*t.noise(.16,.01,.7)
     for bx,by,sx,sy,col,k in blobs: e=np.exp(-(np.abs((px+wx-bx)/sx)**2.4+np.abs((py+wy-by)/sy)**2.4)); e=np.where(hid,.08,e); c=mix(c,c*A(*col),np.clip(e*(1+.35*wob)+.12*wob*(e>.05),0,1)*k)
     dk=S_(1.2,2.6,wob); c=mix(c,c*A(.72,.72,.64),dk*.4); return dict(col=c,h=.16*s+.07*m+.08*f-.50*pit,rough=np.clip(.84+.05*f,.6,.95))

@@ -76,7 +76,7 @@ def sculpt2(o,cell=.009,head_cell=None,targets=(None,None)):
     f=lambda p:field2(p,o)
     if head_cell is None: return mesh(f,LO2,HI2,cell,targets[0])
     zc=.840; a=mesh(f,LO2,HI2,cell,targets[0],mask=lambda y,z:~((z>zc+.5*cell)&(y<.06))); b=mesh(f,(-.44,-.60,zc),(.20,.06,1.30),head_cell,targets[1]); return np.r_[a[0],b[0]],np.r_[a[1],b[1]+len(a[0])],np.r_[a[2],b[2]]
-KEY=dict(a=(-.2651,-.2553,.9008),b=(0.0072, -0.5651, 0.9131),turn=139.,wide=.0300,foot=.0125)      # knob end and bit end of the key
+KEY=dict(a=(-.2651,-.2553,.9008),b=(0.0072, -0.5651, 0.9131),turn=148.,wide=.0300,foot=.0125)      # knob end and bit end of the key
 def key2(m,o=None,mat='bronze',tint=(1,1,1),S=1.):
     """store-house key as thick as a wrist: knob, drum, collar; then a flat bit with a long sunk slot. A cord with a tassel hangs from the knob"""
     a,b=A(*KEY['a']),A(*KEY['b']); D=unit(b-a); Ln=np.linalg.norm(b-a); up=A(0,0,1.); V=unit(up-D*(up@D)); N=np.cross(D,V); th=np.radians(KEY.get('turn',176.)); V,N=V*np.cos(th)+N*np.sin(th),N*np.cos(th)-V*np.sin(th); q=Mesh(); K=dict(mat=mat,tint=tint); MF=lambda s_:frame(a+D*s_,N,np.cross(D,N),D)
