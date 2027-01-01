@@ -39,13 +39,13 @@ def mixed(f,g=.6):
     z=np.load(f); a=z['a'].astype('f8')
     if 'raw' not in z.files or not g: return a
     r=z['raw'].astype('f8'); l=r@LW; m=median_filter(l,5); hot=(l>3.*m+.3*np.median(l))&(l>1.8*(a@LW)); r=np.where(hot[...,None],a,r); from scipy.ndimage import gaussian_filter as gf
-    q=np.stack([gf(a[...,i],6*a.shape[1]/1280) for i in range(3)],-1); leaf=np.clip((q[...,1]/np.maximum(q[...,0],1e-4)-.93)/.12,0,1)*np.clip((q[...,1]/np.maximum(q[...,2],1e-4)-1.22)/.20,0,1); G=(.14+(g-.14)*gf(leaf,3))[...,None]; return a*(1-G)+r*G      # fully only in leaves, a trace everywhere else
+    q=np.stack([gf(a[...,i],6*a.shape[1]/1280) for i in range(3)],-1); leaf=np.clip((q[...,1]/np.maximum(q[...,0],1e-4)-.93)/.12,0,1)*np.clip((q[...,1]/np.maximum(q[...,2],1e-4)-1.22)/.20,0,1); G=(g*gf(leaf,3))[...,None]; return a*(1-G)+r*G      # only in leaves: paint and stone are smooth
 def clarity(y,k,s):
     """middle-sized contrast, as such a photograph has been given in its developing"""
     from scipy.ndimage import gaussian_filter as gf
     l=y@LW; h=l-gf(l,s); return np.clip(y+(np.clip(h,-.25,.25)*k*(1-np.abs(2*l-1)**3))[...,None],0,1)
 if __name__=='__main__':
-    f=sys.argv[1]; k={x.split('=')[0]:float(x.split('=')[1]) for x in sys.argv[2:] if '=' in x}; a=mixed(f+'/q_fork.npz',k.pop('grain',.6)) if os.path.exists(f+'/q_fork.npz') else exr(f+'/q_fork.exr'); h,w=a.shape[:2]; ph=photo(os.path.join(H,'../../work/fushimi-inari/refs/torii/07_double_path.jpg'),(w,h)); cl=k.pop('clarity',.2); k={**dict(blur=.3,sharp=1.15,noise=.008),**k};      # fine detail measured against the photograph
+    f=sys.argv[1]; k={x.split('=')[0]:float(x.split('=')[1]) for x in sys.argv[2:] if '=' in x}; a=mixed(f+'/q_fork.npz',k.pop('grain',.42)) if os.path.exists(f+'/q_fork.npz') else exr(f+'/q_fork.exr'); h,w=a.shape[:2]; ph=photo(os.path.join(H,'../../work/fushimi-inari/refs/torii/07_double_path.jpg'),(w,h)); cl=k.pop('clarity',.45); k={**dict(blur=.3,sharp=1.0,noise=.006),**k};      # fine detail measured against the photograph
     best=None
     for q in ([k.pop('lift')] if 'lift' in k else (0.,.15,.3,.45,.6)):      # how far the shadows were opened is part of the fit
         b=lift(a,q) if q else a; p=fit(b,ph,n=128); d_=np.abs(small(enc(film(b,p)),128)-small(ph,128)).mean(); print('  lift %.2f difference %.4f'%(q,d_)); best=(d_,q,p) if best is None or d_<best[0] else best

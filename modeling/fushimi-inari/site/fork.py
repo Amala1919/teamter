@@ -2,7 +2,7 @@
 W = that frame in the world (4x4); G(x, y) = finished height in the frame; way('LEFT'|'RIGHT') = the walked lines seen from the frame."""
 import os,json,math,numpy as np
 H_=os.path.dirname(os.path.abspath(__file__)); J=json.load(open(H_+'/fork.json')); X0,Y0,AN=J['pose']; Z0=J['z0']; C_,S_=math.cos(AN),math.sin(AN); W=np.array([[C_,-S_,0,X0],[S_,C_,0,Y0],[0,0,1,Z0],[0,0,0,1.]]); TILT=J['tilt']
-END=dict(LEFT=13.,RIGHT=27.)      # so far up the heights of the photograph hold; then they run over into the survey
+END=dict(LEFT=13.,RIGHT=42.)      # so far up the heights of the photograph hold; then they run over into the survey
 OWN=dict(LEFT=16.,RIGHT=30.)      # so far up paving and torii are built by stone/fork.py and torii/fork.py
 def to_world(P): P=np.asarray(P,float); return np.stack([X0+C_*P[...,0]-S_*P[...,1],Y0+S_*P[...,0]+C_*P[...,1]],-1)
 def to_frame(Q): d=np.asarray(Q,float)[...,:2]-(X0,Y0); return np.stack([C_*d[...,0]+S_*d[...,1],-S_*d[...,0]+C_*d[...,1]],-1)
@@ -38,7 +38,7 @@ def G(x,y,side=True):
     return z
 def into_grid(Z,K,X,Y):
     """called by ground.py: lays the measured heights into the common ground"""
-    q=to_frame(np.stack([X,Y],-1)); m=(q[...,1]>-6)&(q[...,1]<40)&(np.abs(q[...,0])<22); x,y=q[m].T; L,R=way('LEFT'),way('RIGHT'); sl,dl,_=near(L,x,y); sr,dr,_=near(R,x,y)
+    q=to_frame(np.stack([X,Y],-1)); m=(q[...,1]>-6)&(q[...,1]<62)&(np.abs(q[...,0])<34); x,y=q[m].T; L,R=way('LEFT'),way('RIGHT'); sl,dl,_=near(L,x,y); sr,dr,_=near(R,x,y)
     tl,tr=soft((sl-END['LEFT'])/2.),soft((sr-END['RIGHT'])/2.)      # further up as narrow as the beds of ground.py
     wl=(1-soft((np.abs(dl)-1.5+.45*tl)/(1.6-.7*tl)))*(1-soft((sl-END['LEFT']-RUN)/2.))*(sl>.05); wr=(1-soft((np.abs(dr)-1.5+.45*tr)/(1.6-.7*tr)))*(1-soft((sr-END['RIGHT']-RUN)/2.))*(sr>.05); wf=(1-soft((np.abs(x)-2.5)/1.6))*soft((y+4.5)/4.)*(y<4.6); w=np.maximum(np.maximum(wl,wr),wf); Z[m]=Z[m]*(1-w)+(G(x,y,False)+Z0)*w
     from shapely import contains_xy,Polygon

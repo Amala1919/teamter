@@ -27,7 +27,7 @@ def wear(m,paint,R,level=1.,patches=0.,r=.0755,W=1.69,slope=.018,taper=.07,H=2.0
     for s,own in posts:
         for _ in range(int(R.poisson(patches))):      # repaired places: a coat of another year with its own brush edge
             z0=R.uniform(.52,1.45); h=min(R.choice([.10,.22,.45,.8])*R.uniform(.7,1.4),1.72-z0); a0=R.uniform(-np.pi,np.pi); da=R.uniform(.9,2.6) if R.random()<.75 else 6.27; na,nz=26,20; A_,Z_=np.meshgrid(np.linspace(0,1,na),np.linspace(0,1,nz)); ea=gaussian(R,nz,.035),gaussian(R,nz,.035); ez=gaussian(R,na,.014),gaussian(R,na,.014); a=a0+da*(A_*(1+ea[1][:,None]-ea[0][:,None])+ea[0][:,None]); z=z0+h*Z_+ez[0][None]*(1-Z_)+ez[1][None]*Z_; x0=s*(W/2-slope*z); rr=r*(1-taper*z/H)+.0007; n_=np.stack([np.cos(a),np.sin(a),0*a],-1); P=np.stack([x0+rr*n_[...,0],rr*n_[...,1],z],-1); k=own*np.exp(R.normal(0,.14)); skin(m,P,str(R.choice(['shu_new','shu_mid'])),uv=np.stack([a*r+R.uniform(0,1),z+R.uniform(0,2)],-1),tint=(k,k*R.uniform(.82,1.15),k*R.uniform(.8,1.3)))
-    return m
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../halls'); import wood; wood.heal(m); return m
 def gaussian(R,n,sd): x=R.normal(0,1,n+4); x=np.convolve(x,[.25,.5,.25],'same')[2:-2]; return x*sd
 def shift_beams(m,names,R):
     """another length of the same board: the picture moves along the beam"""

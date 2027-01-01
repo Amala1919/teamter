@@ -43,8 +43,8 @@ def day():
 def jpg(a,out,ev=0.,wb=(1.,1.,1.),sat=1.06,sharp=.95,noise=.0035,toe=.0,seed=3):
     """what a plain digital camera makes of the light: white balance, its tone curve, sRGB, sharpening, a trace of noise"""
     from scipy.ndimage import gaussian_filter as GF_; from PIL import Image
-    a=a*2.**ev*np.array(wb); l=(a@np.array([.2126,.7152,.0722]))[...,None]; a=np.maximum(l+(a-l)*sat,0); R=np.random.default_rng(seed); x=np.maximum(a-toe,0)
-    K=np.array([[0,0],[.002,.004],[.01,.030],[.03,.115],[.07,.262],[.13,.415],[.20,.545],[.32,.690],[.50,.820],[.72,.915],[1.,.968],[1.4,.992],[2.2,1.],[50,1.]]); y=np.interp(x,K[:,0],K[:,1])      # encoded values of a 'standard' picture style: more contrast than sRGB, soft shoulder
+    a=a*2.**ev*np.array(wb); l=(a@np.array([.2126,.7152,.0722]))[...,None]; a=np.maximum(l+(a-l)*sat,0); a=a+np.stack([0*a[...,0],.012*np.maximum(a[...,0]-a[...,1],0),0*a[...,0]],-1); R=np.random.default_rng(seed); x=np.maximum(a-toe,0)
+    K=np.array([[0,0],[.002,.013],[.01,.058],[.03,.150],[.07,.280],[.13,.415],[.20,.545],[.32,.690],[.50,.820],[.72,.915],[1.,.968],[1.4,.992],[2.2,1.],[50,1.]]); y=np.interp(x,K[:,0],K[:,1])      # encoded values of a 'standard' picture style: more contrast than sRGB, soft shoulder
     Y=y@np.array([.299,.587,.114]); d=Y-GF_(Y,.85); y=y+(np.clip(d,-.16,.16)*sharp)[...,None]; n=GF_(R.normal(0,1,y.shape),(.45,.45,0)); n/=n.std(); y=y+n*noise*(.6+.8*(1-Y))[...,None]
     im=Image.fromarray((np.clip(y,0,1)*255+.5).astype('u1')); im.save(out,quality=93,subsampling=1); print('developed',out,im.size,'mean',np.round(np.asarray(im).mean((0,1))),flush=True)
 SHOT=dict(gb=9.2,cam=cam,look=look,mm=FPX/W*36,roll=-math.degrees(ROLL),f=None,size=(1280,847),light='kumori',sky=dict(cloud=4450.,cover=1.,glow=(plan.hall(-10,0)-plan.hall(0,-4.)).tolist()),wet=0.,stone=40,near=9,ahead=4.,halls=('gate','outer','inner'),more=day,jpg=jpg,dev=dict(ev=-2.7))

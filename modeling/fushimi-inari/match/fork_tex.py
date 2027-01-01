@@ -13,9 +13,9 @@ def granite(t,worn,dirt,big=.0088,base=.215,amp=1.12,relief=1.,strokes=None):
     return c,relief*(mix(f4(.72),f4(.22),worn)*x+.05*f+.3*t.band(.05,.5)),np.clip(.80+.05*f-.12*worn-.06*np.clip(x,0,2),.45,.95),lo
 @layer('q7_front',4.4,2.2,4096,porous=.5,moss=.05,dirt=.0,micro=.0,macro=.15,vary=.0,note='front paving of q_fork in the coordinates of its ground: u = x + 2.2, v = y - 1.5 (metres)')
 def q7_front(t):
-    px,py=view(t.X-2.2,t.Y+1.5); n=t.noise(.30,.03,.7); py=py+14*n; px=px+30*t.noise(.35,.05,.8)
-    worn=S_(742,764,py)*S_(822,792,py)*S_(330,430,px)*S_(1000,900,px); worn=np.maximum(worn,.55*S_(985,1040,px)*S_(735,760,py)); worn=np.maximum(worn,.50*S_(250,215,px)*S_(742,765,py)*S_(815,780,py)); worn=np.clip(worn*.95+.16*n+.06,0,1); worn=np.maximum(worn,.30*S_(700,712,py)*S_(760,744,py)*g_(px,640,150))
-    dirt=S_(765,722,py)*(.62+.25*n)*S_(1060,960,px)+.10; near=S_(798,822,py); c,h,r,pit=granite(t,worn*(1-near),np.clip(dirt,0,1),.0072,amp=1.0); return dict(col=c,h=h,rough=r)
+    px,py=view(t.X-2.2,t.Y+1.5); n=t.noise(.30,.03,.7); n2=t.noise(.16,.02,.8); py=py+16*n; px=px+38*t.noise(.35,.05,.8); near=S_(800,826,py); g1=S_(724,748,py)*S_(826,800,py)
+    worn=np.clip(g1*(.95*S_(300,400,px)*S_(1010,900,px)+.62*S_(300,215,px)+.5*S_(1000,1050,px))+.25*n2+.10*S_(700,712,py)*S_(760,744,py)*g_(px,640,150)*3,0,1)*(1-.8*near)
+    dirt=np.clip(S_(752,716,py)*(.75+.35*n)*S_(1085,990,px)+.55*S_(.55,1.5,n2+.6*n)*(1-near)+.06,0,1); c1,h1,r1,_=granite(t,worn,dirt,.0060,base=.225,amp=.80); c2,h2,r2,_=granite(t,.25*worn,.5*dirt,.0084,base=.235,amp=1.02); k=np.clip(near*(.8+.3*n2),0,1); c=mix(c1,c2,k); damp=S_(.5,1.7,t.crumb(.33,1.8)+.4*n); c=mix(c,c*A(.60,.57,.55),damp*.55*(1-.5*near)); return dict(col=c,h=h1*(1-k)+h2*k,rough=np.clip(r1*(1-k)+r2*k-.18*damp,.35,.95))
 @layer('q7_kerb',2.,2.,2048,porous=.5,moss=.1,dirt=.0,micro=.0,macro=.3,vary=.2)
 def q7_kerb(t): n=t.noise(.35,.04,.7); c,h,r,_=granite(t,np.clip(.25+.22*n,0,1),np.clip(.55+.3*t.noise(.25,.03),0,1)); return dict(even=.4,reach=.3,col=c,h=h,rough=r)
 @layer('q7_way',2.,2.,4096,porous=.5,moss=.1,dirt=.0,micro=.0,macro=.35,vary=.2,note='paving inside the tunnels: trodden, dirt in the hollows')
@@ -27,10 +27,12 @@ def column(t,key,blobs):
     """weathered granite column, unrolled: u = round the post (0 towards the camera), v = height; blobs = clouds of lichen, soot and wet, given at pixels of the picture: (x, y, half width, half height, colour factor, strength)"""
     import p07_rows
     q=json.load(open(H_+'/fork_rows.json'))['stone_'+key]; x,y,r,le,_,_=q; sd=1 if key=='a' else -1; u=(t.X+t.w/2)%t.w-t.w/2; z=t.Y; face=np.arctan2(-y,-x); an=face+u/r; rr=r*(1-.028*z); P=np.stack([x+sd*le*z+rr*np.cos(an),y+rr*np.sin(an),float(zz(x,y))+z],-1).astype(float); p,w=CAM.see(P); hid=np.abs(u)>r*1.62; px,py=p[...,0].astype(f4),p[...,1].astype(f4)
-    I=t.cells(.0027,.5)[2]; n=int(I.max())+1; g=t.per(I,n,0,1); f=t.noise(.0026,.0008,.2); s=t.band(.0036,.45); m=t.band(.020,.6); v=.335*np.exp(.14*s+.09*f+.04*m); c=rgb(A(.985,1.,1.015),v); c=mix(c,A(.150,.145,.143),((g<.14)*.72).astype(f4)); c=mix(c,A(.62,.62,.62),((g>.86)*.55).astype(f4)); pit=S_(1.0,1.9,-s+.35*f-.2*m); c=mix(c,A(.115,.110,.102),pit*.66)
+    I=t.cells(.0025,.5)[2]; n=int(I.max())+1; g=t.per(I,n,0,1); f=t.noise(.0026,.0008,.2); s=t.band(.0034,.45); m=t.band(.020,.6); lump=t.band(.085,.6); v=.335*np.exp(.095*s+.07*f+.05*m+.07*lump); c=rgb(A(.99,1.,1.01),v); c=mix(c,A(.165,.160,.158),((g<.13)*.40).astype(f4)); c=mix(c,A(.56,.56,.56),((g>.88)*.26).astype(f4)); pit=S_(1.25,2.3,-s+.4*f-.25*m); c=mix(c,A(.12,.115,.105),pit*.45)
     wob=t.crumb(.14,2.2); wx,wy=7*t.noise(.16,.03,1.),26*t.noise(.25,.04,1.)
     for bx,by,sx,sy,col,k in blobs: e=np.exp(-(np.abs((px+wx-bx)/sx)**2.4+np.abs((py+wy-by)/sy)**2.4)); e=np.where(hid,.08,e); c=mix(c,c*A(*col),np.clip(e*(1+.10*wob),0,1)*k*.95)
-    dk=S_(1.2,2.6,wob); c=mix(c,c*A(.80,.80,.74),dk*.25); return dict(col=c,h=.16*s+.07*m+.08*f-.50*pit,rough=np.clip(.84+.05*f,.6,.95))
+    ru=t.noise(.034,.004,.62,1,17)+.55*t.noise(.13,.02,.8,1,6); dark=S_(.25,1.9,ru)*np.interp(z,[0,.25,1.,3],[1.,.55,.60,1.]).astype(f4); c=mix(c,c*A(.52,.53,.42),dark*.62); li=S_(.9,2.1,-ru+.3*wob); c=mix(c,c*A(1.18,1.18,1.20),li*.55)      # rain runs down it, dark and pale
+    thin=S_(1.3,1.9,t.noise(.011,.002,.5,1,40)); c=mix(c,c*A(.55,.53,.44),thin*.40); chip=S_(1.9,2.15,t.crumb(.030,1.3)); c=mix(c,rgb(A(1.,.99,.97),v*1.28),chip*.7); foot=np.exp(-np.clip((z-.095)/(.030+.012*wob),0,9)); c=mix(c,c*A(.36,.33,.27),np.clip(foot,0,1)*.85)
+    return dict(col=c,h=.13*s+.07*m+.06*f+.9*lump-.30*pit-1.1*chip,rough=np.clip(.84+.05*f,.6,.95))
 GR,BR,GY,LI,DK=(.66,.74,.40),(.70,.66,.50),(.74,.73,.74),(1.20,1.20,1.22),(.52,.52,.46)
 PC_=dict(porous=.6,moss=.0,dirt=.0,micro=.0,macro=.2,vary=.0)
 @layer('q7_column_a',1.5,3.,4096,**PC_)
@@ -39,7 +41,7 @@ def q7_column_a(t): return column(t,'a',[(6,150,26,330,GR,1.),(18,40,34,80,DK,.5
 def q7_column_b(t): return column(t,'b',[(1178,110,26,200,BR,1.),(1180,230,30,130,GR,1.),(1204,300,24,80,GR,.9),(1172,60,20,120,DK,.7),(1222,70,12,160,LI,.75),(1262,140,26,190,(.78,.80,.58),.9),(1186,430,32,100,GY,.9),(1240,420,40,110,(.95,.95,.92),.5),(1182,560,30,90,(.92,.94,.90),.5),(1236,620,34,110,GR,.95),(1262,560,20,120,BR,.5),(1200,720,40,40,BR,.55),(1175,660,20,80,(.85,.88,.70),.7)])
 @layer('q7_collar',1.5,1.5,2048,porous=.6,moss=.3,dirt=.0,micro=.0,macro=.3,vary=.0)
 def q7_collar(t):
-    I=t.cells(.0034,.5)[2]; n=int(I.max())+1; u=t.per(I,n,0,1); f=t.noise(.0024,.0007,.2); s=t.band(.006,.5); c=rgb(A(1.,1.005,1.),.36*np.exp(.15*s+.10*f)); c=mix(c,A(.13,.13,.125),((u<.14)*.7).astype(f4)); dk=S_(.0,2.,t.crumb(.22)); c=mix(c,c*A(.62,.62,.58),dk*.7); return dict(col=c,h=.2*s+.1*f,rough=.84)
+    I=t.cells(.0029,.5)[2]; n=int(I.max())+1; u=t.per(I,n,0,1); f=t.noise(.0024,.0007,.2); s=t.band(.0040,.45); m=t.band(.05,.6); c=rgb(A(1.,1.005,1.01),.36*np.exp(.085*s+.07*f+.06*m)); c=mix(c,A(.17,.17,.165),((u<.12)*.36).astype(f4)); c=mix(c,A(.55,.55,.56),((u>.90)*.25).astype(f4)); dk=S_(.0,2.,t.crumb(.20)); c=mix(c,c*A(.66,.65,.58),dk*.6); sp=S_(1.5,2.3,t.crumb(.035,1.4)); c=mix(c,c*A(.5,.47,.40),sp*.55); return dict(col=c,h=.12*s+.08*f+.7*m,rough=np.clip(.80+.05*f,.5,.95))
 @layer('q7_iron',1.,1.,1024,porous=.3,moss=.0,dirt=.0,micro=.0,macro=.5,vary=.0,note='cast iron covers: brown rust rubbed grey, dust')
 def q7_iron(t):
     f=t.noise(.004,.0012,.25); r=S_(-1.,1.4,t.crumb(.07)); c=mix(A(.034,.033,.036),A(.072,.042,.034),r); c=rgb(c,1+.10*f); c=mix(c,A(.12,.11,.105),.4*S_(.3,2.2,t.crumb(.10))); return dict(col=c,h=.15*f+.1*r,rough=.72)
@@ -87,10 +89,10 @@ def q7_post_w2(t):
 @layer('q7_cap',1.2,1.2,2048,ior=1.22,coat=.0,porous=.1,moss=.0,dirt=.0,micro=.0,macro=.3,vary=.0,note='tarred roof boards: blue-black, run down in streaks, dull')
 def q7_cap(t):
     """u = round the board, v = along"""
-    f=t.noise(.0035,.0008,.25); run=t.noise(.004,.05,.6,24,1) if False else t.noise(.0030,.0240,.5,1,1); b=t.band(.030,.5); g=S_(.5,2.2,run+.4*b); c=rgb(A(.0135,.0165,.0185),1+.22*f); c=mix(c,A(.046,.052,.054),g*.55); c=mix(c,A(.060,.066,.040),S_(1.3,2.6,t.crumb(.06,1.2))*.5); return dict(col=c,h=.5*g+.10*f+.2*b,rough=np.clip(.86+.04*f-.10*g,.6,.97))
+    f=t.noise(.0035,.0008,.25); dr=.6*t.noise(.0075,.0012,.6,22,1)+.7*t.noise(.045,.005,.7,10,1); g=S_(.5,1.9,dr); ch=S_(1.5,2.0,t.crumb(.018,1.6)); c=rgb(A(.0120,.0150,.0172),1+.25*f); c=mix(c,A(.040,.044,.044),g*.55); c=mix(c,A(.085,.062,.036),S_(1.2,2.1,-dr+.3*f)*.35); c=mix(c,A(.075,.058,.042),ch*.7); return dict(col=c,h=.35*g+.10*f-.6*ch+.25*t.band(.05,.6),rough=np.clip(.88+.04*f-.12*g,.6,.97))
 # ---- beams of the front torii: u .004 to .122 front of the tie beam (from below), .123 to .211 front of the lintel; v = along, 0 = middle
 def beams(t,c0,c1,rough,chalk=.3): d=coat(t,c0,c1,30,2,40,60,.0,chalk,rough,-.4); return d,t.X,(t.Y+1.2)%2.4-1.2
-def runs(t,h,k,a=1.): return S_(.9-.5*k,2.3-.6*k,.9*t.noise(.020,.0030,.6,24,1)+.5*t.noise(.40,.06,.9,3,1)+.5*h)*a
+def runs(t,h,k,a=1.): return S_(.9-.5*k,2.3-.6*k,.55*t.noise(.011,.002,.6,24,1)+.75*t.noise(.060,.006,.7,12,1)+.60*t.noise(.40,.06,.9,3,1)+.5*h)*a      # drips of every width, in groups
 PB=dict(ior=1.26,coat=.0,porous=.1,moss=.0,dirt=.0,micro=.0,macro=.15,vary=.0)
 @layer('q7_beam_l',1.2,2.4,2048,**PB)
 def q7_beam_l(t):

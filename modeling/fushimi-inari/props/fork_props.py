@@ -8,7 +8,10 @@ have=lambda a,b:a if os.path.exists(TEX+'/%s_a.jpg'%a) else b
 def heal(m): import wood; wood.heal(m)
 def sapling():
     """young evergreen between the two rows: one dark stem, thin steep twigs, leathery leaves"""
-    m=Mesh(); R=np.random.default_rng(21); foot=on(637,590); D=foot[1]; P=lambda x,y,d=0.: CAM.p+CAM.ray(x,y)*((D+d)/CAM.ray(x,y)[1]); stem=[P(638,596),P(636,520),P(634,440),P(631,360),P(632,300),P(628,240)]; t=np.linspace(0,1,26); st=np.stack([np.interp(t,np.linspace(0,1,6),np.array(stem)[:,i]) for i in range(3)],-1); rr=np.interp(t,[0,.3,1],[.0135,.0105,.0035]); tube(m,st,rr,'bark_kashi' if False else 'bark_shii',10,tint=(.34,.26,.24)); LV=[]
+    m=Mesh(); SD=[]; R=np.random.default_rng(21); foot=on(637,590); D=foot[1]; P=lambda x,y,d=0.: CAM.p+CAM.ray(x,y)*((D+d)/CAM.ray(x,y)[1]); stem=[P(638,596),P(636,520),P(634,440),P(631,360),P(632,300),P(628,240)]; t=np.linspace(0,1,40); st=np.stack([np.interp(t,np.linspace(0,1,6),np.array(stem)[:,i]) for i in range(3)],-1); wob=lambda n,a:np.stack([a*(np.sin(np.linspace(0,5.5,n)*k_+q_)+.5*np.sin(np.linspace(0,13,n)*k_+2*q_)) for k_,q_ in zip(R.uniform(.8,1.3,2),R.uniform(0,6.28,2))]+[np.zeros(n)],-1); st=st+wob(40,.009)*np.clip(t*6,0,1)[:,None]; st=np.r_[[st[0]+(.004,.01,-.22),st[0]+(.002,.004,-.06)],st]; kn=1+.16*np.abs(np.sin(np.arange(42)*1.9+R.uniform(0,6)))*(R.random(42)<.5); rr=np.r_[.019,.0165,np.interp(t,[0,.06,.3,1],[.0150,.0128,.0100,.0035])]*kn; tube(m,st,rr,'bark_shii',12,tint=(.42,.34,.29))
+    for k0,(x1,y1),(x2,y2) in ((4,(647,505),(655,420)),(9,(622,455),(614,372)),(16,(640,395),(651,318))):      # it forks close to the ground
+        a_=st[k0]; q=np.array([a_,a_*.6+P(x1,y1)*.4+(0,0,.02),P(x1,y1,.03),P(x1*.4+x2*.6,(y1+y2)/2,.06),P(x2,y2,.10)]); u=np.linspace(0,1,18); q=np.stack([np.interp(u,np.linspace(0,1,5),q[:,i]) for i in range(3)],-1)+wob(18,.006)*np.clip(u*5,0,1)[:,None]; tube(m,q,np.linspace(.0078,.0028,18),'bark_shii',9,tint=(.38,.31,.27)); SD.append(q)
+    LV=[]
     def leaf_(o,d,l,roll):
         d=unit(d); s=unit(np.cross(d,(0,0,1))+1e-6); u=np.cross(s,d); s,u=s*math.cos(roll)+u*math.sin(roll),u*math.cos(roll)-s*math.sin(roll); LV.append((o,d,s,u,l))
     def twig(p,d,L,r,depth):
@@ -20,7 +23,9 @@ def sapling():
             if i>n*.35 or depth==0:
                 for _ in range(1 if i<n else 4):
                     if R.random()<.78: a=R.uniform(0,6.28); leaf_(q[i],unit(dd*.55+A(math.cos(a),math.sin(a),R.uniform(-.45,.5))),R.uniform(.045,.085),R.normal(0,.5))
-    for k in np.linspace(.26,.99,30): i=int(k*25); a=R.uniform(0,6.28); twig(st[i],(math.cos(a)*.75,math.sin(a)*.55,R.uniform(.45,1.1)),R.uniform(.16,.40)*(1.15-.5*k),.0036,1)
+    for k in np.linspace(.26,.99,30): i=2+int(k*39); a=R.uniform(0,6.28); twig(st[i],(math.cos(a)*.75,math.sin(a)*.55,R.uniform(.45,1.1)),R.uniform(.16,.40)*(1.15-.5*k),.0036,1)
+    for q in SD:
+        for i in (6,9,12,14,16,17): b_=R.uniform(0,6.28); twig(q[i],(math.cos(b_)*.7,math.sin(b_)*.5,R.uniform(.5,1.1)),R.uniform(.10,.22),.0026,1)
     us=np.array([-1,0,1.]); ys=np.linspace(0,1,7); hw=np.interp(ys,[0,.12,.35,.6,.85,1],[.02,.55,.98,1.,.55,.0]); V=[];T=[];N=[];UV=[];C=[]; o=0
     for p,d,s,u,l in LV:
         w=l*.20*R.uniform(.85,1.15); arc=R.uniform(-.1,.5); X=us[None]*hw[:,None]*w; fold=np.abs(us)[None]*hw[:,None]*w*.35; Y=ys*l; z=-arc*l*(ys**2)*.5; Q=p+d*(Y[:,None]+.006)[...,None]+s*X[...,None]+u*(fold+z[:,None])[...,None]; V.append(Q.reshape(-1,3)); tr=grid_tri(7,3); T.append(tr+o); o+=21; UV.append(np.stack([np.broadcast_to(us[None]*.5+.5,(7,3)),np.broadcast_to(ys[:,None],(7,3))],-1).reshape(-1,2)); n_=unit(np.cross(np.gradient(Q,axis=1),np.gradient(Q,axis=0))); N.append(n_.reshape(-1,3)); C.append(np.ones((21,3))*R.uniform(.55,1.25)*A(1.,1.,R.uniform(.8,1.1)))

@@ -7,6 +7,20 @@ on=lambda x,y,z=None:CAM.on(x,y,z if z is not None else (lambda a,b:float(zz(a,b
 have=lambda a,b:a if os.path.exists(TEX+'/%s_a.jpg'%a) else b
 def heal(m): import wood; wood.heal(m)
 import slabs as SL, pc; from shapely.ops import split
+def collar_tint(pr,tt,r,Rr,t,R):
+    """dark dirty seam round the column, top worn pale, edge below dark with damp"""
+    a=pr[:,0][:,None]; z=pr[:,1][:,None]; u=np.clip((a-r)/(Rr-r),0,1.05); w=sum(c*np.sin(k*tt+p) for c,k,p in zip((.5,.35,.3,.2),(2,5,9,17),R.uniform(0,6.28,4)))[None]; seam=np.exp(-((u-.02)/(.085+.03*w))**2); worn=np.exp(-((u-.52-.06*w)/.26)**2); low=np.clip(1.15-z/(.070+.012*w),0,1)*(u>.8); k=.86*(1-.74*seam)*(1+.26*worn)*(1-.60*low); c=np.stack([k*(1+.05*seam),k*(1-.03*seam),k*(1-.16*seam-.10*low)],-1); return c.reshape(-1,3).astype('f4')
+def soil():
+    """trodden earth beside the front paving and round the columns: uneven, pebbles sunk into it"""
+    from scipy.ndimage import gaussian_filter as gf
+    m=Mesh(); R=np.random.default_rng(5); st=.03; X,Y=np.meshgrid(np.arange(-3.1,3.11,st),np.arange(-1.1,3.56,st)); nz=lambda a:(lambda n:n/n.std())(gf(R.normal(0,1,X.shape),a)); pv=Polygon(SF.J['paved']); q=shapely.points(X,Y); d=shapely.distance(q,pv); ins=shapely.contains_xy(pv.buffer(-.05),X,Y); E=-.026-.010*np.clip(d/.5,0,1)+.0035*nz(1.)+.0055*nz(4)+.004*nz(11); Z=G(X,Y,False)+np.where(ins,-.13,E)
+    w=nz(7); W=np.stack([np.clip(.10+.10*w,0,1),np.full(X.shape,.95),np.clip(.02+.05*nz(9),0,1)],-1); skin(m,np.stack([X,Y,Z],-1),'mix:litter+soil+moss',uv=np.stack([X,Y],-1),tint=W.reshape(-1,3))
+    h=lambda x,y:float(Z[int(round((y+1.1)/st)),int(round((x+3.1)/st))]); cl=[(ROWS['stone_'+k][0],ROWS['stone_'+k][1],ROWS['stone_'+k][4]) for k in 'ab']; n=0
+    while n<330:      # most along the edges, half buried, every one another shape and grey
+        x,y=R.uniform(-2.6,2.6),R.uniform(-.6,3.3); k=shapely.distance(Point(x,y),pv)
+        if k<.012 or k>.9 or any(math.hypot(x-a,y-b)<c+.01 for a,b,c in cl) or R.random()>.25+.75*np.exp(-k/.18): continue
+        r=float(np.exp(R.normal(math.log(.0085),.45))); e=R.uniform(.55,.95); th=np.linspace(-.5*np.pi,.5*np.pi,8); ph=np.linspace(0,2*np.pi,13); lu=1+.10*np.sin(2*ph+R.uniform(0,6))+.06*np.sin(3*ph+R.uniform(0,6)); lu[-1]=lu[0]; P=np.stack([np.cos(th)[:,None]*np.cos(ph)*lu*r,np.cos(th)[:,None]*np.sin(ph)*lu*r*e,np.sin(th)[:,None]*np.ones(13)*r*.62],-1); c=R.uniform(0,6.28); P=np.stack([P[...,0]*math.cos(c)-P[...,1]*math.sin(c),P[...,0]*math.sin(c)+P[...,1]*math.cos(c),P[...,2]],-1)+A(x,y,h(x,y)+r*R.uniform(-.25,.28)); g=R.uniform(.28,.85); skin(m,P,'pebble',tint=tuple(A(g,g*R.uniform(.97,1.02),g*R.uniform(.96,1.10)))); n+=1
+    return m
 def columns():
     """both columns with their collars, every one with its own girth, lean and lettering; in the frame of the fork"""
     al=Mesh()
@@ -19,8 +33,8 @@ def columns():
             n_=len(word.replace('{','').replace('}','')); H_=hz(y0)-hz(y1); g,hh=pc.text(word,size,top=hz(y0),pitch=H_/n_/size,font=pc.SYUKU,rough=2.8); g=g.buffer(size*.042); cols.append(shapely.affinity.translate(g,x0,0))
         g=unary_union(cols); k=30; lo,hi=.25,3.05
         pc.carve(m,g,(-k*st,lo,k*st,hi),mat,F=F,strips=st,depth=.0125,slope=1.05,levels=5,size=(.5,1.),fill=have('q7_collar','granite_old'),fill_tint=(.62,.60,.52)); xs=np.arange(k,N-k+1)*st; pc.surf(m,F,xs,np.linspace(lo,hi,22),mat,size=(.5,1.)); xa=np.arange(-k,N-k+1)*st; pc.surf(m,F,xa,np.linspace(-.15,lo,8),mat,size=(.7,1.)); pc.surf(m,F,xa,np.linspace(hi,3.3,4),mat)
-        R=np.random.default_rng(ord(key)); tt=np.linspace(0,2*np.pi,97); pr=pc_curve([(Rr*1.01,-.2),(Rr*1.01,.012),(Rr*1.0,.045),(Rr*.965,.078),(Rr*.89,t*.93),(Rr*.78,t),(r*1.04,t*1.02),(r*.97,t*.96)]); ph=R.uniform(0,6,4); kk=1+.010*np.sin(2*tt+ph[0])+.006*np.sin(5*tt+ph[1]); kk[-1]=kk[0]
-        P=np.stack([np.stack([x+a*(kk if a>r*1.1 else 1)*np.cos(tt),y+a*(kk if a>r*1.1 else 1)*np.sin(tt),zg+z+.003*np.sin(3*tt+ph[2])*(z>.03)],-1) for a,z in pr]); P[:,-1]=P[:,0]; skin(m,P,have('q7_collar','granite_old'),uv=np.stack([np.broadcast_to(tt*Rr*.85,(len(pr),97)),np.repeat(np.r_[0,np.cumsum(np.linalg.norm(np.diff(pr,axis=0),axis=1))][:,None],97,1)],-1),size=(.8,1.)); al.join(m)
+        R=np.random.default_rng(ord(key)); tt=np.linspace(0,2*np.pi,97); pr=pc_curve([(Rr*1.01,-.2),(Rr*1.012,.012),(Rr*1.0,.045),(Rr*.965,.078),(Rr*.89,t*.93),(Rr*.78,t),(r*1.10,t*1.005),(r*1.045,t*.93),(r*.97,t*.84)]); ph=R.uniform(0,6,4); kk=1+.010*np.sin(2*tt+ph[0])+.006*np.sin(5*tt+ph[1]); kk[-1]=kk[0]
+        P=np.stack([np.stack([x+a*(kk if a>r*1.1 else 1)*np.cos(tt),y+a*(kk if a>r*1.1 else 1)*np.sin(tt),zg+z+.003*np.sin(3*tt+ph[2])*(z>.03)],-1) for a,z in pr]); P[:,-1]=P[:,0]; skin(m,P,have('q7_collar','granite_old'),uv=np.stack([np.broadcast_to(tt*Rr*.85,(len(pr),97)),np.repeat(np.r_[0,np.cumsum(np.linalg.norm(np.diff(pr,axis=0),axis=1))][:,None],97,1)],-1),size=(.8,1.),tint=collar_tint(pr,tt,r,Rr,t,R)); al.join(m)
     return al
 NAME='夕月山五郎左衛門'      # invented
 COLT=dict(a=[(-.008,NAME,.104,122,494),(-.010,'六月吉日',.074,8,112),(.060,'壬戌年建',.066,-14,124)],b=[(.030,NAME,.112,128,492),(.030,'十二代目',.066,24,124),(.104,'施主一同',.064,10,118)])
@@ -76,7 +90,7 @@ def paving():
     for a,(y0,y1) in enumerate(((.95,None),(.35,.95),(-.27,.35))):
         f=(0,.42,1) if a%2 else (0,.58,1); far=(lambda k:np.array([xl(y1)+(xr(y1)-xl(y1))*k,y1])) if y1 else (lambda k:np.array([np.interp(k,np.linspace(0,1,13),B[:,0]),np.interp(k,np.linspace(0,1,13),B[:,1])]))
         for p,q in zip(f[:-1],f[1:]): P.append(Polygon([(xl(y0)+(xr(y0)-xl(y0))*k,y0) for k in (p,q)]+[far(k) for k in np.linspace(q,p,7)]).buffer(0))
-    keep('fork',stones(P,have('q7_front','granite_pave'),'front',seed=3,joint=.008,tint=(.97,1.03),rnd=.004))
+    keep('fork',stones(P,have('q7_front','granite_pave'),'front',seed=3,joint=.006,tint=(.80,1.10),rnd=.004))
     # kerbs: the strip before and behind the grating
     def strip(far,nearl,xs,mat,name,seed): keep(name,stones([poly([(u,line_at(far,u)) for u in np.linspace(a,b,5)]+[(u,line_at(nearl,u)) for u in np.linspace(b,a,5)]) for a,b in zip(xs[:-1],xs[1:])],mat,name,joint=.006,seed=seed,rnd=.005,mortar=.004,mtint=(.75,.72,.70)))
     gf=GF+GF2[1:]; gb=GB+GB2[1:]; strip(gf,KF,[60,262,470,725,905,1052,1240],have('q7_kerb','granite_pave'),'fork_kerb_front',11); strip(KB,gb,[60,245,420,620,725,860,1020,1130,1240],have('q7_kerb','granite_pave'),'fork_kerb_back',17)
@@ -115,5 +129,5 @@ def drain():
     # the dark channel below
     for far,nr,xs in ((GB,GF,np.linspace(60,726,12)),(GB2,GF2,np.linspace(726,1240,10))): a=np.array([on(x,line_at(far,x)) for x in xs]); b=np.array([on(x,line_at(nr,x)) for x in xs]); a[:,2]-=.11; b[:,2]-=.11; skin(m,np.stack([b,a]),'soil',tint=(.25,.25,.25))
     heal(m); keep('fork_drain',m)
-def main(): paving(); drain()
+def main(): paving(); drain(); keep('fork_soil',soil())
 if __name__=='__main__': main()

@@ -72,6 +72,7 @@ def main():
     low=np.where((K==1)|(K==3),.085,0.); low=np.where(K==3,.16,low); dp=distance_transform_edt((K==0)|(K==6))*0; path=distance_transform_edt(~np.isin(K,(1,2,3,4)))*st; n1=gaussian_filter(R.normal(0,1,Z.shape),1.2); n1/=n1.std(); n2=gaussian_filter(R.normal(0,1,Z.shape),5); n2/=n2.std(); n3=gaussian_filter(R.normal(0,1,Z.shape),22); n3/=n3.std(); soilmask=np.isin(K,(0,5,6)); fade=np.clip(path/.8,0,1)*soilmask; ZZ=Z-low+(n1*.012+n2*.03)*fade
     wl=np.clip(.30+.55*np.clip(path/1.6,0,1)+.18*n2,0,1); ws=np.clip(.95*np.exp(-path/1.1)+.10*n2+.10*(n3>1.1),0,1); wm=np.clip(.33+.24*n3+.16*n2+.25*np.exp(-np.abs(path-.7)/.5),0,1)
     import fork_stone; fs=fork_stone.SF; YY,XX=np.mgrid[:Z.shape[0],:Z.shape[1]]; fq=fs.to_frame(np.stack([x0+XX*st,y0+YY*st],-1)); fm=(fq[...,1]>3.3)&(fq[...,1]<34)&(np.abs(fq[...,0])<16); fl,fr=fs.near(fs.way('LEFT'),*fq[fm].T),fs.near(fs.way('RIGHT'),*fq[fm].T); k=(np.abs(fl[1])>.45)&(np.abs(fr[1])>.45)&(fl[1]<2.6)&(fr[1]>-2.6); k=np.flatnonzero(fm)[k]; wl.ravel()[k]=1.; ws.ravel()[k]=.06; wm.ravel()[k]*=.4      # dry leaves lie closed round the marker stone and between the two rows
+    ZZ[(np.abs(fq[...,0])<3.0)&(fq[...,1]>-1.0)&(fq[...,1]<3.2)]-=.06      # there lies the trodden earth of fork_stone.py
     C=Mesh(); nx,ny=Z.shape[1]-1,Z.shape[0]-1; B=int(16/st); far=Mesh(); cnt=0
     for j in range(0,ny,B):
         for i in range(0,nx,B):
