@@ -54,8 +54,41 @@ def seen(n):
         while s>v[0]-q['fill']: s-=.151+R_.uniform(.01,.06); K.append(dict(s=s,turn=med*0,r=.0755,foot=None,key='X%d'%i)); i+=1
     while K[0]['s']<min(v[0]+2.6,line.len-.15): K.insert(0,dict(s=K[0]['s']+.151+R_.uniform(.02,.07),turn=med,r=.0755,foot=None,key='B%d'%len(K)))
     K=[x for x in K if q['span'][0]<x['s']-v[0]<q['span'][1]]
-    for x in K: x['foot']=x['foot'] if x['foot'] and .36<x['foot']<.80 else f0+R_.normal(0,.014); x['nuki']=bm.get(x['key'],zm+abs(R_.normal(0,.012))+.004)
+    for x in K: x['foot']=x['foot'] if x['foot'] and .36<x['foot']<.80 else f0+float(np.clip(R_.normal(0,.030),-.06,.07)); x['nuki']=bm.get(x['key'],zm+abs(R_.normal(0,.012))+.004)
     return K,line,(dl+dr)/2,W,v
+def flanks(n,Z=(.57,.85,1.13,1.41,1.69),off=.05):
+    """where the eye passes the edge of one left post and meets the next one behind it, from the finished pieces with their lean: {key: [(point on the flank, unit vector to the camera) per height]}"""
+    C,line,v=cam(n); K=seen(n)[0]; E={e['geo']:np.array(e['m']).reshape(3,4) for e in json.load(open(OUT+'/place_torii.json')) if e['geo'].startswith('torii/o%s_'%n[-2:])}; edge_={z:-1e9 for z in Z}; R={}
+    for i,x in enumerate(K):
+        g='torii/o%s_%d'%(n[-2:],i); M=E[g]; P=Mesh.load(GEO+'/%s.npz'%g).arrays()['solid']['pos'].astype(float); W_=P@M[:,:3].T+M[:,3]; side=-np.sign(line.sd((M[:,:3]@A(1,0,0)+M[:,3])[None,:2])[1][0]-line.sd(M[None,:2,3])[1][0]); k0=(np.sign(P[:,0])==side*-1)&(abs(P[:,0])>.5)&(abs(P[:,0])<1.05); d=line.sd(W_[k0][:,:2])[1]; k0=k0 if np.median(d)<0 else (np.sign(P[:,0])==side)&(abs(P[:,0])>.5)&(abs(P[:,0])<1.05); pts=[]
+        for z in Z:
+            q=W_[k0&(abs(P[:,2]-z)<.09)]; px,w=C.see(q)
+            if len(q)<8 or (w<.25).any(): edge_[z]=edge_[z]; continue
+            a=(q.max(0)+q.min(0))/2; r=x['r']*.985; lo,hi=px[:,0].min(),px[:,0].max(); b=edge_[z]; edge_[z]=max(edge_[z],hi)
+            if b<=lo or b>=hi: b=lo
+            vis=hi-b; X=b+off*vis; y=C.see(A(a[0],a[1],M[2,3]+z)[None])[0][0,1]; D_=C.f*C.F+C.r*(X-C.c[0])-C.u*(y-C.c[1]); D_/=np.linalg.norm(D_); o=C.p[:2]-a[:2]; A2=D_[:2]@D_[:2]; B2=o@D_[:2]; c2=o@o-r*r; t=B2*B2-A2*c2
+            if vis>1 and t>0: t=(-B2-math.sqrt(t))/A2; pts.append((C.p+D_*t,-D_,float(X),float(vis)))
+        if pts: R[x['key']]=pts
+    return R
+def edges(n,geos,x0,x1,Z=(.62,.88,1.14,1.40,1.66),s_=(5.,11.5)):
+    """the same for pieces that hold many torii: looks along the left wall ray by ray and finds where one post hides the next. [[(point, unit vector to the camera, pixel)] per post], from near to far"""
+    C,line,v=cam(n); TR=[]
+    for e in json.load(open(OUT+'/place_torii.json')):
+        if not any(g in e['geo'] for g in geos): continue
+        m=Mesh.load(GEO+'/%s.npz'%e['geo']).arrays()['solid']; M=np.array(e['m']).reshape(3,4); W_=m['pos'].astype(float)@M[:,:3].T+M[:,3]; c=W_[m['tri']].mean(1); s,d=line.sd(c[:,:2]); h=c[:,2]-ground(c[:,:2]); k=(d<-.66)&(d>-1.02)&(s>s_[0])&(s<s_[1])&(h>.3)&(h<2.); TR.append(W_[m['tri'][k]])
+    T=np.concatenate(TR)-C.p; a=T[:,0]; e1,e2=T[:,1]-a,T[:,2]-a; w=np.cross(-a,e1); we=(w*e2).sum(1); S=v[0]-np.arange(.5,8,.01); P={}
+    for z in Z:
+        px,dep=C.see(along(line,S,-.80,z)); last=None
+        for x in np.arange(x0,x1,2.):
+            j=int(np.argmin(abs(px[:,0]-x)+1e6*(dep<.2))); y=px[j,1]; D_=C.f*C.F+C.r*(x-C.c[0])-C.u*(y-C.c[1]); D_/=np.linalg.norm(D_); h=np.cross(D_,e2); det=(e1*h).sum(1); det=np.where(abs(det)<1e-12,1e-12,det); u=-(a*h).sum(1)/det; vv=(w@D_)/det; t=we/det; k=(u>=0)&(vv>=0)&(u+vv<=1)&(t>.2); t=float(t[k].min()) if k.any() else 99.
+            if last is not None and t-last>.045 and t<50: P.setdefault(z,[]).append((C.p+D_*t,-D_,float(x)))
+            last=t
+    out=[]
+    for p in P.get(Z[len(Z)//2],[]):      # the same post at the other heights: nearest in the picture
+        r=[]
+        for z in Z: q=min(P.get(z,[p]),key=lambda b:abs(b[2]-p[2])); r+=[q] if abs(q[2]-p[2])<16 else []
+        if len(r)>2: out.append(r)
+    return out
 def leaning(K,R,given):
     """each post leans by itself: to the side freely, along the way only as far as its neighbours leave room (K runs from near to far, s falls)"""
     last=[None,None]; slow=0.
@@ -88,9 +121,9 @@ def build(O_):
         bl=D[n].get('blend')      # [own up to (distance), theirs from, W, mid]: the rows of the neighbours stand a little further in
         for i,x in enumerate(K):
             w_=0. if not bl else float(np.clip((v[0]-x['s']-bl[0])/(bl[1]-bl[0]),0,1)); WW,md=(W+(bl[2]-W)*w_ if bl else W)+x.get('inn',0.),(mid+(bl[3]-mid)*w_ if bl else mid)+x.get('inn',0.)/2
-            u=R_.random(); p='shu_new' if u<.30 else 'shu_mid' if u<.80 else 'shu_old'; t=tt.get(x['key'],{}); p=t.get('paint',p); c=t.get('tint') or (np.ones(3)*(1+R_.normal(0,.03))*np.array([1,R_.uniform(.95,1.06),1])*np.array(D[n].get('tone',(1,1,1)))).tolist(); bm=t.get('bm') or [x_ for x_ in ('shu_beam','shu_beam','shu_beam','shu_mid','shu_new','shu_old','shu_flame') if x_!=p][int(R_.integers(6))]; bt=t.get('beam') or (np.ones(3)*(1+R_.normal(0,.07))*np.array([1,R_.uniform(.90,1.10),R_.uniform(.92,1.05)])).tolist(); g='o%s_%d'%(n[-2:],i)
+            pick=lambda d: list(d)[int(np.searchsorted(np.cumsum(list(d.values()))/sum(d.values()),R_.random()))]; hue=D[n].get('hue',1.); t=tt.get(x['key'],{}); p=t.get('paint') or pick(D[n]['paints']); c=t.get('tint') or (np.ones(3)*(1+R_.normal(0,.03))*np.array([1,1+R_.uniform(-.05,.06)*hue,1])*np.array(D[n].get('tone',(1,1,1)))).tolist(); bm=t.get('bm') or pick({k:v for k,v in D[n]['beams_'].items() if k!=p}); bt=t.get('beam') or (np.ones(3)*(1+R_.normal(0,.07))*np.array([1,1+R_.uniform(-.10,.10)*hue,1+R_.uniform(-.08,.08)])).tolist(); g='o%s_%d'%(n[-2:],i)
             m=torii(r=x['r'],W=WW+(x['r']-.0755)*2,H=x['nuki']+.335+R_.normal(0,.006),sleeve=x['foot']+.03,nuki=.335,ring=0.,lean=.018,over=.36,rise=.06,paint=p,ho=i,seed=900+i+10*int(n[-2:]),plaque=True,tint=tuple(c),beam=bm,moss=.5,nz=30); ib=m.names.index(bm); B_=m.b['solid']; [B_['tint'].__setitem__(j,np.where(np.asarray(B_['mat'][j]).reshape(-1,1)==ib,np.asarray(B_['tint'][j])*np.array(bt),B_['tint'][j])) for j in range(len(B_['tint']))]
-            wear.wear(m,p,R_,1.,1.1,x['r'],WW,.018); wear.shift_beams(m,(bm,),R_); wear.lean(m,WW,x['lean'][0],x['lean'][1]); save('torii/'+g,m)
+            wear.wear(m,p,R_,D[n].get('level',1.),hue); wear.shift_beams(m,(bm,),R_); wear.lean(m,WW,x['lean'][0],x['lean'][1]); save('torii/'+g,m)
             q,d=line.at(x['s'],-md+R_.normal(0,.004)); z=float(ground(line.at(x['s'])[0])[0]); M=place((*q[0],z-.03),math.atan2(d[0,1],d[0,0])-math.pi/2+math.radians(x['turn']))@turn('x',R_.normal(0,.25))@turn('y',R_.normal(0,.18)); O_.append(dict(geo='torii/'+g,m=M[:3].round(5).ravel().tolist(),ins=int(ins[i%60]),line='s',s=round(x['s'],2)))
         print(n,'own torii',len(K),'from %.2f to %.2f'%(hi-.13,lo+.13),'taken out',gone,flush=True)
     return O_

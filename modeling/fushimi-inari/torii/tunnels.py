@@ -1,12 +1,12 @@
 """All torii of the way: shapes -> geo/torii/, places -> out/place_torii.json. python3 tunnels.py"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from torii import *; from plan import *; import wear
-PAINT=(('shu_new',.26),('shu_mid',.46),('shu_old',.28))
+PAINT=(('shu_new',.30),('shu_mid',.36),('shu_old',.14),('shu_pink',.08),('shu_worn',.12))
 def shapes(name,n,seed,**k):
     R=np.random.default_rng(seed); L=[]
     for i in range(n):
-        p=['shu_new','shu_mid','shu_old'][np.searchsorted(np.cumsum([w for _,w in PAINT]),(i+.5)/n)]; r=k['r']*(R.uniform(.96,1.05) if i%9 else 1.14); t=1+R.normal(0,.045); m=torii(r=r,W=k['W']+R.normal(0,.03),H=k['H']+R.normal(0,.035),sleeve=k['sleeve']+R.normal(0,.025),nuki=k['nuki']+R.normal(0,.01),ring=k.get('ring',0.),lean=k['lean'],big=k.get('big',False),over=k['over'],rise=k['rise'],paint=p,beam='shu_beam' if (i*7)%10<7 else p,ho=i,seed=seed+i,plaque=True,tint=(t*R.uniform(.97,1.03),t*R.uniform(.92,1.08),t),moss=k.get('moss',1.),nz=6 if k.get('big') else 24)
-        if not k.get('big'): Q=np.random.default_rng(seed*7+i); wear.wear(m,p,Q,1.,.25,r,k['W'],k['lean']); wear.shift_beams(m,('shu_beam',p),Q); wear.lean(m,k['W'],(Q.normal(0,.020),Q.normal(0,.008)),(Q.normal(0,.020),Q.normal(0,.008)))
+        p=[q for q,_ in PAINT][np.searchsorted(np.cumsum([w for _,w in PAINT]),(i+.5)/n)]; r=k['r']*(R.uniform(.96,1.05) if i%9 else 1.14); t=1+R.normal(0,.045); m=torii(r=r,W=k['W']+R.normal(0,.03),H=k['H']+R.normal(0,.035),sleeve=k['sleeve']+R.normal(0,.025),nuki=k['nuki']+R.normal(0,.01),ring=k.get('ring',0.),lean=k['lean'],big=k.get('big',False),over=k['over'],rise=k['rise'],paint=p,beam='shu_beam' if (i*7)%10<5 else 'shu_brown' if (i*7)%10<8 else p,ho=i,seed=seed+i,plaque=True,tint=(t*R.uniform(.97,1.03),t*R.uniform(.92,1.08),t),moss=k.get('moss',1.),nz=6 if k.get('big') else 24)
+        if not k.get('big'): Q=np.random.default_rng(seed*7+i); wear.wear(m,p,Q,.85,.8); wear.shift_beams(m,('shu_beam',p),Q); wear.lean(m,k['W'],(Q.normal(0,.020),Q.normal(0,.008)),(Q.normal(0,.020),Q.normal(0,.008)))
         check(m,name+str(i)) if i==0 else None; save('torii/%s%d'%(name,i),m); L.append((r,p))
     return L
 def row(out,name,shp,line,s0,s1,gap,seed,jit=1.,known=(),half=0.,thick=()):

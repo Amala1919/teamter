@@ -6,6 +6,11 @@ def smooth_line(p,crease=42.):
     for i in range(len(n)-1):
         if (d[i]*d[i+1]).sum()>np.cos(np.radians(crease)): v=unit(n[i]+n[i+1]); b[i]=a[i+1]=v
     return a,b
+def plank_line(g,small=.012):
+    """like smooth_line for a closed section of sawn timber: long sides keep their own normal, only the short chamfers turn from one side to the next"""
+    d=np.diff(np.asarray(g,float),axis=0); l=np.linalg.norm(d,axis=1); d=unit(d); n=np.c_[-d[:,1],d[:,0]]; a,b=n.copy(),n.copy(); k=len(n)
+    for i in np.flatnonzero(l<small): a[i],b[i]=n[i-1],n[(i+1)%k]
+    return a,b
 def grid_tri(r,c,wrap=False):
     """triangles of a grid with r rows and c columns of points (counter-clockwise when columns run right and rows run up)"""
     j,i=np.meshgrid(np.arange(r-1),np.arange(c-1),indexing='ij'); q=(j*c+i).ravel(); return np.r_[np.c_[q,q+1,q+1+c],np.c_[q,q+1+c,q+c]]
@@ -61,13 +66,16 @@ def plate(m,g,t,mat,bev=.004,seg=2,M=None,back=True,uv0=(0,0),**k):
                     for p,m_,no,x in ((c[i],bis[i]*ml[i],na,u[i]),(c[j],bis[j]*ml[j],nb,u[i+1])): P.append((*(p-m_*ins),z)); N.append((*(no*ns),nz)); UV.append((x+uv0[0],v+uv0[1]))
                 q.add('solid',P,grid_tri(len(prof),2),UV,mat,nrm=unit(np.array(N)),**k)
     m.join(q,M)
-def block(m,lo,hi,mat,bev=.006,seg=2,M=None,skip='',**k):
+def block(m,lo,hi,mat,bev=.006,seg=2,M=None,skip='',along=False,**k):
     """box with rounded edges; uv runs along the longest side (wood grain = v)"""
     from shapely.geometry import box
     lo,hi=np.asarray(lo,float),np.asarray(hi,float); s=hi-lo; ax=int(np.argmax(s)); o=[a for a in (0,1,2) if a!=ax]; th=o[int(np.argmin(s[o]))]; w=[a for a in o if a!=th][0]      # board: length ax, width w, thickness th
     R=np.zeros((4,4)); R[3,3]=1; R[w,0]=1; R[ax,1]=1; R[th,2]=1; R[:3,3]=lo
     if np.linalg.det(R[:3,:3])<0: R[w,0]=-1; R[w,3]=hi[w]
-    plate(m,box(0,0,s[w],s[ax]),s[th],mat,bev,seg,R if M is None else M@R,**k)
+    n0=len(m.b['solid']['pos']) if 'solid' in m.b else 0; plate(m,box(0,0,s[w],s[ax]),s[th],mat,bev,seg,R if M is None else M@R,**k)
+    if along:      # the narrow sides carry the grain lengthwise as well
+        B=m.b['solid']; Ri=np.linalg.inv(R if M is None else M@R)
+        for j in range(n0,len(B['pos'])): P=B['pos'][j]@Ri[:3,:3].T+Ri[:3,3]; N=B['nrm'][j]@Ri[:3,:3].T; e=np.abs(N[:,0])>np.abs(N[:,2])+.02; B['uv'][j]=np.where(e[:,None],np.c_[P[:,2]*.5+np.where(P[:,0]>s[w]/2,s[w]-.03,0),P[:,1]],B['uv'][j]).astype('f4')
 def turn(ax,deg):
     c,s=np.cos(np.radians(deg)),np.sin(np.radians(deg)); R=np.eye(4); i,j={'x':(1,2),'y':(2,0),'z':(0,1)}[ax]; R[i,i]=R[j,j]=c; R[i,j]=-s; R[j,i]=s; return R
 def move(x=0,y=0,z=0,s=1.): M=np.eye(4)*1.; M[:3,:3]*=s; M[:3,3]=(x,y,z); return M

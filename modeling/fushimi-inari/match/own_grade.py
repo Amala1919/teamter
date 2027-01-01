@@ -4,8 +4,11 @@ N0=np.array([0,0,0, 1.25,.0,1.0, 0,0,0,0,0,0, 0.]); SC=np.array([.5,.15,.15,.2,.
 def curve(x,c,t,w):
     """contrast c about .18, toe t, w = value a very bright light comes to"""
     x=np.maximum(x,0); k=.18**c*(w/.18-1); y=w*x**c/(x**c+k); return np.clip((y-t)/(1-t),0,1)
+HK=0.
 def film(a,p):
-    e,r,b,c,t,w=p[:6]; m=p[6:12]; M=np.array([[1-m[0]-m[1],m[0],m[1]],[m[2],1-m[2]-m[3],m[3]],[m[4],m[5],1-m[4]-m[5]]]); a=(a*2.**e*np.array([2.**r,1.,2.**b]))@M.T; f_=.035*np.maximum(a.max(-1,keepdims=True),0); a=.5*(a+np.sqrt(a*a+f_*f_)); return curve(np.maximum(a,0)+p[12],c,t,w)
+    e,r,b,c,t,w=p[:6]; m=p[6:12]; M=np.array([[1-m[0]-m[1],m[0],m[1]],[m[2],1-m[2]-m[3],m[3]],[m[4],m[5],1-m[4]-m[5]]]); a=(a*2.**e*np.array([2.**r,1.,2.**b]))@M.T; f_=.035*np.maximum(a.max(-1,keepdims=True),0); a=.5*(a+np.sqrt(a*a+f_*f_)); y=curve(np.maximum(a,0)+p[12],c,t,w)
+    if HK: m_=np.maximum(a.max(-1,keepdims=True),1e-6); y=y*(1-HK)+HK*curve(m_+p[12],c,t,w)*np.maximum(a,0)/m_      # a strong light keeps part of its hue instead of running to yellow
+    return y
 def fit(a,ph,n=96,start=None,lam=.02,wq=1.3,reg=(),wr=.35):
     """least squares on the small blurred pictures and on the spread of every channel"""
     from scipy.optimize import least_squares
@@ -17,8 +20,9 @@ def fit(a,ph,n=96,start=None,lam=.02,wq=1.3,reg=(),wr=.35):
     for s0 in (np.zeros(13),np.r_[0,0,0,1,1,1,-1,0,-1,0,0,-1,.2],np.r_[0,0,0,-1,0,1,1,0,1,0,0,1,.2]):
         r=least_squares(res,np.clip(s0,lo+1e-6,hi-1e-6),bounds=(lo,hi),loss='soft_l1',f_scale=.05,max_nfev=200); best=r if best is None or r.cost<best.cost else best
     p=N0+best.x*SC; p[0]+=e0; print('fit %.5f'%best.cost,np.round(p,3).tolist()); return p
-def camera(a,p,bloom=.02,blur=.55,sharp=.5,rs=1.1,noise=.006,cn=.5,vig=0.,ca=0.,seed=1,bsize=40.,clip=.12,ev=0.,clar=0.,csize=28.,sat=1.,neut=0.):
+def camera(a,p,bloom=.02,blur=.55,sharp=.5,rs=1.1,noise=.006,cn=.5,vig=0.,ca=0.,seed=1,bsize=40.,clip=.12,ev=0.,clar=0.,csize=28.,sat=1.,neut=0.,hk=0.):
     """the lens and the sensor: a little spill of light, slight blur, sharpening in the camera, noise that grows in the shadows"""
+    global HK; HK=hk
     h,w=a.shape[:2]; k=max(w,h)/1280; a=a*2.**ev; f=lambda x,s:np.stack([gaussian_filter(x[...,i],s) for i in range(x.shape[2])],-1)
     if bloom: b=np.minimum(a,np.quantile(a,.999)*4); a=a*(1-bloom)+bloom*(.6*f(b,5*k)+.4*f(b,bsize*k))
     if vig: Y,X=np.mgrid[0:h,0:w]; r2=((X/w-.5)**2*(w/max(w,h))**2+((Y/h-.5)*h/max(w,h))**2)/.36; a=a*(1/(1+vig*r2)**2)[...,None]

@@ -38,7 +38,7 @@ class Net:
 def surface(name,glow=False):
     q=MAT.get('granite_dry' if name=='granite_pave' and FLOOR.get('dry') else name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
     tile=q.get('tile',[1.,1.]); tile=[tile,tile] if not isinstance(tile,list) else tile; uv=g.n('UVMap',uv_map='UVMap').outputs[0]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/tile[0],1/tile[1],1); co=mp.outputs[0]; geo=g.n('NewGeometry'); pos=geo.outputs['Position']; nz=g.sep(geo.outputs['Normal'])[2]; oi=g.n('ObjectInfo'); rnd=oi.outputs['Random']
-    if name[:4]=='shu_': sh=g.n('CombineXYZ'); g.put(g.math('MULTIPLY',rnd,7.31),sh.inputs[0]) if name!='shu_beam' else None; g.put(g.math('MULTIPLY',rnd,23.7),sh.inputs[1]); g.put(sh.outputs[0],mp.inputs[1])      # every torii shows another part of the picture
+    if name[:4]=='shu_': sh=g.n('CombineXYZ'); g.put(g.math('MULTIPLY',rnd,7.31),sh.inputs[0]) if name not in('shu_beam','shu_brown') else None; g.put(g.math('MULTIPLY',rnd,23.7),sh.inputs[1]); g.put(sh.outputs[0],mp.inputs[1])      # every torii shows another part of the picture
     big=g.noise(pos,.55,3); mid=g.noise(pos,3.1,5,.6); fine=g.noise(pos,23.,6,.62); size=g.sep(g.attr('size',out='Vector')); moss_k,wear_k=size[0],size[1]; dry=g.attr('dry','OBJECT','Fac')
     f=TEX+'/'+name
     if q.get('a') and os.path.exists(TEX+'/'+q['a']):
@@ -54,6 +54,8 @@ def surface(name,glow=False):
     if FLOOR.get('paint') and name[:4]=='shu_' or FLOOR.get('paint') and name in('q7_post_w1','q7_post_w2','q7_beam_2','q7_beam_o'): col=g.mix(1.,col,(*FLOOR['paint'],1),'MULTIPLY')      # duller pigment: less red light thrown about between the beams
     if name in('pebble','soil') and FLOOR.get('strip'): col=g.mix(1.,col,(*FLOOR['strip'],1),'MULTIPLY')      # pebbles and earth beside the paving: drier or damper on the day of the picture
     if name=='q7_mortar' and FLOOR.get('mortar'): col=g.mix(1.,col,(*FLOOR['mortar'],1),'MULTIPLY')      # earth in the long joints: another year, drier or darker
+    if name=='granite_pave' and (FLOOR.get('soft') or FLOOR.get('contrast')):      # crystals calmer (soft) or stronger (contrast) than in the picture
+        c0=tuple(q.get('color',(.25,.25,.24))); col=g.mix(FLOOR['soft'],col,(*c0,1)) if FLOOR.get('soft') else g.mix(FLOOR['contrast'],col,g.scale(g.mix(1.,col,col,'MULTIPLY'),1./float(np.mean(c0))))
     if name=='granite_pave' and FLOOR['tint']!=1.: t_=FLOOR['tint']; col=g.mix(1.,col,tuple(t_) if np.ndim(t_) else (t_,)*3,'MULTIPLY'); q=dict(q,n_gain=q.get('n_gain',1.)*FLOOR['relief'])
     v=g.math('ADD',g.ramp(big,.3,.7,-.10,.10,False),g.ramp(mid,.25,.75,-.07,.07,False)); hs=g.n('HueSaturation'); g.put(col,hs.inputs['Color']); g.put(g.math('ADD',1.,g.math('MULTIPLY',v,q.get('macro',1.))),hs.inputs['Value']); g.put(g.ramp(rnd,0,1,.5-.006*q.get('vary',1.),.5+.006*q.get('vary',1.),False),hs.inputs['Hue']); col=hs.outputs[0]; rough=g.math('ADD',rough,g.ramp(mid,.25,.75,-.07,.09,False),clamp=True)
     # wear: dust and rain marks; run down upright faces, gather low
@@ -89,8 +91,8 @@ def picture(name,glow=False):
     if q.get('n') and os.path.exists(TEX+'/'+q['n']): x=g.n('NormalMap',uv_map='UVMap'); g.put(g.tex(TEX+'/'+q['n'],uv,True).outputs[0],x.inputs['Color']); x.inputs['Strength'].default_value=1.; g.put(x.outputs[0],p.inputs['Normal'])
     if glow: g.put(col,p.inputs['Emission Color']); g.put(g.attr('glow',out='Fac'),p.inputs['Emission Strength'])
     if GLOSS.get('ink') and q.get('sdf'):      # carved letters whose lacquer has gone dull: least roughness, flatter slopes
-        i=p.inputs['Roughness']; l=i.links[0].from_socket if i.links else None; l is not None and g.put(g.math('MAXIMUM',l,GLOSS['ink']),i); N_=[x for x in nt.nodes if x.type=='NORMAL_MAP']; [setattr(x.inputs['Strength'],'default_value',.5) for x in N_]; p.inputs['Specular IOR Level'].default_value=GLOSS.get('inkspec',.22)
-    if q.get('sdf') and al is not None: al=g.ramp(al,*((.505,.56) if GLOSS.get('ink') else (.47,.53)),0.,1.,False)      # alpha holds the distance to the edge: cut clean at any nearness
+        i=p.inputs['Roughness']; l=i.links[0].from_socket if i.links else None; l is not None and g.put(g.math('MAXIMUM',l,GLOSS['ink']),i); N_=[x for x in nt.nodes if x.type=='NORMAL_MAP']; [setattr(x.inputs['Strength'],'default_value',GLOSS.get('inkn',.5)) for x in N_]; p.inputs['Specular IOR Level'].default_value=GLOSS.get('inkspec',.22)
+    if q.get('sdf') and al is not None: al=g.ramp(al,*((.52,.57) if GLOSS.get('ink') else (.47,.53)),0.,1.,False)      # alpha holds the distance to the edge: cut clean at any nearness
     if q.get('alpha'): tr=g.n('BsdfTransparent'); mx=g.n('MixShader'); g.put(al,mx.inputs[0]); g.L.new(tr.outputs[0],mx.inputs[1]); g.L.new(p.outputs[0],mx.inputs[2]); g.L.new(mx.outputs[0],out.inputs[0])
     else: g.L.new(p.outputs[0],out.inputs[0])
     return m

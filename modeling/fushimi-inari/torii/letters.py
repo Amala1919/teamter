@@ -13,9 +13,9 @@ def carve(im,px,seed,size,grow=.016,age=0.):
     Y,X=np.mgrid[0:h,0:w].astype('f4'); a=map_coordinates(a,[Y+N(size*.22)*size*.006/p,X+N(size*.22)*size*.006/p],order=1); sd=edt(a>.5)-edt(a<=.5); sd=gaussian_filter(sd.astype('f4'),size*.010/p)+size*grow/p; m=sd>0; d=(edt(m)-edt(~m)).astype('f4')*p      # metres to the edge, inside positive
     steep=.78+.10*N(size*.5); z=-np.maximum(d,0)*steep; z=-.0075*np.tanh(-z/.0075); z=gaussian_filter(z,.9)+.00004*N(.0013)*m      # knife marks
     gy,gx=np.gradient(z,p); nn=np.dstack([-gx,gy,np.ones_like(z)]); nn/=np.linalg.norm(nn,axis=2,keepdims=True)
-    chip=N(.0028)+.65*N(.0012)+.45*N(.014)+.9*N(.09); lost=np.clip((chip-(4.4-1.7*age))*6,0,1)*m; wear=np.clip((N(.0022)+.6*N(.02)-(1.9-1.0*age))*2.5,0,1); rim=np.clip(1-np.abs(d+.00035)/.00055,0,1)*wear*(~m); top=np.clip(1-d/.0008,0,1)*wear*m
+    chip=N(.0028)+.65*N(.0012)+.45*N(.014)+.9*N(.09); lost=np.clip((chip+.5*N(.004)-(4.3-1.35*age))*3.5,0,1)*m; wear=np.clip((N(.0022)+.6*N(.02)-(1.9-1.0*age))*2.5,0,1); rim=np.clip(1-np.abs(d+.00035)/.00055,0,1)*wear*(~m); top=np.clip(1-d/.0008,0,1)*wear*m
     c=np.empty((h,w,3),'f4'); c[:]=np.array([.0062,.0058,.0060],'f4')*(1+.25*age*(2+N(.03)))[...,None]; c+=np.array([.030,.027,.023],'f4')*(age*np.clip(.5+.5*N(.008),0,1)*.55)[...,None]
-    for q,k in ((top*.75,(.52,.17,.055)),(lost*.9,(.33,.155,.070))): c=c*(1-q[...,None])+np.array(k,'f4')*q[...,None]
+    for q,k in ((top*.75,(.52,.17,.055)),(lost*.72,(.105,.040,.018))): c=c*(1-q[...,None])+np.array(k,'f4')*q[...,None]
     c=np.where(m[...,None],c,np.array([.74,.27,.085],'f4')); al=np.maximum(d,np.where(rim>.35,.0004-np.abs(d+.0004),-1)); al=np.clip(.5+al/px/8,0,1); ro=np.clip(.135+.035*N(.006)+.18*age+.35*np.maximum(lost,top*.6),.1,.9)
     c=_down(c); c=np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055); nn=_down(nn); nn/=np.linalg.norm(nn,axis=2,keepdims=True); u=lambda x:(np.clip(x,0,1)*255+.5).astype('u1'); return np.dstack([u(c),u(_down(al))]),u(nn*.5+.5),u(_down(ro))
 def glyph(c,px,size=.9):
@@ -48,21 +48,38 @@ def dates(n,seed,last,used):
     return L
 # ---- givers: real towns, everything else (quarters, houses, people) is invented
 CITY='京都市伏見区 京都市山科区 大阪市西区 堺市西区 東京都足立区 東京都大田区 名古屋市熱田区 神戸市長田区 北九州市小倉北区 広島県安芸郡 静岡県菊川市 岐阜市 一宮市 寝屋川市 愛媛県四国中央市 奈良県橿原市 和歌山県御坊市 滋賀県草津市 福岡市博多区 岡山県倉敷市 横浜市鶴見区 札幌市東区 金沢市 新潟市中央区 仙台市青葉区 高松市 姫路市 豊田市 東大阪市 尼崎市'.split()
-TOWN='朱鷺町 雲井浜 霧ヶ谷 月見原 千歳森 鈴懸町 灯台前 花筏 北雁木 南白浜 風待町 露草 星ヶ辻 梅ヶ枝町 雁ノ洲 松籟町'.split(); NO='一 二 三 四 五 六 七 八 九 十 十一 十二 十四 十六 二十 二十三'.split()
+TOWN='朱鷺町 雲井浜 霧ヶ谷 月見原 千歳森 鈴懸町 灯台前 花筏 北雁木 南白浜 風待町 露草 星ヶ辻 梅ヶ枝町 雁ノ洲 松籟町 西新町 本町 東町 中町 南町 栄町 緑ヶ丘 旭町 若宮町 大手町 寺町 鍛冶屋町 魚屋町 紺屋町 米屋町 瓦町 川端 堤下 上之段 下之段 北浦 南浦 中ノ島 古市 新田 池ノ内 森ノ下 山ノ根 井ノ口 天神下 桜木 松ヶ枝 竹ノ内 梅園 柳町 杉谷 藤ノ木 桐ヶ丘 栗林 桑畑'.split(); NO='一 二 三 四 五 六 七 八 九 十 十一 十二 十四 十六 二十 二十三'.split()
 FIRM='ともしび堂 朝霧海運 露草製菓 星合建具 水無瀬電気 しののめ商店 月瀬醸造 北斗灯器 千羽染物 潮見坂倉庫 霞台印刷 鹿鳴木工所 みかさ農園 青葉谷工務店 鳴海川刃物 ほしみ水産 雪椿酒造 白樺精機 播磨灯瓦 雲母坂織物 遠音楽器 あさなぎ建設 花背興業 宵待プロパン 八重垣工業 波留間測量設計 梛ノ木不動産 ヒノデ化成 カナリヤ電機 トキワ運輸 みなとや製麺 アサヒナ鋼材 サンライト工芸 つきみ観光'.split()
-PRE='朱鷺 雲井 霧ヶ谷 月見原 千歳森 花筏 雁木 風待 露草 梅ヶ枝 松籟 有明 蛍谷 若草野 白露 山吹 浅葱 茜雲 銀杏坂 柊 桔梗屋 水鏡 遠雷 初音 帆影 紅葉谷 篝火 綾部川 瑠璃 竹生野 北辰堂 玉響 花背 常盤野 汐入 稲荷坂下 早蕨 結城野 日和 鈴虫'.split(); SUF='建設 工務店 商店 産業 製作所 食品 運送 電業 鉄工 印刷 興業 工芸 米穀 石材 内装 設備工業 青果 酒店 薬局 歯科医院 不動産 製材所 塗装 精機'.split()
-SUR='雨森 霜鳥 卯月野 花咲 東雲 水無瀬 早乙女 鈴懸 月岡 朝比奈 稲葉 若狭 榊原 橘 葛城 篠宮 梶原 望月 有馬 大庭 三枝 宇佐見 本庄 近江 深草'.split(); GIV='健一 千尋 明 直美 昭夫 和子 誠二 洋子 進 恵美 武 幸子 一郎 政子 浩 勝巳 正孝 絹江 慎太郎 秋光 貞夫 悦子 利夫 義昭 久美'.split(); TITLE=('代表取締役','代表取締役','取締役社長','税理士','会長','店主')
-def givers(n,seed,used):
-    """n different givers; no firm and no name comes twice on any sheet, a tax adviser signs for himself and not for a factory"""
-    r=np.random.default_rng(seed); c=lambda l:str(l[int(r.integers(len(l)))]); L=[]; F=[]; N_=[]; T_=[]
+SUF='建設 工務店 商店 産業 製作所 食品 運送 電業 鉄工 印刷 興業 工芸 米穀 石材 内装 設備工業 青果 酒店 薬局 歯科医院 不動産 製材所 塗装 精機'.split()
+SUR='佐藤 鈴木 高橋 田中 伊藤 渡辺 山本 中村 小林 加藤 吉田 山田 佐々木 山口 松本 井上 木村 林 斎藤 清水 山崎 森 池田 橋本 阿部 石川 山下 中島 石井 小川 前田 岡田 長谷川 藤田 後藤 近藤 村上 遠藤 青木 坂本 斉藤 福田 太田 西村 藤井 金子 岡本 藤原 中野 三浦 原田 中川 松田 竹内 小野 田村 中山 和田 石田 森田 上田 原 内田 柴田 酒井 宮崎 横山 高木 安藤 宮本 大野 小島 谷口 今井 工藤 高田 増田 丸山 杉山 村田 大塚 新井 小山 平野 藤本 河野 上野 野口 武田 松井 千葉 菅原 岩崎 久保 木下 佐野 野村 松尾 菊地 市川 杉本 古川 大西 島田 水野 桜井 高野 渡部 吉川 山内 西田 飯田 菊池 西川 小松 北村 安田 五十嵐 川口 平田 関 中田 服部 岩田 東 土屋 川崎 福島 本田 辻 樋口 秋山 田口 永井 山中 中西 吉村 川上 石原 大橋 松岡 馬場 浜田 森本 星野 矢野 浅野 大久保 松下 吉岡 小池 野田 荒木 松浦 大谷 内藤 熊谷 黒田 尾崎 永田 川村 望月 松村 田辺 菅野 荒井 平井 堀 大島 西山 早川 栗原 広瀬 横田 石橋 岩本 萩原 片山 関口 宮田 大石 本間 須藤 高山 岡崎 小田 吉野 鎌田 伊東 上原 篠原 小西 松原 福井 古賀 大森 成田 南 小泉 内山 桑原 川島 奥村 沢田'.split()
+GIV='健一 明 直美 昭夫 和子 誠 洋子 進 恵美 武 幸子 一郎 政子 浩 正 絹子 慎太郎 秋男 悦子 利夫 義昭 久美子 茂 実 清 勝 博 隆 修 豊 弘 稔 薫 昇 勇 剛 学 満 守 治 功 薫子 由美子 京子 節子 恵子 美智子 裕子 陽子 敏子 順子 文子 弘子 信子 静江 千代子 富美子 久子 君子 正子 光子 春子 孝子 良子 澄子 芳江 典子 明美 真由美 智子 直子 純子 礼子 幸一 健二 浩二 雅之 哲也 達也 和也 大輔 拓也 翔太 直樹 秀樹 俊介 康夫 正雄 義男 辰男 勝利 信夫 忠 孝 敏夫 安弘 英明 邦彦 和彦 正彦 伸一 隆志 光男 三郎 二郎 洋一 誠一 賢治 宏 晃 保 徹 聡 淳 真一 裕之 克己 晴美 美穂 香織 絵里 麻衣 里美 里香 奈緒 彩 愛 亮 翼 悟 司 哲夫 一夫 栄一 栄子 喜代子 みどり さゆり'.split()
+PRE='霧ヶ谷 雁木 梅ヶ枝 有明 蛍谷 若草野 白露 山吹 浅葱 茜雲 銀杏坂 柊 桔梗屋 水鏡 遠雷 帆影 紅葉谷 篝火 綾部川 瑠璃 竹生野 北辰堂 玉響 花背 常盤野 汐入 結城野 日和 鈴虫 雲取坂 峰見 小夜川 暁町 苔清水 霞ヶ浜 鳴滝口 雪見坂 花見山下 潮路 汐見坂 灯台前 椿坂 楓ヶ丘 柚木坂 欅台 楠木坂 藤棚 菖蒲池口 紫野東 萩の里 葛ヶ谷 笹舟 竹林坂 苗代 稲穂坂 麦畑 川霧 朝靄 夕凪 三日月坂 水車前 石段下 坂ノ上 辻ノ前 渡し場 宿場前 一本松 二ツ池 三本杉 四ツ辻 五軒町 六地蔵口 七曲り 八幡坂 九十九谷 十国台 大和路 中央西 協和北 朝日坂 第一東 西都 東都北 京南 洛東 洛西口 伏水 醍醐野 宇治川端 鴨東 桂坂 嵯峨野西 北山杉 東山口 三条東 大宮通 堀川端 烏丸北 河原町南 木津川西 淀川東 生駒台 葛城山 吉野川端 湖南 湖東 近江路 摂津北 河内野 泉州路 播州 但馬路 丹波口 若狭路 越前屋 加賀路 能登屋 信濃路 甲州屋 駿河台南 三河路 伊勢路 紀州路 阿波屋 讃岐路 伊予路 土佐路 備前屋 安芸路 長門屋 肥後路 日向路 石見路 出雲路 因幡屋 伯耆路 仙北 会津口 武蔵野南 相模路 房総路 つくば野'.split()
+SUF='建設 工務店 商店 産業 製作所 食品 運送 電業 鉄工 印刷 興業 工芸 米穀 石材 内装 設備 青果 酒店 薬局 歯科医院 不動産 製材所 塗装 精機 商事 水産 製麺 測量 造園 紙業 倉庫 自動車 硝子 畳店 茶舗 製菓 会計事務所 接骨院 写真館 寝具 呉服店 金物店 楽器 眼鏡 電気工事 板金 左官 鋼材 化成 織物'.split()
+KNOWN='山口智子 中山美穂 石川さゆり 原節子 田中裕子 田中美智子 森光子 松本薫 吉田茂 三浦大輔 松井秀樹 中村俊介 木村拓也 桜井翔太 野村克己 高橋大輔 上原浩二 関口宏 加藤茂 萩原健一 尾崎豊 福田康夫 石原慎太郎 斎藤隆 渡辺明 鈴木一郎 山本勇 大谷翔太 伊藤博 小池百合子 佐藤浩 山田孝 岡田奈緒 吉田豊 田村亮 中島哲也 松本隆 岡本信子 高田純子 加藤剛 中村大輔 石田彩'.split()      # pairs that belong to somebody well known are not written
+class Stock:
+    """one stock of words for all sheets: what has been drawn does not come back before everything else has been used"""
+    def __init__(s,words,seed): s.w=list(dict.fromkeys(words)); s.r=np.random.default_rng(seed); s.q=[]
+    def __call__(s):
+        if not s.q: s.q=[s.w[i] for i in s.r.permutation(len(s.w))]
+        return s.q.pop()
+ST=dict(sur=Stock(SUR,5001),giv=Stock(GIV,5002),pre=Stock(PRE,5003),suf=Stock(SUF,5004),town=Stock(TOWN,5005),city=Stock(CITY,5006))
+def person():
+    while True:
+        a,b=ST['sur'](),ST['giv']()
+        if a+b not in KNOWN: return a+b
+def givers(n,seed,used=None):
+    """n different givers; no surname, given name or firm word comes twice on a sheet or on two sheets that stand side by side"""
+    r=np.random.default_rng(seed); c=lambda l:str(l[int(r.integers(len(l)))]); L=[]
     while len(L)<n:
-        ct=c(CITY); town=ct+(c(TOWN)+(c(NO)+('ノ' if r.random()<.5 else '番')+c(NO)+('' if r.random()<.5 else '号') if r.random()<.6 else '') if r.random()<.75 else ''); town=town.replace('番'+'号','番'); firm=c(FIRM) if r.random()<.25 else c(PRE)+c(SUF); name=c(SUR)+c(GIV)
-        if firm in used or name in used or ct in T_[-6:]: continue
-        used|={firm,name}
-        f=r.random(); fm=('株式会社'+firm if f<.35 else firm+'㈱' if f<.5 else '㈲'+firm if f<.65 else '有限会社'+firm if f<.75 else firm); fm=firm if firm.endswith(('医院','薬局','酒店','商店')) else fm; q=r.random(); F.append(firm); N_.append(name); T_.append(ct)
-        L.append('{'+town+'}|'+(fm+'|{'+c(('代表取締役','代表取締役','取締役社長','会長','店主'))+'}|'+name if q<.30 else fm+'|'+name if q<.55 else fm if q<.72 else name if q<.84 else '{税理士}|'+name if q<.88 else name+'・'+c(GIV) if q<.95 else name+'|家族一同'))
+        town=ST['city'](); k=r.random()
+        if k<.75: town+=ST['town']()+(c(NO)+('ノ' if r.random()<.5 else '番')+c(NO)+('' if r.random()<.5 else '号') if r.random()<.6 else '')
+        town=town.replace('番号','番'); q=r.random(); fm=''
+        if q<.70:
+            fm=ST['pre']()+ST['suf'](); f=r.random()
+            if not fm.endswith(('医院','薬局','酒店','商店','茶舗','畳店','呉服店','金物店','写真館','接骨院','会計事務所')): fm='株式会社'+fm if f<.38 else '㈱'+fm if f<.46 else fm+'㈱' if f<.56 else '㈲'+fm if f<.72 else '有限会社'+fm if f<.82 else fm
+        L.append('{'+town+'}|'+(fm+'|{'+c(('代表取締役','代表取締役','取締役社長','会長','店主'))+'}|'+person() if q<.28 else fm+'|'+person() if q<.48 else fm if q<.70 else person() if q<.86 else '{税理士}|'+person() if q<.89 else person()+'・'+ST['giv']() if q<.95 else person()+'|家族一同'))
     return L
-SHEETS=dict(donor=(0,8),donor_31=(31,0),donor_04=(4,0),donor_03=(3,0))      # one sheet for every picture that stands beside a photograph, none shares a line with another
+SHEETS=dict(donor_15=(15,0),donor_31=(31,0),donor_03=(3,0),donor=(0,8),donor_04=(4,0))      # one sheet for every picture that stands beside a photograph, none shares a line with another
 if __name__=='__main__':
     def sheet(name,S,NM,RO): Image.fromarray(S).save(TEX+'/sign_%s.png'%name,compress_level=4); Image.fromarray(NM).save(TEX+'/sign_%s_n.png'%name,compress_level=4); Image.fromarray(RO).save(TEX+'/sign_%s_r.png'%name,compress_level=4)
     blank=lambda h,w:(np.zeros((h,w,4),'u1'),np.full((h,w,3),(128,128,255),'u1'),np.full((h,w),50,'u1')); N=512; it={}; nc,nr=12,5; w,h=192,1344; want=sys.argv[1:] or ['honou',*SHEETS]; U1,U2=set(),set(); TEXT={n:(dates(nc*nr,90+a,b,U1),givers(nc*nr,500+a,U2)) for n,(a,b) in SHEETS.items()}
@@ -76,7 +93,7 @@ if __name__=='__main__':
         if name not in want: continue
         D_,G_=TEXT[name]; S,NM,RO=blank(nr*h,nc*2*w); r=np.random.default_rng(60+sd)
         for k in range(nc*nr):
-            c,rw=k%nc,k//nc; y=(nr-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.5,.25,.25)))]; a,pa=column(D_[k]+('吉日' if r.random()<.86 else '{%s日}'%str(r.choice(['三','八','十一','十五','二十一','二十五'])))+'|'*int(r.random()<.35)+'建之',w,h*r.uniform(.72,.92),12,w*r.uniform(.60,.78),seed=3000+k+100*sd); b,pb=column(G_[k],w,h,12,w*r.uniform(.56,.92),seed=4000+k+100*sd); age=float(r.beta(.7,1.6))
+            c,rw=k%nc,k//nc; y=(nr-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.5,.25,.25)))]; a,pa=column(D_[k]+('吉日' if r.random()<.86 else '{%s日}'%str(r.choice(['三','八','十一','十五','二十一','二十五'])))+'|'*int(r.random()<.35)+'建之',w,h*r.uniform(.72,.92),12,w*r.uniform(.60,.78),seed=3000+k+100*sd); b,pb=column(G_[k],w,h,12,w*r.uniform(.56,.92),seed=4000+k+100*sd); age=float(.78*r.beta(.75,1.6))
             for x,(im,p) in enumerate(((a,pa),(b,pb))): C,M_,Q=carve(im,.14/w,100+2*k+x+1000*sd,p*.14/w,.009,age); v=np.s_[y:y+C.shape[0],(2*c+x)*w:(2*c+x+1)*w]; S[v],NM[v],RO[v]=C,M_,Q
         sheet(name,S,NM,RO); print(name,G_[:4],D_[:4],flush=True)
     f=TEX+'/signs.json'; J=json.load(open(f)) if os.path.exists(f) else {}; J['honou']=dict(file='sign_honou.png',n='sign_honou_n.png',r='sign_honou_r.png',sdf=1,px=[4*N,2*N],items=it,alpha=True,rough=.2); J.update({d:dict(file='sign_%s.png'%d,n='sign_%s_n.png'%d,r='sign_%s_r.png'%d,sdf=1,px=[nc*2*w,nr*h],items={'date':dict(uv=[0,0,.5,1],w=.14,h=.98),'giver':dict(uv=[.5,0,1,1],w=.14,h=.98)},alpha=True,strips=[nc,nr],rough=.2) for d in SHEETS}); json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f)

@@ -21,14 +21,14 @@ def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_
     L=xt+over; h1=r*1.45; d1=r*1.02; h2=r*1.05; d2=r*1.24; h1,d1,h2,d2=size or ((h1,d1,h2,d2) if big else (r*1.46,r*.80,r*.95,r*1.07)); ks=33 if q>.5 else 13
     def lintel(z0,hh,dd,LL,mat,slope,roof,bev):
         """curved bar with slanting ends; roof = how much the upper side falls off to front and back"""
-        u=np.linspace(-1,1,ks); up=rise*(np.abs(u)**bow)*(LL/(xt+.4)); b=bev; f=np.array([(-dd+b,0),(dd-b,0),(dd,b),(dd,hh-roof-b),(dd-b*.8,hh-roof+b*.2),(0,hh),(-dd+b*.8,hh-roof+b*.2),(-dd,hh-roof-b),(-dd,b)]); w=np.r_[f,f[:1]]; a_,b_=smooth_line(w,50); a_,b_=-a_,-b_; c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(w,axis=0),axis=1))]
+        u=np.linspace(-1,1,ks); up=rise*(np.abs(u)**bow)*(LL/(xt+.4)); b=bev; f=np.array([(-dd+b,0),(dd-b,0),(dd,b),(dd,hh-roof-b),(dd-b*.8,hh-roof+b*.2),(0,hh),(-dd+b*.8,hh-roof+b*.2),(-dd,hh-roof-b),(-dd,b)]); w=np.r_[f,f[:1]]; a_,b_=plank_line(w); a_,b_=-a_,-b_; c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(w,axis=0),axis=1))]
         for i in range(len(w)-1):
             P=np.stack([np.stack([u*LL+np.sign(u)*(np.abs(u)**8)*slope*(w[j,1]),np.full(ks,-w[j,0]),z0+up+w[j,1]*(1+.10*np.abs(u)**4)],-1) for j in (i,i+1)]); N=np.stack([np.tile((0,-q_[0],q_[1]),(ks,1)) for q_ in (a_[i],b_[i])]); UV=np.stack([np.broadcast_to([[c[i]],[c[i+1]]],(2,ks)),np.broadcast_to(u*LL,(2,ks))],-1); T=grid_tri(2,ks); V=P.reshape(-1,3); fl=np.cross(V[T[0,1]]-V[T[0,0]],V[T[0,2]]-V[T[0,0]])@N[0,0]<0; m.add('solid',V,T[:,::-1] if fl else T,UV.reshape(-1,2),mat,nrm=N.reshape(-1,3),**(k if mat==beam else {}),size=(1.6*moss if mat==top else 1,1))
         from shapely.geometry import Polygon
         for e in (-1,1):
             for t in tris(Polygon(f)): P=np.c_[e*(LL+slope*t[:,1]),-t[:,0],z0+rise*(LL/(xt+.4))+t[:,1]*1.1]; no=unit(A(e,0,-slope)); fl=np.cross(P[1]-P[0],P[2]-P[0])@no<0; m.add('solid',P[::-1] if fl else P,[(0,1,2)],t[::-1] if fl else t,mat,nrm=no,**(k if mat==beam else {}))
     lintel(H,h1,d1,L,beam,.34,0.,.005); lintel(H+h1+.002,h2,d2,L+(r*1.05 if big else r*2.1),top,.42,r*.42,.007)
-    zn=H-nuki; hn=band or r*(1.25 if big else 1.92); tn=r*(.36 if big else .33); xn=reach or px(zn)+over*(.62 if big else .98); block(m,(-xn,-tn,zn),(xn,tn,zn+hn),beam,bev=.004,**k)
+    zn=H-nuki; hn=band or r*(1.25 if big else 1.92); tn=r*(.36 if big else .33); xn=reach or px(zn)+over*(.62 if big else .98); block(m,(-xn,-tn,zn),(xn,tn,zn+hn),beam,bev=.004,along=True,**k)
     for s in (-1,1):      # two wedges at each post, driven in from both sides
         for e in (-1,1):
             x0=s*px(zn)+e*r*.90; w=r*(1.05 if big else 2.1); from_=Polygon_([(x0,0),(x0+e*w,0),(x0+e*w*.97,r*.10),(x0,r*(.52 if big else .62))]); plate(m,from_,tn*1.5,paint,bev=.003,M=move(0,tn*.75,zn+hn+.0005)@turn('x',90),**k)

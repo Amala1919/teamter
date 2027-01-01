@@ -14,17 +14,50 @@ def sun(az,el,power,angle,color=(1,.90,.78)):
     def f(k=None):
         import bpy; from rk import sunvec; from mathutils import Vector; l=bpy.data.lights.new('haze','SUN'); l.energy=power; l.angle=np.radians(angle); l.color=color; o=bpy.data.objects.new('haze',l); o.rotation_euler=Vector(sunvec(az,el)).to_track_quat('Z','Y').to_euler(); bpy.context.scene.collection.objects.link(o)
     return f
-def flecks(shot,az,el,L):
-    """sun that finds its way between two roofs and lies on a post as a thin bent line (the slits themselves are too fine to be measured): (pixel of the photograph, width, length in m, slant in degrees, W/m2, softness in degrees, colour)"""
+def panel(way,s0,d0,s1,d1,L,w=.12,h=1.5,z=1.15,col=(1,1,1),then=None):
+    """a bright opening behind the photographer, as the glossy posts mirror it: upright strip w x h at (s0,d0), looking towards (s1,d1); L = its brightness (an overcast sky has 6.5)"""
     def f(k=None):
-        import bpy,own; from rk import sunvec; from mathutils import Vector; C,line,v=own.cam(shot); u=np.array(sunvec(az,el))
-        for (x,y),w,l,tilt,E,soft,col in L:
-            d=C.f*C.F+C.r*(x-C.c[0])-C.u*(y-C.c[1]); d/=np.linalg.norm(d); P=C.p+d*np.arange(.2,9,.01)[:,None]; _,dd=line.sd(P[:,:2]); i=np.flatnonzero(np.abs(dd)>.77); q=P[i[0]] if len(i) else P[300]; q=q-d*.03
-            a=bpy.data.lights.new('fleck','AREA'); a.shape='RECTANGLE'; a.size=w; a.size_y=l; a.spread=np.radians(soft); a.energy=E*w*l; a.color=col; o=bpy.data.objects.new('fleck',a); o.location=Vector(q+u*.62); o.rotation_euler=(Vector(u).to_track_quat('Z','Y')@__import__('mathutils').Quaternion((0,0,1),np.radians(tilt))).to_euler(); o.visible_camera=False; o.visible_glossy=False; bpy.context.scene.collection.objects.link(o)
+        import bpy,plan; from mathutils import Vector; l=getattr(plan,way); p=l.at(s0,d0)[0][0]; q=l.at(s1,d1)[0][0]; g=float(plan.ground([p])[0]); a=bpy.data.lights.new('panel','AREA'); a.shape='RECTANGLE'; a.size=w; a.size_y=h; a.energy=L*np.pi*w*h; a.color=col; o=bpy.data.objects.new('panel',a); o.location=(*p,g+z); o.rotation_euler=Vector((*(p-q),0)).to_track_quat('Z','Y').to_euler(); o.visible_camera=False; bpy.context.scene.collection.objects.link(o); then and then(k)
     return f
-SUN_,GLOW_=(1.,.84,.70),(1.,.55,.30)
-FLECKS31=[((1112,118),.005,.17,26,90,.7,SUN_),((1192,206),.0055,.13,-35,95,.7,SUN_),((1127,632),.004,.13,-22,80,.7,SUN_),((1201,812),.007,.19,-26,95,.8,SUN_),((1052,505),.004,.10,-15,80,.8,SUN_),((962,640),.006,.11,-12,90,.9,SUN_),((905,262),.010,.09,10,100,.9,SUN_),((1188,742),.05,.06,0,42,45,GLOW_),((1012,214),.05,.09,0,36,45,GLOW_)]
-SHOT=dict(qt_15=cam('qt_15',sheet='donor_04',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,3.)),wet=0.,strip=26,near=24,extra=30,props=40,leaves=30,gloss=dict(coat=.10,rough=.12,ink=.5,foot=.05),floor=dict(dry=1,mortar=(.6,.66,.72),tint=(.84,.80,.70)),swap=dict({k:'strip_lit' for k in ('strip_bare','strip_open','strip_thin','strip_mid','strip_full')},**{'crumbs_':'crumblit_'})),
- qt_31=cam('qt_31',light='hiru',more=flecks('qt_31',234.5,24.,FLECKS31),wet=0.,sky=dict(az=234.5,el=35,tint=(1.,.93,.80)),sunny=lambda:(right(65.),234.5,3.5,40),gloss=dict(coat=.22,rough=.09,ink=.42,foot=.05),floor=dict(dry=1,tint=(.56,.58,.64)),sheet='donor_31',swap=dict({'torii/s9':'torii/s8','torii/s0':'torii/s5'},**{k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid','strip_full')})),
- qt_04=cam('qt_04',sheet='donor_04',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,-3.)),skip=over('LEFT',1.,10.,-2.5,4.),wet=0.,f=18.,focus=12.4,gloss=dict(coat=.15,rough=.2,ink=.5,foot=.05),strip=32,near=30,floor=dict(dry=1,mortar=(.42,.52,.62),tint=(.96,1.06,.97)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}),
- qt_03=cam('qt_03',sheet='donor_03',light='kumori',sky=dict(cover=1.,glow=(.998,.066)),more=sun(106.,47.,62.,2.0),sunny=lambda:(__import__('plan').LEFT.at(79.5)[0][0],106.,3.4,60),skip=over('LEFT',72.,80.,0.,6.5)+over('LEFT',80.,84.,0.,9.)+over('END',1.,12.,0.,11.),wet=0.,strip=26,near=24,extra=40,gloss=dict(ink=.55,foot=.1,inkspec=.18),floor=dict(dry=1,tint=(.575,.60,.585)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}))
+def glow(shot,posts,beams,col=(1.,.70,.40),then=None):
+    """sun that stands in the gaps of the left wall and is thrown from lacquer to lacquer: a thin strip of light in the gap before post i (flank towards the gap yellow, the rest deep red), one under the beam before beam i. Numbers i as in own_data.json, W measured against the photograph (own_glow.json)"""
+    def f(k=None):
+        import bpy,own; from mathutils import Vector; K,line,mid,W,v=own.seen(shot); link=bpy.context.scene.collection.objects.link; S={x['key']:x for x in K}; o_=sorted(K,key=lambda x:-x['s']); g=float(own.ground([line.at(v[0]-1.)[0][0]])[0])
+        F=own.flanks(shot); Z_=Vector((0,0,1))
+        for i,P in posts.items():
+            L=F.get('L%s'%i,[])
+            for (p0,e0,*_),(p1,e1,*_) in zip(L[:-1],L[1:]):      # strips that follow the lean of the post, a hand's breadth in front of it on the line of sight, so none stands inside another post
+                p=(p0+p1)/2; e=(e0+e1)/2; q=p+e*.034; h=p1-p0; l=float(np.linalg.norm(h)); a=bpy.data.lights.new('gap','AREA'); a.shape='RECTANGLE'; a.size=.010; a.size_y=l; a.energy=P*l; a.color=col; a.spread=np.radians(140); z_=Vector(e-h*(e@h)/l**2).normalized(); y_=Vector(h/l); x_=y_.cross(z_); o=bpy.data.objects.new('gap',a); o.matrix_world=__import__('mathutils').Matrix([(x_[j],y_[j],z_[j],q[j]) for j in range(3)]+[(0,0,0,1)]); o.visible_camera=False; o.visible_glossy=False; link(o)
+        for i,P in beams.items():
+            x=S.get('L%s'%i)
+            if not x or P<=0: continue
+            s=x['s']+.15; q,t=line.at(s,-mid-.30); z=float(own.ground([line.at(s)[0][0]])[0]); a=bpy.data.lights.new('under','AREA'); a.shape='RECTANGLE'; a.size=.55; a.size_y=.03; a.energy=P; a.color=col; o=bpy.data.objects.new('under',a); o.location=(*q[0],z+x['nuki']-.07); d_=Vector((t[0][0]*.72,t[0][1]*.72,-.69)); o.rotation_euler=d_.to_track_quat('Z','Y').to_euler(); o.visible_camera=False; o.visible_glossy=False; link(o)
+        then and then(k)
+    return f
+GLOW31=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/own_glow.json'))
+def seep(shot,geos,x0,x1,posts,col=(1.,.86,.66),then=None):
+    """like glow(), but soft, for an overcast day and for pieces that hold many torii: posts = {number from near to far (own.edges): W per metre}"""
+    def f(k=None):
+        import bpy,own; from mathutils import Vector,Matrix; R=own.edges(shot,geos,x0,x1)
+        for i,P in posts.items():
+            L=R[i] if i<len(R) else []
+            for (p0,e0,_),(p1,e1,_) in zip(L[:-1],L[1:]):
+                p=(p0+p1)/2; e=(e0+e1)/2; q=p+e*.055; h=p1-p0; l=float(np.linalg.norm(h)); a=bpy.data.lights.new('gap','AREA'); a.shape='RECTANGLE'; a.size=.03; a.size_y=l; a.energy=P*l; a.color=col; a.spread=np.radians(150); z_=Vector(e-h*(e@h)/l**2).normalized(); y_=Vector(h/l); x_=y_.cross(z_); o=bpy.data.objects.new('gap',a); o.matrix_world=Matrix([(x_[j],y_[j],z_[j],q[j]) for j in range(3)]+[(0,0,0,1)]); o.visible_camera=False; o.visible_glossy=False; bpy.context.scene.collection.objects.link(o)
+        print('seep: posts found',len(R),flush=True); then and then(k)
+    return f
+def flecks(shot,az,el,L,more=()):
+    """sun that finds its way between two roofs and lies on a post as a thin bent line (the slits themselves are too fine to be measured). L: (pixel of the photograph, width and length of the beam in m, slant in degrees, W/m2, colour); more: sun thrown back from below, (way, s, d, height, size, W, colour)"""
+    def f(k=None):
+        import bpy,own; from rk import sunvec; from mathutils import Vector,Quaternion; C,line,v=own.cam(shot); u=np.array(sunvec(az,el)); link=bpy.context.scene.collection.objects.link; D=.62
+        for (x,y),w,l,tilt,E,col in L:
+            d=C.f*C.F+C.r*(x-C.c[0])-C.u*(y-C.c[1]); d/=np.linalg.norm(d); P=C.p+d*np.arange(.2,9,.01)[:,None]; _,dd=line.sd(P[:,:2]); i=np.flatnonzero(np.abs(dd)>.77); q=P[i[0]] if len(i) else P[300]; q=q-d*.03
+            a=bpy.data.lights.new('fleck','SPOT'); a.spot_size=2*np.arctan(l/2/D); a.spot_blend=.80; a.shadow_soft_size=.0012; a.energy=E*4*np.pi*D*D; a.color=col; o=bpy.data.objects.new('fleck',a); o.location=Vector(q+u*D); o.scale=(w/l,1.,1.); o.rotation_euler=(Vector(u).to_track_quat('Z','Y')@Quaternion((0,0,1),np.radians(tilt))).to_euler(); link(o)
+        for way,s,d_,h,size,W_,col in more:
+            import plan; l_=getattr(plan,way); q=l_.at(s,d_)[0][0]; a=bpy.data.lights.new('bounce','AREA'); a.size=size; a.spread=np.radians(115); a.energy=W_; a.color=col; o=bpy.data.objects.new('bounce',a); o.location=(*q,float(plan.ground([q])[0])+h); o.rotation_euler=(np.pi,0,0); o.visible_camera=False; o.visible_glossy=False; link(o)
+    return f
+SUN_,GLOW_=(1.,.92,.86),(1.,.55,.30)
+FLECKS31=[((1108,112),.0024,.10,14,300,SUN_),((1184,200),.0028,.10,17,300,SUN_),((1124,628),.0028,.10,15,280,SUN_),((1194,806),.0034,.13,16,300,SUN_),((1048,498),.0022,.07,12,180,SUN_),((958,632),.0026,.08,10,180,SUN_),((905,262),.0035,.07,-8,220,SUN_)]
+SHOT=dict(qt_15=cam('qt_15',more=seep('qt_15',('fork_L',),8,400,{0:.05,1:.07,4:.11,5:.07,6:.10,9:.06,10:.06},then=panel('LEFT',13.3,-.34,9.5,.3,15.,.13,1.7)),dim={'torii_stone':(.50,.55,.47),'torii/fork_L':(1.,.86,.92),'torii/s':(1.,.84,.90),'plants/strip_lit':(.62,.57,.56),'plants/crumblit':(.85,.82,.80)},sheet='donor_15',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,3.)),wet=0.,strip=26,near=24,extra=30,props=40,leaves=30,gloss=dict(ink=.17,inkspec=.5,inkn=1.1),floor=dict(dry=1,soft=.42,mortar=(.6,.66,.72),tint=(.80,.86,.76)),swap=dict({k:'strip_lit' for k in ('strip_bare','strip_open','strip_thin','strip_mid','strip_full')},**{'crumbs_':'crumblit_'})),
+ qt_31=cam('qt_31',light='hiru',more=glow('qt_31',GLOW31['posts'],GLOW31['beams'],then=flecks('qt_31',234.5,24.,FLECKS31)),wet=0.,sky=dict(az=234.5,el=35,tint=(1.,.93,.80)),sunny=lambda:(right(65.),234.5,3.5,40),gloss=dict(ink=.30,inkspec=.4,inkn=.7),floor=dict(dry=1,contrast=.75,tint=(.56,.58,.64),relief=1.9),sheet='donor_31',swap=dict({'torii/s9':'torii/s8','torii/s0':'torii/s5'},**{k:'strip_dim' for k in ('strip_bare','strip_open','strip_thin','strip_mid','strip_full')})),
+ qt_04=cam('qt_04',sheet='donor_04',light='kumori',sky=dict(cover=1.,glow=aside('LEFT',9.,-3.)),skip=over('LEFT',1.,10.,-2.5,4.),wet=0.,f=18.,focus=12.4,gloss=dict(ink=.3,inkspec=.4,inkn=.9),strip=32,near=30,floor=dict(dry=1,mortar=(.42,.52,.62),tint=(.96,1.06,.97)),swap={k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')}),
+ qt_03=cam('qt_03',sheet='donor_03',light='kumori',sky=dict(cover=1.,glow=(.998,.066)),more=sun(106.,47.,44.,2.0,(1.,.93,.90)),sunny=lambda:(__import__('plan').LEFT.at(79.5)[0][0],106.,3.4,60),skip=over('LEFT',72.,80.,0.,6.5)+over('LEFT',80.,84.,0.,9.)+over('END',1.,12.,0.,11.),wet=0.,strip=26,near=24,extra=40,gloss=dict(ink=.45,inkspec=.05,inkn=.5),floor=dict(dry=1,tint=(.575,.60,.585)),swap=dict({k:'strip_dry' for k in ('strip_bare','strip_open','strip_thin','strip_mid')},**{'torii/s11':'torii/s12','torii/s15':'torii/s2','torii/s14':'torii/s3','torii/s5':'torii/s4','torii/s8':'torii/s7'})))

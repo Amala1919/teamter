@@ -47,7 +47,7 @@ function show(){
 }
 function end(){
  const ok=Q.filter((q,i)=>st.a[i]===key(q)).length,miss=Q.length-ok;$('#n').textContent='結果';$('#bar i').style.width='100%';
- $('#m').innerHTML=`<div id="score">${Q.length}組中 ${ok}組 正解</div><p id="say">${miss*2>=Q.length?'まちがいが半分以上です。約束の基準では完成になります。':'まだ見分けられています。どこで分かったか、会話で教えてください。'}</p>`+Q.map((q,i)=>`<section class="res"><h2>${i+1}. ${esc(q.t)}　${st.a[i]===key(q)?'正解':'まちがい'}</h2>${[0,1].map(s=>`<div><img src="img/${esc(q.f[s])}" width="${q.w}" height="${q.h}" alt=""><small>${s===key(q)?'<b>実写</b>':'モデル'}${st.a[i]===s?'（選んだ方）':''}</small></div>`).join('')}<p>写真：${esc(q.c)}（${esc(q.l)}）、切り抜きと縮小をしています。${q.u?`<a href="${esc(q.u)}">出典</a>`:''}</p></section>`).join('')+`<nav><button id="again">最初から</button></nav>`;
+ $('#m').innerHTML=`<div id="score">${Q.length}組中 ${ok}組 正解</div><p id="say">${miss*2>=Q.length?'まちがいが半分以上です。約束の基準では完成になります。':'まだ見分けられています。どこで分かったか、会話で教えてください。'}</p>`+Q.map((q,i)=>`<section class="res"><h2>${i+1}. ${esc(q.t)}　${st.a[i]===key(q)?'正解':'まちがい'}</h2>${[0,1].map(s=>`<div><img src="img/${esc(q.f[s])}" width="${q.w}" height="${q.h}" alt=""><small>${s===key(q)?'<b>実写</b>':'モデル'}${st.a[i]===s?'（選んだ方）':''}</small></div>`).join('')}<p>写真：${esc(q.c)}（${esc(q.l)}）、切り抜きと縮小をしています。${q.u?`<a href="${esc(q.u)}">出典</a>`:''}${q.m?`<br>モデル：${esc(q.m)}`:''}</p></section>`).join('')+`<nav><button id="again">最初から</button></nav>`;
  $('#again').onclick=()=>{st={i:0,a:[]};save();show();scrollTo(0,0)};
 }
 const go=d=>{fetch('pairs.json').then(r=>r.json()).then(j=>{Q=j;if(d&&Array.isArray(d.a)&&d.a.length<=Q.length)st={i:Math.min(d.i|0,Q.length),a:d.a};st.i<Q.length?show():end()}).catch(()=>{$('#m').innerHTML='<p class="h">画像を読み込めませんでした。ページを開き直してください。</p>'})};
