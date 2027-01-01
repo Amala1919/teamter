@@ -42,7 +42,7 @@ def notice(lines,w,h,size,head=None,seed=0):
     return a
 put('notice',ink(notice(['境内のご案内','本殿|まっすぐ先','千本鳥居|石段の上','奥社奉拝所|鳥居の先','山上の御社|歩いて二時間','足もとに気をつけて','お進みください'],1024,768,57,seed=20),(.045,.04,.04)),2048,0,.9,.675)
 put('keep_right',ink(notice(['お願い','鳥居の中は右側をお通りください','火の気はご遠慮ください'],512,768,42,seed=40),(.045,.04,.04)),3072,0,.4,.6)
-ro=np.zeros((256,512)); [ro.__setitem__((slice(0,256),slice(x,x+230)),np.maximum(ro[:,x:x+230],txt(c_,230,256,200,seed=80+x,top=22))) for c_,x in (('献',20),('奉',262))]; put('bib',ink(ro,(.05,.045,.05)),1024,512,.06,.03)
+ro=np.zeros((256,512)); [ro.__setitem__((slice(0,256),slice(x,x+230)),np.maximum(ro[:,x:x+230],txt(c_,230,256,200,seed=80+x,top=22))) for c_,x in (('献',20),('奉',262))]; put('bib',ink(gaussian_filter(ro,2.2)*.74,(.10,.085,.09)),1024,512,.06,.03)
 # brush writing on the bib of the gate fox: giver (invented) and wish, thin and a little washed out
 for n_,t_,x_,w_ in (('bib_l','松葉屋|講中|一同',1536,160),('bib_r','家内|安全',1712,160)): from scipy.ndimage import maximum_filter; t0=txt(t_,w_,512,64 if n_=='bib_l' else 74,BOKU,top=10,pitch=.98,seed=90+x_,amt=1.2); put(n_,ink((gaussian_filter(maximum_filter(t0,7),1.) if n_=='bib_l' else t0)*(.97 if n_=='bib_l' else .80),(.07,.05,.11)),x_,512,.04,.14)
 # wishes for the small offered torii, and 奉納 for the box
@@ -82,7 +82,7 @@ def face(seed,s=2):
 _s=Image.new('L',(640,512)); _d=ImageDraw.Draw(_s); _q=[(555,8),(600,210),(580,345),(455,418),(330,458),(160,432),(40,368)]; _t=np.linspace(0,1,len(_q)); from scipy.interpolate import PchipInterpolator as _P; _c=_P(_t,np.array(_q,float))(np.linspace(0,1,120)); _r=np.random.default_rng(17)
 for a_,b_ in zip(_c[:-1],_c[1:]):
     if _r.random()<.86: _d.line([tuple(a_+_r.normal(0,2.2,2)),tuple(b_+_r.normal(0,2.2,2))],fill=int(_r.uniform(70,235)),width=int(_r.uniform(7,20)))
-_a=np.asarray(_s.resize((160,128),Image.BOX),float)/255; put('scar',ink(gaussian_filter(rag(_a,55,1.2),1.3)*.50,(.13,.135,.14)),1884,768,.25,.20)
+_a=np.asarray(_s.resize((160,128),Image.BOX),float)/255; put('scar',ink(gaussian_filter(rag(_a,55,1.2)*np.clip(gaussian_filter(np.random.default_rng(8).normal(0,1,_a.shape),7)*9+.25,0,1),1.6)*.44,(.13,.135,.14)),1884,768,.25,.20)
 for i in range(30): put('face_%d'%i,face(i),512+(i%7)*(P+4),1536+(i//7)*(P+4),.12,.12)
 if __name__=='__main__':
     Image.fromarray((S*255).clip(0,255).astype('u1')).save(TEX+'/sign_props.png',compress_level=4)

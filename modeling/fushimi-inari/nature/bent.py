@@ -1,7 +1,7 @@
 """Old crooked trunks for the wood round the fork: trunk of its own with rough ridged bark, limbs, and a loose crown of leaves taken from the grown trees of veg.py -> geo/plants/bent_*_near.npz"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); from kit import *; from scipy.ndimage import gaussian_filter as gf
 KIND=dict(a=(.33,.45,1),b=(.24,.30,2),c=(.21,.22,3))      # radius at the foot, sway in metres, seed
-def limb(m,P,r,R,sides=64,rough=1.,tone=1.):
+def limb(m,P,r,R,sides=64,rough=1.,tone=.62):
     """a trunk or limb along the points P with radii r: ridges of bark that run up it, split and end, dark in the hollows, patches of moss"""
     n=len(P); t=unit(np.gradient(P,axis=0)); u=unit(np.cross(t,(0,1.,.12))); v=np.cross(t,u); a=np.linspace(0,2*np.pi,sides+1); nz=lambda s:(lambda q:q/q.std())(gf(R.normal(0,1,(n,sides)),s,mode=('nearest','wrap')))
     tw=nz((7,1.1)); ridge=1-np.abs(tw)*1.1; lump=nz((16,6)); h=.055*ridge+.05*lump+.02*nz((2,1)); h=np.c_[h,h[:,:1]]; k=r[:,None]*(1+rough*h); X=P[:,None]+u[:,None]*(np.cos(a)*k)[...,None]+v[:,None]*(np.sin(a)*k)[...,None]; d=np.clip(.50+.42*ridge+.10*nz((1,.8)),.10,1.15)*tone; d=np.c_[d,d[:,:1]]; g=np.clip(nz((20,7))-.3,0,1); g=np.c_[g,g[:,:1]][...,None]*.6; T=d[...,None]*((1-g)*A(.86,.80,.72)+g*A(.72,.95,.42)); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]
@@ -11,7 +11,7 @@ def bent(k):
     for i in range(9):      # limbs rise and wander off
         j=int(np.interp(R.uniform(3.6,11.),z,np.arange(len(z)))); a=R.uniform(0,6.28); L=R.uniform(1.2,3.2); n=int(L/.06); q=[P[j]]; d=unit(A(math.cos(a),math.sin(a),R.uniform(.25,.9)))
         for _ in range(n): d=unit(d+R.normal(0,.07,3)+(0,0,.012)); q.append(q[-1]+d*.06)
-        limb(m,np.array(q),np.linspace(r[j]*.34,.010,n+1),R,16,.6,.8)
+        limb(m,np.array(q),np.linspace(r[j]*.34,.010,n+1),R,16,.6,.5)
     S=Mesh.load(GEO+'/plants/shii_a_near.npz').b['leaf']; T=S['tri'][0]; p=S['pos'][0]; q=T[:,0]//4; ok=(R.random(q.max()+1)<.42)[q]&(p[T[:,0],2]>5.6); use=np.unique(T[ok]); re=np.zeros(len(p),int); re[use]=np.arange(len(use)); nm=Mesh.load(GEO+'/plants/shii_a_near.npz').names; mt=np.asarray(S['mat'][0]).ravel(); t_=re[T[ok]]; pu=p[use]
     for i in np.unique(mt[use]): w=mt[use]==i; rr=np.full(len(use),-1); rr[w]=np.arange(w.sum()); tt=t_[w[t_[:,0]]]; m.add('leaf',pu[w],rr[tt],S['uv'][0][use][w],nm[i],nrm=S['nrm'][0][use][w],tint=S['tint'][0][use][w])
     save('plants/bent_%s_near'%k,m)

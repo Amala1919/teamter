@@ -121,7 +121,7 @@ def place():
         t=np.arange(0,line.len,.02)
         for sd in (1,-1):
             o,_=line.at(t,np.full(len(t),sd*.785)); u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(o,axis=0),axis=1))]; S_=np.interp(np.arange(.88,u[-1]-.1,.5),u,t); n=gaussian_filter(rs.normal(0,1,len(S_)+1),6); n/=n.std(); wet=gaussian_filter(rs.normal(0,1,len(S_)+1),9); last=''; K_=('bare','thin','mid','full')
-            for i,s in enumerate((.13,.38)): k=next((q for a_,b,u_,v_,q in SEEN if a_==name and b==sd and u_<=max(s,0)<v_),'mid'); add('strip_%s_%s'%(k,'abcdef'[(i*2+(sd>0)+3*(name=='left'))%6]),line,s,sd*.785,sd<0)      # from the kerb of the fork on
+            for i,s in enumerate((.13,.38) if name=='left' or sd>0 else ()): k=next((q for a_,b,u_,v_,q in SEEN if a_==name and b==sd and u_<=max(s,0)<v_),'mid'); add('strip_%s_%s'%(k,'abcdef'[(i*2+(sd>0)+3*(name=='left'))%6]),line,s,sd*.785,sd<0)      # from the kerb of the fork on
             for i,s in enumerate(S_):      # steps of half a metre along the strip itself: close together on the inside of a bend
                 k=next((q for a,b,u_,v_,q in SEEN if a==name and b==sd and u_<=s<v_),None)
                 if k is None: k=K_[int(np.digitize(n[i],(-.75,.05,.75)))]; k='open' if k=='bare' and wet[i]>0 else k

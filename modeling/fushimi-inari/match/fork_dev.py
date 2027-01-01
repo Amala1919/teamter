@@ -49,4 +49,4 @@ if __name__=='__main__':
     best=None
     for q in ([k.pop('lift')] if 'lift' in k else (0.,.15,.3,.45,.6)):      # how far the shadows were opened is part of the fit
         b=lift(a,q) if q else a; p=fit(b,ph,n=128); d_=np.abs(small(enc(film(b,p)),128)-small(ph,128)).mean(); print('  lift %.2f difference %.4f'%(q,d_)); best=(d_,q,p) if best is None or d_<best[0] else best
-    d_,q,p=best; y=clarity(camera(lift(a,q) if q else a,p,**k),cl,9*w/1280); write(y,f+'/q_fork.jpg'); json.dump(dict(lift=q,film=p.tolist(),clarity=cl),open(f+'/q_fork.json','w')); pair=np.ones((h,w*2+8,3)); pair[:,:w]=ph; pair[:,w+8:]=y; write(pair,f+'/q_fork_pair.jpg',92); print('lift %.2f, difference of the small pictures %.4f'%(q,np.abs(small(y)-small(ph)).mean()))
+    d_,q,p=best; p=np.array(p); p[5]*=k.pop('colour',1.15); y=clarity(camera(lift(a,q) if q else a,p,**k),cl,9*w/1280); write(y,f+'/q_fork.jpg'); json.dump(dict(lift=q,film=p.tolist(),clarity=cl),open(f+'/q_fork.json','w')); pair=np.ones((h,w*2+8,3)); pair[:,:w]=ph; pair[:,w+8:]=y; write(pair,f+'/q_fork_pair.jpg',92); print('lift %.2f, difference of the small pictures %.4f'%(q,np.abs(small(y)-small(ph)).mean()))

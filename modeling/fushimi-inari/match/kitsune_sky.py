@@ -22,12 +22,15 @@ def paint():
     def patch(P,soft,grow,seed,rough=.5):
         """cover of a cloud drawn as an outline (pixels), its edge soft and frayed"""
         from PIL import Image,ImageDraw; from scipy.ndimage import distance_transform_edt as E; im=Image.new('1',(W//2,H//2)); ImageDraw.Draw(im).polygon([(a/2,b/2) for a,b in P],fill=1); a=np.array(im); d=(E(a)-E(~a))*2.; d=map_coordinates(d,[np.clip(Y/2,0,H//2-1),np.clip(X/2,0,W//2-1)],order=1); d=warp(d,soft*.55,soft*2.2,seed); return sst(-soft,soft,d+grow+soft*rough*fbm(soft*1.6,5,.6,seed+3))
+    th=np.radians(20.); uu,vv=(X-600)*np.cos(th)+(Y-950)*np.sin(th),-(X-600)*np.sin(th)+(Y-950)*np.cos(th); n0=fbm(26,5,.60,91); fib=map_coordinates(n0,[np.clip((vv*1.15+.00022*uu**2+300)%(H-2),0,H-1),np.clip((uu*.17+300)%(W-2),0,W-1)],order=1); fib=np.clip(gaussian_filter(fib,1.2)+.35,-1,1.6)
     v1=warp(fbm(44,6,.58,12),26,90,13); hz=np.clip((Y-820)/260,0,1)*np.clip((760-X)/500,0,1)
-    c=lay(c,gaussian_filter(patch([(300,842),(420,852),(500,874),(575,902),(650,934),(760,968),(760,1046),(640,1040),(570,1018),(500,984),(430,962),(330,948),(250,915)],30,-2,61,.25)*np.interp(X,[250,420,560,700],[.20,.45,.60,.64])*(1+.16*v1),5),(.84,.89,.95))      # long streak that comes from behind the fox
-    c=lay(c,gaussian_filter(patch([(78,828),(140,824),(195,850),(214,884),(160,893),(100,862)],22,-2,63)*.46*(1+.25*v1),4),(.84,.89,.95))
+    c=lay(c,gaussian_filter(patch([(300,842),(420,852),(500,874),(575,902),(650,934),(760,968),(760,1046),(640,1040),(570,1018),(500,984),(430,962),(330,948),(250,915)],30,-2,61,.25)*np.interp(X,[250,420,560,700],[.20,.45,.60,.64])*(1+.16*v1),4)*np.clip(.46+.40*fib+.12*v1,.10,.98),(.86,.905,.96))      # long streak that comes from behind the fox
+    c=lay(c,gaussian_filter(patch([(66,822),(140,826),(205,852),(246,882),(170,886),(100,858)],17,-2,63)*np.clip(.55+.45*fib,.1,1.2)*.50*(1+.25*v1),4),(.84,.89,.95))
     c=lay(c,gaussian_filter(patch([(-60,880),(40,878),(70,925),(30,970),(-60,975)],30,0,65)*.24+patch([(-60,985),(90,975),(185,1012),(150,1050),(-60,1075)],30,0,66)*.34+hz*.10*(1+v1),6),(.84,.89,.95))
-    for P,soft,seed,top in (([(-60,660),(0,668),(26,690),(46,700),(66,726),(72,752),(76,790),(62,822),(40,838),(6,858),(-60,866)],15,71,690),([(430,1090),(452,1060),(486,1052),(520,1052),(548,1044),(590,1036),(640,1030),(640,1210),(470,1210),(440,1140)],15,72,1050)):
-        a=patch(P,soft,1,seed,.66); q=fbm(26,6,.62,seed+5); g=np.clip(.74-.0023*(Y-top)+.34*q-.16*np.abs(fbm(13,5,.6,seed+6)),0,1)[...,None]; c=lay(c,gaussian_filter(a*(.90+.10*np.clip(1+.8*q,0,1)),1.5)*.97,A(.775,.835,.915)*(1-g)+A(.915,.932,.960)*g)
+    for P,seed in (([(-60,655),(2,664),(28,688),(50,702),(66,728),(74,752),(78,792),(62,824),(38,842),(4,860),(-60,868)],71),([(426,1096),(450,1062),(484,1050),(520,1054),(548,1042),(590,1036),(640,1030),(640,1210),(470,1210),(440,1140)],72)):
+        from PIL import Image,ImageDraw; from scipy.ndimage import distance_transform_edt as E; im=Image.new('1',(W//2,H//2)); ImageDraw.Draw(im).polygon([(a/2,b/2) for a,b in P],fill=1); m_=np.array(im); d=(E(m_)-E(~m_))*2.; d=map_coordinates(d,[np.clip(Y/2,0,H//2-1),np.clip(X/2,0,W//2-1)],order=1)
+        puff=np.abs(fbm(24,1,.5,seed+1)).clip(0,2)*15+np.abs(fbm(11,2,.5,seed+2)).clip(0,2)*8-18; d=warp(d,2.5,26,seed+3)+puff; soft=6+9*np.clip(.5+fbm(60,2,.5,seed+4),0,1); a=sst(-soft,soft*1.2,d)
+        h_=np.sqrt(np.clip(d+8,0,70))*6+7*np.abs(fbm(20,2,.5,seed+5)).clip(0,2); h_=gaussian_filter(h_,3.5); gy,gx=np.gradient(h_); lit=np.clip(.66+.50*(gy*.80+gx*.25)+.05*fbm(9,4,.6,seed+6),0,1)[...,None]; c=lay(c,gaussian_filter(a,1.2)*.97,A(.765,.825,.905)*(1-lit)+A(.955,.962,.975)*lit)
     return np.clip(c,0,1)
 if __name__=='__main__':
     c=paint(); from PIL import Image; Image.fromarray((c*255+.5).astype('u1')).save(TEX+'/qf_sky_look.png'); L_=K.undo(c); np.save(TEX+'/qf_sky.npy',L_.astype('f4'))

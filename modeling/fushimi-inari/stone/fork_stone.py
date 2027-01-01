@@ -9,7 +9,7 @@ def heal(m): import wood; wood.heal(m)
 import slabs as SL, pc; from shapely.ops import split
 def collar_tint(pr,tt,r,Rr,t,R):
     """dark dirty seam round the column, top worn pale, edge below dark with damp"""
-    a=pr[:,0][:,None]; z=pr[:,1][:,None]; u=np.clip((a-r)/(Rr-r),0,1.05); w=sum(c*np.sin(k*tt+p) for c,k,p in zip((.5,.35,.3,.2),(2,5,9,17),R.uniform(0,6.28,4)))[None]; seam=np.exp(-((u-.02)/(.085+.03*w))**2); worn=np.exp(-((u-.52-.06*w)/.26)**2); low=np.clip(1.15-z/(.070+.012*w),0,1)*(u>.8); k=.86*(1-.74*seam)*(1+.26*worn)*(1-.60*low); c=np.stack([k*(1+.05*seam),k*(1-.03*seam),k*(1-.16*seam-.10*low)],-1); return c.reshape(-1,3).astype('f4')
+    a=pr[:,0][:,None]; z=pr[:,1][:,None]; u=np.clip((a-r)/(Rr-r),0,1.05); w=sum(c*np.sin(k*tt+p) for c,k,p in zip((.5,.35,.3,.2),(2,5,9,17),R.uniform(0,6.28,4)))[None]; seam=np.exp(-np.clip((u-.05)/(.15+.05*w),0,9)**2); worn=np.exp(-((u-.52-.06*w)/.26)**2); low=np.clip(1.15-z/(.070+.012*w),0,1)*(u>.8); k=.86*(1-.80*seam)*(1+.26*worn)*(1-.60*low); c=np.stack([k*(1+.05*seam),k*(1-.03*seam),k*(1-.16*seam-.10*low)],-1); return c.reshape(-1,3).astype('f4')
 def soil():
     """trodden earth beside the front paving and round the columns: uneven, pebbles sunk into it"""
     from scipy.ndimage import gaussian_filter as gf
@@ -19,7 +19,7 @@ def soil():
     while n<330:      # most along the edges, half buried, every one another shape and grey
         x,y=R.uniform(-2.6,2.6),R.uniform(-.6,3.3); k=shapely.distance(Point(x,y),pv)
         if k<.012 or k>.9 or any(math.hypot(x-a,y-b)<c+.01 for a,b,c in cl) or R.random()>.25+.75*np.exp(-k/.18): continue
-        r=float(np.exp(R.normal(math.log(.0085),.45))); e=R.uniform(.55,.95); th=np.linspace(-.5*np.pi,.5*np.pi,8); ph=np.linspace(0,2*np.pi,13); lu=1+.10*np.sin(2*ph+R.uniform(0,6))+.06*np.sin(3*ph+R.uniform(0,6)); lu[-1]=lu[0]; P=np.stack([np.cos(th)[:,None]*np.cos(ph)*lu*r,np.cos(th)[:,None]*np.sin(ph)*lu*r*e,np.sin(th)[:,None]*np.ones(13)*r*.62],-1); c=R.uniform(0,6.28); P=np.stack([P[...,0]*math.cos(c)-P[...,1]*math.sin(c),P[...,0]*math.sin(c)+P[...,1]*math.cos(c),P[...,2]],-1)+A(x,y,h(x,y)+r*R.uniform(-.25,.28)); g=R.uniform(.28,.85); skin(m,P,'pebble',tint=tuple(A(g,g*R.uniform(.97,1.02),g*R.uniform(.96,1.10)))); n+=1
+        r=float(np.exp(R.normal(math.log(.0085),.45))); e=R.uniform(.55,.95); th=np.linspace(-.5*np.pi,.5*np.pi,8); ph=np.linspace(0,2*np.pi,13); lu=1+.10*np.sin(2*ph+R.uniform(0,6))+.06*np.sin(3*ph+R.uniform(0,6)); lu[-1]=lu[0]; P=np.stack([np.cos(th)[:,None]*np.cos(ph)*lu*r,np.cos(th)[:,None]*np.sin(ph)*lu*r*e,np.sin(th)[:,None]*np.ones(13)*r*.62],-1); c=R.uniform(0,6.28); P=np.stack([P[...,0]*math.cos(c)-P[...,1]*math.sin(c),P[...,0]*math.sin(c)+P[...,1]*math.cos(c),P[...,2]],-1)+A(x,y,h(x,y)+r*R.uniform(-.25,.28)); g=R.uniform(.09,.30); r=min(r,.015); skin(m,P,'pebble',tint=tuple(A(g,g*R.uniform(.97,1.02),g*R.uniform(.96,1.10)))); n+=1
     return m
 def columns():
     """both columns with their collars, every one with its own girth, lean and lettering; in the frame of the fork"""
