@@ -3,11 +3,11 @@ Places were read from a photograph with match/romon.on() and are kept in the fra
 from crowns import *; import romon as P; sys.path.insert(0,HERE+'/approach'); on=P.on; G=P.G
 MAT=dict(clip_dark=((.074,.080,.012),.72,.28),clip_mid=((.150,.152,.014),.70,.32),clip_tip=((.300,.285,.020),.68,.38),clip_lime=((.360,.400,.014),.68,.38),clip_rust=((.360,.150,.014),.70,.32),clip_core=((.017,.018,.006),.95,.0),needle=((.074,.104,.046),.60,.22),needle_new=((.165,.195,.050),.58,.26),candle=((.50,.28,.10),.6,.2))
 def mats(): leaves_json({k:dict(color=c,rough=r,trans=t,through=(1.45,1.5,.5),vary=.30) for k,(c,r,t) in MAT.items()})
-FINE=[rhomb(w,m,d,f) for w,m,d,f in ((.52,.48,.2,.14),(.60,.52,.4,.10),(.46,.45,.1,.18))]
-def coat(m,rs,Q,N,size,share,depth=.016,out=.55,top=None,dim=0.,clump=(.06,.02,.3)):
+FINE=[rhomb(w,m,d,f) for w,m,d,f in ((.72,.50,.2,.14),(.84,.54,.4,.10),(.66,.47,.1,.18))]
+def coat(m,rs,Q,N,size,share,depth=.016,out=.55,top=None,dim=0.,clump=(.06,.02,.3),lit=1.):
     """small leaves of a clipped plant: on and just under the surface points Q with normals N; top = (material, strength) of the shoots that look up"""
     n=len(Q); cs,cd,cv=clump; C=Q[rs.choice(n,max(8,int(n*.0075*(.06/cs)**2)),replace=False)]; dd,ci=cKDTree(C).query(Q); u=np.clip(1-(dd/cs)**2,0,1); f=rs.random(len(C))[ci]; q=Q-N*(np.abs(rs.normal(0,depth,n))+cd*(1.1-u)*(.5+f))[:,None];      # every clipped plant is made of heads with dark seams between them
-    t=unit(np.cross(N,ball(rs,n))); d=unit(t+N*(out+rs.normal(0,.35,n))[:,None]+UP*.25); nn=unit(N*.7+UP*.35+ball(rs,n)*.55); sz=size*rs.uniform(.65,1.25,n); up=np.clip(N[:,2],0,1); ti=tone(rs,n,.13,.05)*((1-dim*(1-up**.8))*(1-cv+1.5*cv*u)*np.exp(rs.normal(0,.5*cv,len(C)))[ci])[:,None]; c=rs.random(n); F=Foliage(); who=np.full(n,-1)
+    t=unit(np.cross(N,ball(rs,n))); d=unit(t+N*(out+rs.normal(0,.35,n))[:,None]+UP*.25); nn=unit(N*.7+UP*.35+ball(rs,n)*.55); sz=size*rs.uniform(.65,1.25,n); up=np.clip(N[:,2],0,1); ti=lit*tone(rs,n,.38,.07)*((1-dim*(1-up**.8))*(1-cv+1.5*cv*u)*np.exp(rs.normal(0,.5*cv,len(C)))[ci])[:,None]; c=rs.random(n); F=Foliage(); who=np.full(n,-1)
     if top: who[c<top[1]*up**1.4]=99
     c2=rs.random(n); cum=0
     for i,(mt,sh) in enumerate(share): who[(who<0)&(c2>=cum)&(c2<cum+sh)]=i; cum+=sh
@@ -16,13 +16,13 @@ def coat(m,rs,Q,N,size,share,depth=.016,out=.55,top=None,dim=0.,clump=(.06,.02,.
 def sprigs(m,rs,Q,N,n,L,leaf,mat,num=7):
     """shoots that have grown out since the last cut"""
     i=rs.choice(len(Q),n,p=(.15+np.clip(N[:,2],0,1))/(.15+np.clip(N[:,2],0,1)).sum()); o=Q[i]-N[i]*.02; d=unit(N[i]*.5+UP*.8+ball(rs,n)*.45); l=L*rs.uniform(.4,1.3,n); k,p,q,t=along(rs,o,d,l,num,.0,t0=.3,ang=50); F=Foliage(); F.add(mat,FINE,p,q,unit(UP+ball(rs,len(p))*.5),leaf*rs.uniform(.6,1.15,len(p)),tone(rs,len(p),.12,.05)); F.build(m,rs)
-def hedge(v,w,h,kind):
+def hedge(v,w,h,kind,lit=1.):
     """one bush of a clipped row, 1.2 m long with rounded ends that grow into the next one; kind loose (azalea, soft outline) or flat (sheared level)"""
     rs=RNG(1900+v); m=Mesh(); loose=kind=='loose'; pw=2.3 if loose else 4.; sx=rs.uniform(0,6.28,8); HX=.64
     def surf(x,a):      # a 0..1 from the front foot over the top to the back
         th=np.pi*(1-a); c,s=np.cos(th),np.sin(th); r=(np.abs(c)**pw+np.abs(s)**pw)**(-1/pw); lump=(.085 if loose else .034)*(np.sin(7*x+sx[0])*np.sin(9*a+sx[1])+.9*np.sin(15*x+sx[2]+a*5)+.7*np.sin(29*x+sx[3])*np.cos(a*13+sx[4]))+(.040 if loose else .022)*np.sin(47*x+a*31+sx[5]); q=(1+lump)*np.maximum(1-np.abs(x/HX)**4,0)**.25; return np.stack([x,c*r*w/2*q,np.maximum(s*r*h*q,0)],-1)
     n=26000 if loose else 26000; x,a=rs.uniform(-HX,HX,n)*.985,rs.uniform(0,1,n); a=np.where(rs.random(n)<.66,a*.64,a); e=.004; Q=surf(x,a); N=unit(np.cross(surf(x+e,a)-surf(x-e,a),surf(x,a+e)-surf(x,a-e))); N*=np.sign((N*A(.3,1,1)*(Q-A(0,0,h*.3))).sum(1))[:,None]; foot=Q[:,2]>.015+.03*rs.random(n); Q,N=Q[foot],N[foot]
-    share=[('clip_dark',.44),('clip_mid',.48),('clip_rust',.08)] if not loose else [('clip_dark',.30),('clip_mid',.50),('clip_tip',.10),('clip_rust',.10)]; coat(m,rs,Q,N,.0235 if loose else .0205,share,.045 if loose else .032,out=.75,top=('clip_tip',.50 if loose else .62),dim=-.30 if loose else -.30,clump=(.085,.060,.62) if loose else (.080,.040,.58)); loose and sprigs(m,rs,Q,N,330,.085,.026,'clip_mid'); sprigs(m,rs,Q,N,190,.065,.024,'clip_tip')      # leaves as large as they are, heads with gaps between them, shoots that break the outline
+    share=[('clip_dark',.44),('clip_mid',.48),('clip_rust',.08)] if not loose else [('clip_dark',.30),('clip_mid',.50),('clip_tip',.10),('clip_rust',.10)]; coat(m,rs,Q,N,.0235 if loose else .0205,share,.045 if loose else .032,out=.75,top=('clip_tip',.50 if loose else .62),dim=-.30 if loose else -.30,clump=(.085,.060,.62) if loose else (.080,.040,.58),lit=lit); loose and sprigs(m,rs,Q,N,330,.085,.026,'clip_mid'); sprigs(m,rs,Q,N,190,.065,.024,'clip_tip')      # leaves as large as they are, heads with gaps between them, shoots that break the outline
     X,A_=np.meshgrid(np.linspace(-.52,.52,20),np.linspace(.04,.96,16)); C=surf(X,A_)*A(.96,.60,.72); skin(m,C,'clip_core',bucket='leaf',uv=np.stack([X,A_],-1)); rods(m,[(np.array([(q,y,-.05),(q+dx,y*.9,.12),(q+dx*2,y*.8,.26)]),A(.007,.005,.003)) for q,y,dx in zip(rs.uniform(-.5,.5,14),rs.uniform(-.2,.2,14),rs.normal(0,.03,14))],'bark_shii',4,(.5,.45,.38)); name='gate_hedge_%s%d'%(kind,v); keep(name,m); return name
 def azalea(v,kind):
     """a round bush cut by hand once a year: radius about 0.5 m, height 0.5 m; scale it"""
@@ -30,7 +30,7 @@ def azalea(v,kind):
     def surf(u):
         rho=np.hypot(u[:,0],u[:,1]); z=np.maximum(1-np.clip(rho,0,1)**3.1,0)**(1/3.1); a=np.arctan2(u[:,1],u[:,0]); q=1+.045*np.sin(2*a+k[0])+.038*np.sin(3*a+k[1]+z*2)+.026*np.sin(7*a+k[2]+z*5)+.022*np.sin(z*14+5*a+k[3])+.014*np.sin(13*a+z*23+k[5])-two*np.exp(-((np.abs(np.sin(a/2+k[4])))/.22)**2)*(1-.4*z); q2=q*(1-.16*np.maximum(1-z/.55,0)**2); return np.c_[u[:,0]*.5*q2,u[:,1]*.5*q2,.50*z*(1+.5*(q-1))]
     n=31000; a=rs.uniform(0,6.283,n); side=rs.random(n)<.55; zz=rs.uniform(.06,.93,n); rr=np.where(side,(1-zz**3.1)**(1/3.1),np.sqrt(rs.uniform(0,1,n))*.97); u=np.c_[rr*np.cos(a),rr*np.sin(a)]; Q=surf(u); cn=unit(np.c_[Q[:,:2]/.25*(rr[:,None]**.7),Q[:,2:]/.25*(Q[:,2:]/.5)**.7+.02]); N=cn; g=Q[:,2]>.035; Q,N=Q[g],N[g]
-    share=dict(lime=[('clip_mid',.56),('clip_dark',.28),('clip_lime',.16)],olive=[('clip_mid',.58),('clip_dark',.30),('clip_tip',.08),('clip_rust',.04)],rust=[('clip_mid',.42),('clip_dark',.20),('clip_rust',.28),('clip_tip',.10)])[kind]; coat(m,rs,Q,N,.0165,share,.015,out=.48,top=(('clip_lime',.90) if kind=='lime' else ('clip_tip',.72)),dim=-.04,clump=(.055,.024,.52)); sprigs(m,rs,Q,N,60,.038,.0165,'clip_tip',6); sprigs(m,rs,Q,N,40,.036,.0165,'clip_mid',5)
+    share=dict(lime=[('clip_mid',.56),('clip_dark',.28),('clip_lime',.16)],olive=[('clip_mid',.58),('clip_dark',.30),('clip_tip',.08),('clip_rust',.04)],rust=[('clip_mid',.42),('clip_dark',.20),('clip_rust',.28),('clip_tip',.10)])[kind]; coat(m,rs,Q,N,.0180,share,.014,out=.62,top=(('clip_lime',.90) if kind=='lime' else ('clip_tip',.72)),dim=-.04,clump=(.055,.024,.52)); sprigs(m,rs,Q,N,60,.038,.0165,'clip_tip',6); sprigs(m,rs,Q,N,40,.036,.0165,'clip_mid',5)
     t=np.linspace(0,2*np.pi,25); r=np.linspace(.0,1,9); Rr,T=np.meshgrid(r,t); C=surf(np.c_[(Rr*np.cos(T)).ravel(),(Rr*np.sin(T)).ravel()]).reshape(25,9,3)*A(.85,.85,.85); skin(m,C,'clip_core',bucket='leaf',uv=np.stack([Rr,T],-1)); name='gate_azalea_%s%d'%(kind,v); keep(name,m); return name
 # azaleas in the picture: left, top, right, foot (pixels), kind
 AZ=[(1074,657.5,1142,702,'olive'),(1058,679,1119,714,'olive'),(1147.6,660,1200,690,'lime'),(1155.7,678.6,1200,708,'olive'),(1135,685.5,1193.5,715,'lime'),(1207.6,658,1270.5,699,'lime'),(1222,685,1278,707,'olive'),(1211.6,703.5,1281,745.5,'olive'),(1037.6,718,1101,752.5,'rust'),(1070,711.5,1118,743,'olive'),(1112,711,1173,750.5,'rust'),(1164,704,1207,737,'olive'),(1166,722,1200,746,'rust'),(1269,660,1322,690,'lime'),(1271,677,1324,707,'rust')]
@@ -41,11 +41,11 @@ def azaleas():
         uc=(x0+x1)/2; ys=np.linspace(-13.,-7.3,400); e=[on(uc,y1,1,y)[2]-garden_z(on(uc,y1,1,y)[0],y) for y in ys]; i=int(np.argmin(np.abs(e))); y=ys[i]; w=(x1-x0)*(y-P.EYE[1])/P.FPX; c=on(uc,y1,1,y+.0); y2=y+w*.42; h=on(uc,y0,1,y2-w*.10)[2]-c[2]; M=place((c[0]*(y2-P.EYE[1])/(y-P.EYE[1]),y2,c[2]-.015),rs.uniform(0,6.28))@np.diag([w,w*rs.uniform(.92,1.05),h/.5*1.02,1.]); L.append((g[k][int(rs.integers(len(g[k])))],M))
     return L
 def hedges():
-    lo=[hedge(i,.62,.44,'loose') for i in range(4)]; fl=[hedge(i+5,.60,.46,'flat') for i in range(3)]; rs=RNG(6); L=[]
+    lo=[hedge(i,.62,.44,'loose') for i in range(4)]; fl=[hedge(i+5,.60,.46,'flat',1.45) for i in range(3)]; lw=[hedge(i+10,.62,.44,'loose',2.3) for i in range(4)]; rs=RNG(6); L=[]      # the rows beside the basin house stand in its shade and have paler leaves
     def row(x0,x1,y,z,g,hs=1.,tilt=None):
         n=int(round((x1-x0-.3)/.86)); s=(x1-x0)/(n+.36); last=''
         for i in range(n): k=rs.choice([a for a in g if a!=last] or g); last=k; f=rs.random()<.5; M=place((x0+(i+.68)*s,y+rs.normal(0,.02),z),0.)@np.diag([s/.86*rs.uniform(.95,1.08),1,hs*(rs.uniform(.90,1.10) if 'loose' in k else rs.uniform(.97,1.03)),1.]); L.append((k,(M if tilt is None else tilt@M)@(turn('z',180) if f else np.eye(4))))
-    row(-16,-4.72,-7.42,-.05,lo,.92); row(4.28,8.28,-7.12,-.14,lo,.98); row(8.28,16.3,-7.12,-.14,lo,1.10); row(-16,-5.05,-8.72,-1.16,fl,1.12); t=math.atan2(-1.05+2.02,3.7); F=frame((-5.03,-10.30,-1.46),(0,math.cos(t),math.sin(t)),(-1,0,0),(0,-math.sin(t),math.cos(t)))@move(0,0,-.12); row(-2.1,2.1,0.,0.,fl,1.0,F@np.diag([1,.60,1,1])); return L
+    row(-16,-4.72,-7.42,-.05,lw,.92); row(4.28,8.28,-7.12,-.14,lo,.98); row(8.28,16.3,-7.12,-.14,lo,1.10); row(-16,-5.05,-8.72,-1.16,fl,1.12); t=math.atan2(-1.05+2.02,3.7); F=frame((-5.03,-10.30,-1.46),(0,math.cos(t),math.sin(t)),(-1,0,0),(0,-math.sin(t),math.cos(t)))@move(0,0,-.12); row(-2.1,2.1,0.,0.,fl,1.0,F@np.diag([1,.60,1,1])); return L
 # ---- the pine: trunk and pads in the picture (pixels); pads: middle, half width, half height
 c_=lambda x,y:(1090+x/1.9,165+y/1.9)
 STEM=[(298,945),(285,870),(272,790),(266,715),(263,640),(265,560),(263,490),(272,410),(267,335),(272,262),(263,196),(259,142),(282,92)]
@@ -60,12 +60,12 @@ def pine():
     T=np.array([on(*c_(*q),1,Y0) for q in STEM]); T[:,1]+=.09*np.sin(np.linspace(0,9,len(T))+.6); foot=T[0]*A(1,1,0)+A(0,0,garden_z(T[0,0],Y0)-.05); T=T-foot; T[0]=(0,0,-.3); u=np.linspace(0,len(T)-1,90); Tr=CS(np.arange(len(T)),T)(u); W=np.interp(u,np.arange(len(WID)),WID)*k(Y0)/2; s=Skel(); tr=s.path(Tr); C=[];H=[]
     for L_,dy0,sg in ((PADS,0.,.50),(LOW,-.85,.45)):
         for x,y,a,b in L_:
-            dy=dy0+rs.normal(0,sg); p=on(*c_(x+rs.normal(0,5),y+rs.normal(0,6)),1,Y0+dy)-foot; f=k(Y0+dy)/1.9; C.append(p); r_=rs.uniform(.68,1.32); H.append((a*f*(1.42 if L_ is LOW else 1.25)*r_,b*f*(1.75 if L_ is LOW else 1.6)*rs.uniform(.95,2.1)/r_**.3,L_ is LOW))      # no two clouds alike
+            dy=dy0+rs.normal(0,sg); p=on(*c_(x+rs.normal(0,5),y+rs.normal(0,6)),1,Y0+dy)-foot; f=k(Y0+dy)/1.9; C.append(p); r_=rs.uniform(.80,1.34); H.append((a*f*(1.45 if L_ is LOW else 1.34)*r_,b*f*(1.75 if L_ is LOW else 1.6)*rs.uniform(.95,2.1)/r_**.3,L_ is LOW))      # no two clouds alike
     for x,y,a,b in PADS: 
         if rs.random()<.55: dy=rs.uniform(.6,1.3); f=k(Y0+dy)/1.9; C.append(on(*c_(x+rs.normal(0,14),y+rs.normal(0,6)),1,Y0+dy)-foot); H.append((a*f,b*f,False))      # the far side
     for x,y,a,b in LOW+LOW+PADS+PADS[22:]:      # a second layer, so that the clouds close
         lw=y>505
-        if rs.random()<(.95 if lw else .70): dy=rs.normal(-.45 if lw else .1,.5); f=k(Y0+dy)/1.9; C.append(on(*c_(x+(0 if lw else .30*(266-x))+rs.normal(0,18),y+rs.normal(0,22 if lw else 12)),1,Y0+dy)-foot); H.append((a*f*1.2,b*f*1.5,lw))
+        if rs.random()<.95: dy=rs.normal(-.45 if lw else .1,.5); f=k(Y0+dy)/1.9; C.append(on(*c_(x+(0 if lw else .30*(266-x))+rs.normal(0,18),y+rs.normal(0,22 if lw else 12)),1,Y0+dy)-foot); H.append((a*f*1.2,b*f*1.5,lw))
     nf=len(C)
     for x,y in ((236,112),(268,104),(236,150),(292,206),(240,262),(298,318),(236,352),(292,404),(248,452),(286,500)): dy=-rs.uniform(.3,.6); f=k(Y0+dy)/1.9; C.append(on(*c_(x+rs.normal(0,8),y+rs.normal(0,6)),1,Y0+dy)-foot); H.append((rs.uniform(20,32)*f,rs.uniform(9,16)*f,False))      # short limbs towards the viewer: the stem is seen only in places
     C=np.array(C); B=C-UP*np.array([h[1] for h in H])[:,None]*.7; At=[]; top=Tr[-1,2]

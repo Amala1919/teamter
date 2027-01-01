@@ -19,9 +19,9 @@ s=doublepath.SHOT; k['plants']=0 if k.get('only') else 1; WET['v']=s['wet']; FLO
 if k['crop']: x0,y0,x1,y1=k['crop']; R=S.render; R.use_border=R.use_crop_to_border=True; R.border_min_x,R.border_max_x,R.border_min_y,R.border_max_y=x0/1280,x1/1280,1-y1/853,1-y0/853
 os.makedirs(out,exist_ok=True); n='/q_fork%s'%('_c' if k['crop'] else ''); f=H+'/fork_sky.json'
 if os.path.exists(f) and k.get('sky',1):      # two exposures added up: trees that shade, and the light that their thin crowns let through (relight.py)
-    import json; from relight import sky_image,sky_world,tree_shade,gap; from fork_dev import exr; J=json.load(open(f)); s_=0; c_=bpy.context; c_.view_layer.cycles.denoising_store_passes=True; q_=c_.scene.render.image_settings; hasattr(q_,'media_type') and setattr(q_,'media_type','MULTI_LAYER_IMAGE'); q_.file_format='OPEN_EXR_MULTILAYER'; q_.color_depth='16'; q_.exr_codec='ZIP'; raw=0; L_=[gap(a,v) for a,v in J.get('gaps',{}).items() if v>0]
+    import json; from relight import sky_image,sky_world,tree_shade,gap; from fork_dev import exr; J=json.load(open(f)); s_=0; c_=bpy.context; c_.view_layer.cycles.denoising_store_passes=True; q_=c_.scene.render.image_settings; hasattr(q_,'media_type') and setattr(q_,'media_type','MULTI_LAYER_IMAGE'); q_.file_format='OPEN_EXR_MULTILAYER'; q_.color_depth='16'; q_.exr_codec='ZIP'; raw=0; c_.view_layer.use_pass_mist=True; L_=[gap(a,v) for a,v in J.get('gaps',{}).items() if v>0]
     for q,part in ((True,'shade'),(False,'open')):
         if max(J[part])<=0: continue
-        [setattr(o,'hide_render',not q) for o in L_]; tree_shade(q); sky_world(sky_image(J[part],doublepath.SF.AN),seen=J.get('seen',0) if q else 0); shoot(out+n+'_%s.exr'%part); f_=out+n+'_%s.exr'%part; s_=s_+exr(f_,'Combined'); raw=raw+exr(f_,'Noisy Image')
-    np.savez_compressed(out+n+'.npz',a=s_.astype('f4'),raw=raw.astype('f4')); print('added up',out+n+'.npz')
+        [setattr(o,'hide_render',not q) for o in L_]; tree_shade(q); sky_world(sky_image(J[part],doublepath.SF.AN),seen=J.get('seen',0) if q else 0); ms=c_.scene.world.mist_settings; ms.start=24.; ms.depth=50.; ms.falloff='LINEAR'; shoot(out+n+'_%s.exr'%part); f_=out+n+'_%s.exr'%part; s_=s_+exr(f_,'Combined'); raw=raw+exr(f_,'Noisy Image'); mist=exr(f_,'Mist')
+    np.savez_compressed(out+n+'.npz',a=s_.astype('f4'),raw=raw.astype('f4'),mist=mist[...,0].astype('f2'),seen=float(J.get('seen',0))); print('added up',out+n+'.npz')
 else: shoot(out+n+'.exr')

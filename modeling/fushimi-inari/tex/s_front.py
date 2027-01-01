@@ -35,13 +35,13 @@ def q_rough(t): g1=t.band(.010,.5); g2=t.band(.035,.5); f=t.noise(.004,.0015,.3)
 def q_plain(t): f=t.noise(.02,.003,.4); b=t.noise(.5,.08,.8); return dict(col=rgb(A(1.,.985,.965),.76*np.exp(.012*f+.012*b)),h=.03*f,rough=.85)
 @layer('q_pine',1.2,1.8,2048,porous=.9,moss=.6,dirt=.1,micro=.3,macro=.8,vary=.4,note='old black pine: thick scales, pale on the face, black furrows between; v = up the trunk')
 def q_pine(t):
-    w=t.noise(.09,.01,.6); F1,F2,I,n=t.cells(.060,.5,1.7,warp=None); u=t.per(I,n,-1,1); e=F2-F1+.004*w; g=t.band(.012,.5,1.,2.2); p=S_(.003,.018,e); v=np.exp(.30*u+.22*g); c=mix(A(.018,.014,.013),rgb(A(1.12,.95,.90),.115*v),p); c=mix(c,rgb(A(1.,1.,.96),.20*np.exp(.2*g)),.45*S_(.8,2.,t.crumb(.10,1.5)+.3*u)*p); return dict(even=.5,reach=.3,col=c,h=9.*p+1.5*g*p,rough=.92)
+    w=t.noise(.09,.01,.6); F1,F2,I,n=t.cells(.060,.5,1.7,warp=None); u=t.per(I,n,-1,1); e=F2-F1+.004*w; g=t.band(.012,.5,1.,2.2); p=S_(.003,.018,e); v=np.exp(.30*u+.22*g); c=mix(A(.040,.031,.028),rgb(A(1.12,.95,.90),.110*v),p); c=mix(c,rgb(A(1.,1.,.96),.20*np.exp(.2*g)),.45*S_(.8,2.,t.crumb(.10,1.5)+.3*u)*p); return dict(even=.5,reach=.3,col=c,h=9.*p+1.5*g*p,rough=.92)
 @layer('q_gravel',1.5,1.5,2048,iso=True,porous=.6,moss=.1,dirt=.0,micro=.4,macro=.7,vary=.3)
 def q_gravel(t):
     F1,F2,I,n=t.cells(.016,.5); u=t.per(I,n,-1,1); e=S_(0,.005,F2-F1); v=.26*np.exp(.55*u)*(.25+.75*e); c=rgb(A(1.,1.,.99),v); return dict(col=c,h=5*e,rough=.85)
 @layer('q_bark',1.5,1.5,2048,porous=.9,moss=.5,dirt=.0,micro=.3,macro=.9,vary=.3,note='cypress bark roof, years old: dark, crumbs of pale shingle ends; v = up the slope')
 def q_bark(t):
-    f=t.band(.017,.5,1.,1.7); g=t.band(.034,.5,1.5,1.5); cr=t.band(.060,.5,6.,1.); h=t.noise(.006,.002,.3); big=t.noise(.6,.05,.8,1.6,1.); k=.66*f+.42*g+.20*cr+.2*h; v=.035*np.exp(.44*np.clip(k,-2.4,2.3)+.07*big); rust=S_(.3,1.9,t.noise(.55,.02,.7,1.5,1.)+.3*f); c=mix(rgb(A(1.16,1.,.88),v),rgb(A(1.45,1.,.72),v*1.1),.45*rust); c=mix(c,c*A(.50,.50,.53),.55*S_(.9,2.2,t.crumb(.35,1.6))); c=mix(c,A(.215,.200,.172),.55*S_(1.0,2.0,k)); return dict(even=.6,reach=.3,col=c,h=3.2*(.6*f+.5*g),rough=.93)
+    f=t.band(.017,.5,1.,1.7); g=t.band(.034,.5,1.5,1.5); cr=t.band(.060,.5,6.,1.); h=t.noise(.006,.002,.3); big=t.noise(.6,.05,.8,1.6,1.); k=.66*f+.42*g+.20*cr+.2*h; v=.035*np.exp(.44*np.clip(k,-2.4,2.3)+.07*big); rust=S_(.3,1.9,t.noise(.55,.02,.7,1.5,1.)+.3*f); c=mix(rgb(A(1.16,1.,.88),v),rgb(A(1.45,1.,.72),v*1.1),.45*rust); c=mix(c,c*A(.50,.50,.53),.55*S_(.9,2.2,t.crumb(.35,1.6))); c=mix(c,A(.215,.200,.172),.42*S_(.8,2.0,k)); return dict(even=.6,reach=.3,col=c,h=3.2*(.6*f+.5*g),rough=.93)
 @layer('q_cut',1.8,.6,2048,porous=.8,moss=.3,dirt=.2,micro=.2,macro=.8,vary=.3,note='edge of the bark roof, nearly black, fine layers')
 def q_cut(t):
     f=t.band(.012,.6,9.,1.); g=t.noise(.05,.006,.5,3.,1.); v=.032*np.exp(.14*f+.15*g); c=mix(rgb(A(1.25,1.,.86),v),rgb(A(1.6,1.,.66),v*1.5),.5*S_(.2,1.9,t.crumb(.2,1.,3.))); return dict(col=c,h=.8*f,rough=.9)
@@ -53,7 +53,7 @@ def shu(t,a,b,fade,run_,wear,g=.02,peel=0.):
 @layer('q_shu',1.5,3.,2048,coat=.0,porous=.2,moss=.1,dirt=.18,micro=.03,macro=.15,vary=.6,note='paint of the gate ten years after: still deep below the eaves; v = along the wood')
 def q_shu(t): return shu(t,(.520,.039,.0070),(.590,.054,.0105),.02,.10,.0,.03)
 @layer('q_shu_low',1.5,3.,2048,coat=.0,porous=.25,moss=.15,dirt=.28,micro=.04,macro=.15,vary=.8,note='posts and low beams in the rain and sun: paler, towards salmon')
-def q_shu_low(t): return shu(t,(.540,.058,.0215),(.600,.085,.034),.06,.08,.0,.022)
+def q_shu_low(t): return shu(t,(.540,.058,.0215),(.600,.085,.034),.05,.05,.0,.008)
 @layer('q_shu_rot',1.5,3.,2048,coat=.0,porous=.3,moss=.2,dirt=.25,micro=.05,macro=.2,vary=.8,note='lantern posts: bleached to orange-pink')
 def q_shu_rot(t): return shu(t,(.670,.112,.060),(.730,.155,.090),.22,.08,.0,.022,.26)
 @layer('q_copper',1.3,1.3,2048,porous=.4,moss=.05,dirt=.3,micro=.1,macro=1.,vary=.4,note='copper sheets of a roof, pale yellow green; v = up the slope')

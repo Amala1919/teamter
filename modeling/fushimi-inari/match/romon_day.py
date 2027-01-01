@@ -47,7 +47,7 @@ def bib(jewel):
     o=GK.JEWEL if jewel else {}; P,_=FG.bib2(o,half=(-2.15,2.35),drop=.262,nu=220,flare=((-2.2,.110),(-1.3,.108),(-.8,.096),(0.,.086),(.8,.080),(1.5,.092),(2.4,.110)),gather=.004); m=Mesh(); P=P[:,::-1]*A(-1,1,1) if jewel else P; c=Mesh(); FX.cloth(c,P,'cloth_white',.0030,.62,.28,tint=(1,1,1),hem=(.04,(.93,.90,.90))); w,w2,w3=Wave(90+jewel,.10,.40),Wave(92,.02,.08),Wave(93,.05,.2)
     def sun(b,P_,t): z=(P_[:,2]-P[...,2].min())/np.ptp(P[...,2]); soot=np.clip(w3(P_*A(1.6,1.6,.25)+jewel)-1.05,0,1)[:,None]; a=np.clip(.45+.30*w(P_)+.25*z,0,1)[:,None]; return t*(A(.78,.125,.125)*(1-a)+A(.88,.235,.230)*a)*(1+.05*w2(P_*A(1,1,.4)))[:,None]*(1-.55*soot)*1.18
     recolor(c,sun); s=(-5.42,-6.071,2.028) if not jewel else (5.21,-6.071,2.064); m.join(c,move(*s)@turn('z',90 if not jewel else -90)@np.diag([1.24,1.24,1.24,1.])@move(0,0,GK.ZT)); return m
-AGE=[dict(geo='props/fox_bronze',hide=['cloth_red','cloth_white','props'],paint=dict(gate_bronze=[2.05,1.90,1.90])),dict(geo='props/pedestal_gate_top',paint=dict(gate_granite=[1.28,1.27,1.26]))]      # before the foxes were painted anew in 2023: paler, bluer, bib faded; stone dry and bright
+AGE=[dict(geo='props/fox_bronze',hide=['cloth_red','cloth_white','props'],paint=dict(gate_bronze=[1.85,1.70,1.65])),dict(geo='props/pedestal_gate_top',paint=dict(gate_granite=[1.28,1.27,1.26]))]      # before the foxes were painted anew in 2023: paler, bluer, bib faded; stone dry and bright
 DAY=dict(rm_street=street,rm_papers=papers,rm_bib_l=lambda:bib(0),rm_bib_r=lambda:bib(1))
 if __name__=='__main__':
     for n,f in DAY.items():

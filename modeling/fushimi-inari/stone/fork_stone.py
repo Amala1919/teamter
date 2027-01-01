@@ -13,14 +13,25 @@ def collar_tint(pr,tt,r,Rr,t,R):
 def soil():
     """trodden earth beside the front paving and round the columns: uneven, pebbles sunk into it"""
     from scipy.ndimage import gaussian_filter as gf
-    m=Mesh(); R=np.random.default_rng(5); st=.03; X,Y=np.meshgrid(np.arange(-3.1,3.11,st),np.arange(-1.1,3.56,st)); nz=lambda a:(lambda n:n/n.std())(gf(R.normal(0,1,X.shape),a)); pv=Polygon(SF.J['paved']); q=shapely.points(X,Y); d=shapely.distance(q,pv); ins=shapely.contains_xy(pv.buffer(-.05),X,Y); E=-.026-.010*np.clip(d/.5,0,1)+.0035*nz(1.)+.0055*nz(4)+.004*nz(11); Z=G(X,Y,False)+np.where(ins,-.13,E)
-    w=nz(7); W=np.stack([np.clip(.10+.10*w,0,1),np.full(X.shape,.95),np.clip(.02+.05*nz(9),0,1)],-1); skin(m,np.stack([X,Y,Z],-1),'mix:litter+soil+moss',uv=np.stack([X,Y],-1),tint=W.reshape(-1,3))
-    h=lambda x,y:float(Z[int(round((y+1.1)/st)),int(round((x+3.1)/st))]); cl=[(ROWS['stone_'+k][0],ROWS['stone_'+k][1],ROWS['stone_'+k][4]) for k in 'ab']; n=0
-    while n<330:      # most along the edges, half buried, every one another shape and grey
-        x,y=R.uniform(-2.6,2.6),R.uniform(-.6,3.3); k=shapely.distance(Point(x,y),pv)
-        if k<.012 or k>.9 or any(math.hypot(x-a,y-b)<c+.01 for a,b,c in cl) or R.random()>.25+.75*np.exp(-k/.18): continue
-        r=float(np.exp(R.normal(math.log(.0085),.45))); e=R.uniform(.55,.95); th=np.linspace(-.5*np.pi,.5*np.pi,8); ph=np.linspace(0,2*np.pi,13); lu=1+.10*np.sin(2*ph+R.uniform(0,6))+.06*np.sin(3*ph+R.uniform(0,6)); lu[-1]=lu[0]; P=np.stack([np.cos(th)[:,None]*np.cos(ph)*lu*r,np.cos(th)[:,None]*np.sin(ph)*lu*r*e,np.sin(th)[:,None]*np.ones(13)*r*.62],-1); c=R.uniform(0,6.28); P=np.stack([P[...,0]*math.cos(c)-P[...,1]*math.sin(c),P[...,0]*math.sin(c)+P[...,1]*math.cos(c),P[...,2]],-1)+A(x,y,h(x,y)+r*R.uniform(-.25,.28)); g=R.uniform(.09,.30); r=min(r,.015); skin(m,P,'pebble',tint=tuple(A(g,g*R.uniform(.97,1.02),g*R.uniform(.96,1.10)))); n+=1
+    m=Mesh(); R=np.random.default_rng(5); st=.02; X,Y=np.meshgrid(np.arange(-3.1,3.11,st),np.arange(-1.1,3.56,st)); nz=lambda a:(lambda n:n/n.std())(gf(R.normal(0,1,X.shape),a)); pv=Polygon(SF.J['paved']); q=shapely.points(X,Y); d=shapely.distance(q,pv); ins=shapely.contains_xy(pv.buffer(-.05),X,Y); E=-.026-.010*np.clip(d/.5,0,1)+.0042*nz(.7)+.0050*nz(2.)+.0055*nz(6)+.006*nz(14); Z=G(X,Y,False)+np.where(ins,-.13,E)
+    w=nz(7); W=np.stack([np.clip(.42+.30*w,0,1),np.full(X.shape,.72),np.clip(.02+.05*nz(9),0,1)],-1); skin(m,np.stack([X,Y,Z],-1),'mix:litter+soil+moss',uv=np.stack([X,Y],-1),tint=W.reshape(-1,3))
+    h=lambda x,y:float(Z[int(round((y+1.1)/st)),int(round((x+3.1)/st))]); cl=[(ROWS['stone_'+k][0],ROWS['stone_'+k][1],ROWS['stone_'+k][4]) for k in 'ab']
+    def spot(near,far=.9):
+        """a free place on the earth, denser along the edges"""
+        while True:
+            z_=R.random(); x,y=(R.uniform(.95,1.95)*(1 if z_<.24 else -1),R.uniform(1.15,2.72)) if z_<.48 else (R.uniform(-2.3,2.2),R.uniform(2.95,3.55)) if z_<.90 else (R.uniform(-2.7,2.7),R.uniform(-.7,3.5)); k=shapely.distance(Point(x,y),pv)
+            if .004<k<far and not any(math.hypot(x-a,y-b)<c-.004 for a,b,c in cl) and R.random()<.22+.78*np.exp(-k/near): return x,y
+    def stone(x,y,r,sink,g,n=7,m_=11):      # no two alike: dented, tilted, angular ones among round ones
+        th=np.linspace(-.5*np.pi,.5*np.pi,n); ph=np.linspace(0,2*np.pi,m_); D=1+.20*gf(R.normal(0,1,(n,m_-1)),(.9,1.1),mode=('nearest','wrap'))*2.2; D=np.c_[D,D[:,:1]]; D[0]=D[0].mean(); D[-1]=D[-1].mean(); P=np.stack([np.cos(th)[:,None]*np.cos(ph)*D,np.cos(th)[:,None]*np.sin(ph)*D*R.uniform(.6,.95),np.sin(th)[:,None]*D*R.uniform(.5,.8)],-1)*r; M=turn('z',R.uniform(0,360))@turn('x',R.normal(0,16))@turn('y',R.normal(0,16)); P=P@M[:3,:3].T+A(x,y,h(x,y)+r*sink); skin(m,P,'pebble',tint=tuple(A(g,g*R.uniform(.95,1.01),g*R.uniform(.90,1.10))))
+    for _ in range(560): r=float(np.clip(np.exp(R.normal(math.log(.0092),.42)),.004,.018)); stone(*spot(.30),r,R.uniform(-.55,.05),R.uniform(.07,.26))
+    for _ in range(2600): r=float(np.exp(R.normal(math.log(.0021),.35))); stone(*spot(.35),r,R.uniform(-.1,.5),R.uniform(.05,.34),4,6)      # grit
+    V=[];T=[];U=[];C=[];o=0      # crumbled leaves, stalks, some whole leaves, pressed into it
+    for q in range(3400):
+        x,y=spot(.22 if y_hi(q) else .40); l=float(np.exp(R.normal(math.log(.015 if q%3 else .038),.40))); w=l*R.uniform(.28,.62); a=R.uniform(0,6.28); e=R.uniform(-.25,.45); v=np.linspace(0,1,4); hw=np.interp(v,[0,.3,.7,1],[.15,1,.85,.05 if q%5==0 else R.uniform(.1,.8)])*w/2; X=np.stack([-hw,0*hw,hw],1); Y=np.repeat(((v-.5)*l)[:,None],3,1); Zl=e*np.abs(X)+R.uniform(-.15,.5)*((v[:,None]-.5)**2)*l+.0006*R.normal(0,1,X.shape); Zl=Zl-Zl.min()+R.uniform(-.0015,.0025)+h(x,y); V.append(np.stack([X*math.cos(a)-Y*math.sin(a)+x,X*math.sin(a)+Y*math.cos(a)+y,Zl],-1).reshape(-1,3)); T.append(grid_tri(4,3)+o); o+=12; U.append(np.stack([np.tile([0,.5,1.],(4,1)),np.repeat(v[:,None],3,1)],-1).reshape(-1,2)); C.append(np.tile(A(.94,R.uniform(.90,1.),R.uniform(.88,1.12))*R.uniform(.30,1.15),(12,1)))
+    V=np.array(V); U=np.array(U); C=np.array(C); G_=grid_tri(4,3); sp=R.choice(5,len(V),p=(.12,.20,.24,.26,.18))
+    for i_,nm in enumerate(('dry_brown','dry_dark','dry_tan','dry_grey','dry_pale')): b=sp==i_; n_=int(b.sum()); m.add('leaf',V[b].reshape(-1,3),(G_[None]+12*np.arange(n_)[:,None,None]).reshape(-1,3),U[b].reshape(-1,2),nm,nrm=(0,0,1),tint=C[b].reshape(-1,3))
     return m
+y_hi=lambda q:q%3
 def columns():
     """both columns with their collars, every one with its own girth, lean and lettering; in the frame of the fork"""
     al=Mesh()
@@ -61,6 +72,7 @@ def stones(polys,mat,name,joint=.008,deep=.10,rnd=.007,seed=0,tint=(.93,1.07),bu
             chip=1+.5*pc.wave(np.c_[ring,0*ring[:,0]],seed+i+80,.05); L=[(0,0,.45)]+[(rnd*np.sin(q)*chip,-rnd*(1-np.cos(q))*chip,np.sin(q)) for q in (.7,1.45)]+[(rnd*chip*1.02,-deep,1.)]; rows_=[np.c_[ring+no*np.reshape(o,(-1,1) if np.ndim(o) else ()),z[:n]+h] for o,h,_ in L]; nr=[unit(np.c_[no*q,np.full(n,math.sqrt(max(1-q*q,0)))]) for *_,q in L]; rr=np.stack([np.r_[q,q[:1]] for q in rows_]); nn=np.stack([np.r_[q,q[:1]] for q in nr]); u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[ring,ring[:1]],axis=0),axis=1))]; T=grid_tri(len(L),n+1); m.add('solid',rr.reshape(-1,3),T[:,::-1],np.stack([np.broadcast_to(u,(len(L),n+1)),np.broadcast_to(np.array([0,.005,.010,.010+deep])[:,None],(len(L),n+1))],-1).reshape(-1,2)+ph,mat,nrm=nn.reshape(-1,3),tint=tuple(np.array(tn)*.96),size=(.9,1))
     if mortar:      # the joints are filled, flush and sandy
         J=unary_union([g.buffer(.006) for g in polys]).difference(unary_union([g.buffer(-joint/2-rnd*.9,join_style='mitre') for g in polys]))
+        J=J.intersection(unary_union([g.buffer(joint) for g in polys]).buffer(-joint-.005))      # only between stones, not round the outer edge
         for g in getattr(J,'geoms',[J]):
             if g.geom_type=='Polygon' and g.area>1e-6:
                 for T in tris(g.segmentize(.08)): m.add('solid',np.c_[T,zz(T[:,0],T[:,1])-mortar],[(0,1,2)],T,'q7_mortar',nrm=(0,0,1),tint=mtint)
@@ -105,7 +117,7 @@ def paving():
             Q=np.array(Q)
             if n=='right' and d1-d0>.5: SL.slabs(m,Q[:1],GQ(Q[:1].reshape(-1,2)).reshape(-1,4),have('q7_chisel',mat),joint=.008,round_=.008,bump=.0016,step=0,tilt=0,seed=3,tint=(1,1.01),moss=(.05,.8),hue=0,inner=5,corner=.010); Q=Q[1:]
             SL.slabs(m,Q,GQ(Q.reshape(-1,2)).reshape(-1,4),mat,joint=.008,round_=.008,bump=.0016,step=.0022,tilt=.0016,seed=int(d0*100)+60,tint=(.90,1.10),moss=(.05,.8),hue=.012,inner=5,corner=.010)
-        sg=np.arange(-.05,S,.12)      # earth in the two long joints
+        sg=np.arange(-.50,S,.12)      # earth in the two long joints
         for d in (-.385,.385): w_=[(lambda p:np.c_[p,GQ(p)-.0072])(lay.at(sg,np.full(len(sg),d+e))[0]) for e in (-.0062,.0062)]; skin(m,np.stack(w_),'q7_mortar',flip=True,tint=(.66,.55,.47))
         heal(m); keep('fork_way_'+n,m)
 def start(Y,d):
@@ -127,7 +139,7 @@ def drain():
     for far,nr,ends,tn in ((GB,GF,[60,140,290,420,560,726],[(1.05,1.15,1.3),(.95,1.05,1.2),(.62,.56,.55),(.55,.48,.47),(.45,.45,.50)]),(GB2,GF2,[726,923,1049,1172,1240],[(.66,.44,.38),(.58,.45,.42),(1.05,1.15,1.3),(1.05,1.15,1.3)])):
         for a,b,t in zip(ends[:-1],ends[1:],tn): f=lambda P,x:on(x,line_at(P,x))[:2]; piece(f(far,a),f(far,b),f(nr,a),f(nr,b),int(a),t)
     # the dark channel below
-    for far,nr,xs in ((GB,GF,np.linspace(60,726,12)),(GB2,GF2,np.linspace(726,1240,10))): a=np.array([on(x,line_at(far,x)) for x in xs]); b=np.array([on(x,line_at(nr,x)) for x in xs]); a[:,2]-=.11; b[:,2]-=.11; skin(m,np.stack([b,a]),'soil',tint=(.25,.25,.25))
+    for far,nr,xs in ((GB,GF,np.linspace(60,726,12)),(GB2,GF2,np.linspace(726,1240,10))): a=np.array([on(x,line_at(far,x)) for x in xs]); b=np.array([on(x,line_at(nr,x)) for x in xs]); a[:,2]-=.17; b[:,2]-=.17; skin(m,np.stack([b,a]),'sumi_foot',tint=(.35,.33,.32))
     heal(m); keep('fork_drain',m)
 def main(): paving(); drain(); keep('fork_soil',soil())
 if __name__=='__main__': main()

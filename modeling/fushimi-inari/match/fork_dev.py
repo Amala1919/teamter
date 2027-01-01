@@ -25,7 +25,7 @@ def exr(f,layer=None):
             p=0
             for r in range(m):
                 for (nm,t),z in zip(ch,sz):
-                    v=np.frombuffer(d,'<f2' if t==1 else '<f4',w,p); p+=z*w; k='RGB'.find(nm.split('.')[-1]) if layer is None or layer in nm else -1
+                    v=np.frombuffer(d,'<f2' if t==1 else '<f4',w,p); p+=z*w; k=(0 if nm.split('.')[-1] in 'ZV' else 'RGB'.find(nm.split('.')[-1])) if layer is None or layer in nm else -1
                     if k>=0: out[y-y0+r,:,k]=v
         return out.astype('f8')
     raise ValueError('no such layer: %s'%layer)
@@ -33,13 +33,17 @@ def lift(a,k,r=.045):
     """what the photographer did to the shadows: dark regions opened by k stops per stop, edges kept (guided by the light itself)"""
     from scipy.ndimage import uniform_filter as uf
     l=np.log2(np.maximum(a@LW,1e-6)); n=int(a.shape[1]*r)|1; m=uf(l,n); v=uf(l*l,n)-m*m; g=v/(v+.35); b=uf(g,n)*l+uf(m*(1-g),n); ref=np.quantile(b,.80); return a*2.**(k*(ref-b))[...,None]
+HAZE=[.42,.50]      # strength far away, brightness
 def mixed(f,g=.6):
     """the filter against noise also rubs out leaves and the grain of stone: a part g of the unfiltered picture comes back, without its stray sparks"""
     from scipy.ndimage import median_filter
     z=np.load(f); a=z['a'].astype('f8')
     if 'raw' not in z.files or not g: return a
     r=z['raw'].astype('f8'); l=r@LW; m=median_filter(l,5); hot=(l>1.7*m+.06*np.median(l))&(l>1.5*(a@LW)); r=np.where(hot[...,None],a,r); from scipy.ndimage import gaussian_filter as gf
-    q=np.stack([gf(a[...,i],6*a.shape[1]/1280) for i in range(3)],-1); leaf=np.clip((q[...,1]/np.maximum(q[...,0],1e-4)-.93)/.12,0,1)*np.clip((q[...,1]/np.maximum(q[...,2],1e-4)-1.22)/.20,0,1); G=(g*gf(leaf,3))[...,None]; return a*(1-G)+r*G      # only in leaves: paint and stone are smooth
+    q=np.stack([gf(a[...,i],6*a.shape[1]/1280) for i in range(3)],-1); leaf=np.clip((q[...,1]/np.maximum(q[...,0],1e-4)-.93)/.12,0,1)*np.clip((q[...,1]/np.maximum(q[...,2],1e-4)-1.22)/.20,0,1); G=(g*gf(leaf,3))[...,None]; a=a*(1-G)+r*G
+    if 'mist' in z.files:      # damp morning air: what stands further back in the wood loses contrast and colour
+        d=24.+50.*np.clip(z['mist'].astype('f8'),0,1); m=np.clip((d-36.)/30.,0,1)**1.1; y=np.arange(a.shape[0])[:,None]/a.shape[0]; m=m*np.clip((.135-y)/.02,0,1)*HAZE[0]; a=a*(1-m[...,None])+m[...,None]*float(z['seen'])*HAZE[1]*np.array([.93,1.,.95])
+    return a      # only in leaves: paint and stone are smooth
 def clarity(y,k,s):
     """middle-sized contrast, as such a photograph has been given in its developing"""
     from scipy.ndimage import gaussian_filter as gf

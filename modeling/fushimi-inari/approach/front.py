@@ -82,7 +82,7 @@ def cheeks():
         mk=Mesh()      # blotches of black crust below the edge, ragged, paler towards the foot and the corners
         for bk,B in q.arrays().items():
             P=B['pos'].astype(float); T=B['tri']; k_=P[T].mean(1); nz=B['nrm'][T].mean(1)[:,2]; h=np.clip((z1-k_[:,2])/(z1-z0),0,1); side=np.where(np.abs(B['nrm'][T].mean(1)[:,1])>.6,np.abs(k_[:,0]-c[0]),np.abs(k_[:,1]-c[1])); k=(nz<.3)&(((1.05 if s>0 else -9.)+.55*w6(k_*A(1,1,.7))+.62*w5(k_*A(1,1,.45))-1.7*np.clip((h-.45)/.40,0,2)-1.1*np.exp(-((w_-side)/.035)**2)-1.5*np.exp(-(h/.05)**2))>0)
-            if k.any(): u=np.unique(T[k]); re_=np.zeros(len(P),int); re_[u]=np.arange(len(u)); mk.add(bk,P[u],re_[T[k]],B['uv'][u]*1.7,'q_wall',nrm=B['nrm'][u],tint=(1.15,1.02,1.08),size=(.2,.5)); o=0; [q.b[bk]['tri'].__setitem__(i,t[~k[sum(len(x) for x in [B2 for B2 in LT[:i]]):sum(len(x) for x in LT[:i])+len(t)]]) for LT in [list(q.b[bk]['tri'])] for i,t in enumerate(LT)]
+            if k.any(): u=np.unique(T[k]); re_=np.zeros(len(P),int); re_[u]=np.arange(len(u)); mk.add(bk,P[u],re_[T[k]],B['uv'][u]*1.7,'q_wall',nrm=B['nrm'][u],tint=(.80,.70,.72),size=(.2,.5)); o=0; [q.b[bk]['tri'].__setitem__(i,t[~k[sum(len(x) for x in [B2 for B2 in LT[:i]]):sum(len(x) for x in LT[:i])+len(t)]]) for LT in [list(q.b[bk]['tri'])] for i,t in enumerate(LT)]
         q.join(mk)
         for B in q.b.values():
             for i_,P in enumerate(B['pos']): r=np.maximum(np.abs(P[:,0]-c[0]),np.abs(P[:,1]-c[1]))/w_; k=np.clip((P[:,2]-(z1-.06))/.06,0,1); P[:,2]+=(k*.135*(1-np.clip(r,0,1)**1.35)).astype('f4')
@@ -190,17 +190,17 @@ def terraces():
     """walls left and right as the picture shows them"""
     m=Mesh(); R=RNG(12)
     # left, upper wall: cover stones, two courses of pale stones of all shapes
-    course(m,-7.72,-.19,-.045,split(-15,-4.5,1.1,1.9,R),.40,seed=21,mat='q_smooth',tone=(.50,.66),shade=stain(.62,.12,.35),size=(.3,1.),r=.01,amp=(.003,.003,.001),chip=.008); 
+    course(m,-7.72,-.19,-.045,split(-15,-4.5,1.1,1.9,R),.40,seed=21,mat='q_smooth',tone=(.42,.55),shade=stain(.62,.12,.35),size=(.3,1.),r=.01,amp=(.003,.003,.001),chip=.008); 
     Y=-7.62; m.box((-15,Y+.05,-1.4),(-4.5,Y+.1,-.15),'soil',tint=(.3,.28,.25),skip='xXYzZ')
-    rows=[(-.49,-.20,.28,.85,.03),(-.80,-.49,.30,.95,.06),(-1.2,-.80,.4,.9,.05)]; q=Mesh(); split_wall(q,-15.,-4.5,-1.2,-.20,Y,.235,22,'q_smooth',(.80,1.14),cells=odd_rows(-15.,-4.5,rows,26,.10,.40),joint=.010,cream=.045,grid=.045,soft=.04,out=.035); q.face=Y-.035; weather(q,-15.,-1.2,-.2,-.20,.5,-.42,460); stains(q,-.86,461); m.join(q)
+    rows=[(-.49,-.20,.28,.85,.03),(-.80,-.49,.30,.95,.06),(-1.2,-.80,.4,.9,.05)]; q=Mesh(); split_wall(q,-15.,-4.5,-1.2,-.20,Y,.235,22,'q_smooth',(.98,1.30),cells=odd_rows(-15.,-4.5,rows,26,.065,.20),joint=.005,cream=.045,grid=.045,soft=.04,out=.035); q.face=Y-.035; weather(q,-15.,-1.2,-.2,-.20,.5,-.42,460); stains(q,-1.02,461); m.join(q)
     for k,(z0,z1) in enumerate(()): course(m,Y,z0,z1,split(-15,-4.5,.30,.95,R),.2,seed=22+k,mat='q_smooth',tone=(.62,.92),shade=stain(.42,-.22,.5),cream=.13,r=.012,amp=(.006,.006,.002),gap=.004,size=(.9,.8))
     # left, lower wall: large dark blocks, run with black
     course(m,-9.02,-1.265,-1.14,split(-15,-4.5,1.2,2.,R),.45,seed=31,mat='q_smooth',tone=(.46,.60),shade=stain(.62,.12,.35),size=(.3,1.),r=.01,amp=(.003,.003,.001),chip=.008); Y=-8.95; m.box((-15,Y+.05,-2.5),(-4.5,Y+.1,-1.2),'soil',tint=(.3,.28,.25),skip='xXYzZ')
-    for k,(z0,z1) in enumerate(((-1.60,-1.27),(-1.95,-1.605),(-2.36,-1.955))): course(m,Y,z0,z1,split(-15,-4.5,.7,1.3,R),.2,seed=32+k,mat='q_smooth',tone=(.36,.44),shade=stain(.62,.10,.12),r=.010,gap=.004,amp=(.004,.004,.002),chip=.006,size=(.3,1.0),cream=.02)
+    for k,(z0,z1) in enumerate(((-1.60,-1.27),(-1.95,-1.605),(-2.36,-1.955))): course(m,Y,z0,z1,split(-15,-4.5,.7,1.3,R),.2,seed=32+k,mat='q_step',tone=(.37,.49),shade=stain(.52,.05,.30),r=.010,gap=.004,amp=(.004,.004,.002),chip=.006,size=(.3,1.0),cream=.02)
     # right: cover stones, a course of pale blocks, below them rough dark stones with moss
-    course(m,-7.42,-.235,-.085,split(4.55,16,1.2,2.,R),.40,seed=41,mat='q_smooth',tone=(.40,.54),shade=stain(.62,.15,.35),size=(.3,1.),r=.012,amp=(.004,.003,.001),chip=.01); Y=-7.32; m.box((4.55,Y+.06,-1.7),(16,Y+.1,-.15),'soil',tint=(.28,.26,.22),skip='xXYzZ')
+    course(m,-7.42,-.235,-.085,split(4.55,16,1.2,2.,R),.40,seed=41,mat='q_smooth',tone=(.31,.44),shade=stain(.62,.15,.35),size=(.3,1.),r=.012,amp=(.004,.003,.001),chip=.01); Y=-7.32; m.box((4.55,Y+.06,-1.7),(16,Y+.1,-.15),'soil',tint=(.28,.26,.22),skip='xXYzZ')
     rows=[(-.60,-.245,.20,.70,.045),(-.99,-.60,.30,.95,.08),(-1.72,-.99,.45,1.05,.10)]; C=odd_rows(4.55,16.,rows,46); up_=[c for c in C if c.centroid.y>1.09]; dn_=[c for c in C if c.centroid.y<=1.09]
-    for cs,mt,tn,dk,dr,mo,k_ in ((up_,'q_smooth',(.66,1.08),.02,.5,-.75,1.),(dn_,'q_wall',(1.15,1.60),.10,.25,-.42,1.)): q=Mesh(); split_wall(q,4.55,16.,-1.72,-.245,Y,.31,45,mt,tn,cells=cs,joint=.013,cream=.045,grid=.045,soft=.05,out=.035); q.face=Y-.035; weather(q,4.55,-1.7,-.24,dk,dr,mo+.22,430); mt=='q_smooth' and stains(q,-.30,441); recolor(q,lambda b,P,t:t*k_); m.join(q)      # the lower ones are darker and damper
+    for cs,mt,tn,dk,dr,mo,k_ in ((up_,'q_smooth',(.66,1.08),.02,.5,-.75,1.),(dn_,'q_wall',(1.15,1.60),.10,.25,-.42,1.)): q=Mesh(); split_wall(q,4.55,16.,-1.72,-.245,Y,.31,45,mt,tn,cells=cs,joint=.009,cream=.045,grid=.045,soft=.05,out=.035); q.face=Y-.035; weather(q,4.55,-1.7,-.24,dk,dr,mo+.22,430); mt=='q_smooth' and stains(q,-.30,441); recolor(q,lambda b,P,t:t*k_); m.join(q)      # the lower ones are darker and damper
     # returns at both ends
     for yaw,x0,a,b,z0,z1 in ((-math.pi/2,-15.,7.66,9.0,-2.4,-1.265),(-math.pi/2,-15.,3.2,7.66,-2.4,-.19),(math.pi/2,16.,-7.35,-3.7,-1.9,-.235)):
         e=Mesh(); zs=np.linspace(z0,z1,int(round((z1-z0)/.30))+1)
@@ -241,7 +241,7 @@ def paving():
         y=y2; k+=1
     # rough strip at the foot, bed below everything, gravel and the floor of the basin house
     sheet_(m,lambda X,Y:0*X+Z0-.011,np.arange(-16,-4.1,.10),np.arange(-14.92,-13.28,.10),'q_rough',lambda P:g3(.94+.05*GW(P))*A(1.02,.98,.90),size=(.1,.2))
-    sheet_(m,lambda X,Y:np.where(Y<-13.4,gz(X,Y),Z0)-.008,np.linspace(-16,4.2,41),np.linspace(-26.3,-9.,70),'q_pave',lambda P:g3(np.full(len(P),.30)))
+    sheet_(m,lambda X,Y:np.where(Y<-13.4,gz(X,Y),Z0)-np.where((Y>-15.5)&(X<-3.9),.045,.008),np.linspace(-16,4.2,41),np.linspace(-26.3,-9.,70),'q_pave',lambda P:g3(np.full(len(P),.30)))
     sheet_(m,lambda X,Y:0*X+Z0+.03,np.arange(-9,-4.4,.08),np.arange(-13.2,-8.9,.08),'q_gravel',lambda P:g3(.55+.06*GW(P)),size=(0,.3))
     P=[(-16,-13.25),(-7.72,-13.25),(-7.02,-9.5),(-16,-9.5)]; q=Mesh(); plate(q,Polygon(P),.12,'q_pave',.008,2,move(0,0,Z0-.03),tint=(.52,.52,.55),size=(.3,.5)); m.join(q)
     return m
@@ -249,7 +249,7 @@ def setts():
     """small square stones in flat arcs to the right of the lane"""
     m=Mesh(); R=RNG(71); S=Mesh(); r=Wave(5,.02,.05); k=[]; T=[]; s=.098; Rr=lambda y:4.01+(y+13.91)*(3.41-4.01)/(-17.71+13.91); zg=lambda x,y:gz(x,y)+.020*np.clip(x-4.,0,8)*np.clip((y+21.)/4.,0,1)-.004; rad=2.2
     for v in range(6):      # low cushion with a skirt, 48 faces
-        q=Mesh(); h=s/2-.0042; u=A(-1,-.84,.84,1); U,V=np.meshgrid(u,u); P=np.stack([U*h,V*h,-.006*(np.abs(U)>.9)-.006*(np.abs(V)>.9)+.0012*r(np.stack([U.ravel()*h,V.ravel()*h,np.full(16,v*.3)],-1)).reshape(4,4)],-1); P[[0,0,-1,-1],[0,-1,0,-1],:2]*=.90; skin(q,P,'q_pave',uv=P[...,:2],tint=(.80,.80,.78),size=(.2,.4)); E_=np.r_[P[0],P[1:,-1],P[-1,-2::-1],P[-2:0:-1,0]]; E_=np.r_[E_,E_[:1]]; lo=E_.copy(); lo[:,2]=-.03; skin(q,np.stack([lo,E_]),'q_pave',tint=(.62,.61,.60),size=(.4,.5)); k.append(q)
+        q=Mesh(); h=s/2-.0056; u=A(-1,-.84,.84,1); U,V=np.meshgrid(u,u); P=np.stack([U*h,V*h,-.006*(np.abs(U)>.9)-.006*(np.abs(V)>.9)+.0012*r(np.stack([U.ravel()*h,V.ravel()*h,np.full(16,v*.3)],-1)).reshape(4,4)],-1); P[[0,0,-1,-1],[0,-1,0,-1],:2]*=.90; skin(q,P,'q_pave',uv=P[...,:2],tint=(.80,.80,.78),size=(.2,.4)); E_=np.r_[P[0],P[1:,-1],P[-1,-2::-1],P[-2:0:-1,0]]; E_=np.r_[E_,E_[:1]]; lo=E_.copy(); lo[:,2]=-.03; skin(q,np.stack([lo,E_]),'q_pave',tint=(.62,.61,.60),size=(.4,.5)); k.append(q)
     for ix in range(-2,12):
         for iy in range(-4,149):      # columns of arcs, each 1.3 m wide
             x0=4.0+1.41*ix; y0=-26.2+iy*s*1.02; n=14+iy%2
@@ -260,7 +260,7 @@ def setts():
     from halls.wood import many
     Pxy=A(*[t[1] for t in T]); zz=zg(Pxy[:,0],Pxy[:,1])+Pxy[:,2]; sl=np.degrees(np.arctan((gz(Pxy[:,0],Pxy[:,1]+.3)-gz(Pxy[:,0],Pxy[:,1]-.3))/.6)); T=[(i,place((p[0],p[1],z))@turn('x',s_)@turn('z',math.degrees(a)),t) for (i,p,a,t),z,s_ in zip(T,zz,sl)]
     for v in range(6): Q=[(M,t) for i,M,t in T if i==v]; many(m,k[v],[q[0] for q in Q],tint=[(q[1],q[1],q[1]*1.0) for q in Q])
-    sheet_(m,lambda X,Y:zg(X,Y)-.013,np.linspace(2.0,20,50),np.linspace(-26.3,-13.4,60),'q_pave',lambda P:g3(np.full(len(P),.70))); print('setts',len(T)); return m
+    sheet_(m,lambda X,Y:zg(X,Y)-.013,np.linspace(2.0,20,50),np.linspace(-26.3,-13.4,60),'q_pave',lambda P:g3(np.full(len(P),.46))); print('setts',len(T)); return m
 # ---- small things ------------------------------------------------------------------------------------------------------------------
 def feet():
     """stones below the two red lanterns, the dark stone with the inscription side turned away, the fence of the gate floor"""
@@ -295,7 +295,7 @@ def wires():
     # lightning conductors: over the ridge, down its face, in a bow across the bark
     grey=(.27,.25,.24)
     for s in (-1,1):
-        t=np.linspace(0,.80,36); x=5.25+.25*t+.95*t**2.2; y=.30+(3.9-.30)*t**1.25; z=ROOF.F(6.2-y,8.29-x); tube(m,gate_z(np.c_[s*x,-y,z+.016]),.0072,'paper',8,tint=tuple(1.05*g for g in grey)); tube(m,gate_z(np.array([(s*5.25,.30,13.62),(s*5.25,0,13.66),(s*5.25,-.30,13.62),(s*5.25,-.42,13.35),(s*5.25,-.33,13.05)],float)),.0070,'paper',6,tint=grey)
+        t=np.linspace(0,.80,36); x=5.25+.25*t+.95*t**2.2; y=.30+(3.9-.30)*t**1.25; z=ROOF.F(6.2-y,8.29-x); tube(m,gate_z(np.c_[s*x,-y,z+.016]),.0088,'paper',8,tint=tuple(1.35*g for g in grey)); tube(m,gate_z(np.array([(s*5.25,.30,13.62),(s*5.25,0,13.66),(s*5.25,-.30,13.62),(s*5.25,-.42,13.35),(s*5.25,-.33,13.05)],float)),.0070,'paper',6,tint=grey)
     mw=Mesh.load(GEO+'/halls/gate_wing.npz'); RF=[]
     for b_,B in mw.arrays().items(): k=np.isin(B['mat'][:,0],[mw.names.index(n) for n in ('q_bark','sumi_old','copper_brown') if n in mw.names]); t_=B['tri'][k[B['tri'][:,0]]]; RF.append(B['pos'][t_].astype(float))
     RF=np.concatenate(RF); RF=RF[(np.abs(RF[:,0,0])<11.5)&(RF[:,:,2].max(1)>2.8)&(RF[:,:,1].min(1)<.4)]; e1,e2=RF[:,1]-RF[:,0],RF[:,2]-RF[:,0]
@@ -429,7 +429,7 @@ def basin():
     for i,y in enumerate(np.linspace(-13.2,-9.6,13)): tube(m,np.c_[np.full(9,-9.36),y+.01*np.sin(t*4+i),.90-t*(.95 if i<12 else .75)],.0055,'rope',5,tint=(1.5,1.2,.9))
     for k,(a,b) in enumerate(((.0,.06),(.05,-.02),(-.05,-.08))): plate(m,affinity.rotate(rect(-.07,-.055,.07,.055),25*k-20),.006,'paper',0,1,frame((-9.30,-9.78+a,.80+b),(.2,.98,0),(0,0,1),(.98,-.2,0)),tint=(1.1,1.1,1.15))
     rbox(m,(-13.,-10.9,-2.22),(-9.98,-10.2,-1.86),'q_step',.02,.08,(.003,.002,.001),tint=(.85,.84,.82),size=(.6,.6),seed=5); rbox(m,(-12.6,-12.6,-2.2),(-10.4,-10.95,-1.35),'q_smooth',.03,.1,(.004,.002,.001),tint=(.6,.6,.6),size=(1.,1.),seed=6)
-    def sheen(b,P,t): z=(np.hypot(P[:,0]+9.52,P[:,1]+9.45)<.24)&(P[:,2]<.5); k=np.exp(-((P[:,2]-.12)/.50)**2)*np.clip(.55+.45*np.sin((P[:,0]+9.52)*8-.1),0,1); return np.where(z[:,None],t*A(1.25,1.5,1.5)*(1+k[:,None]*A(.10,2.0,8.)),t)
+    def sheen(b,P,t): z=(np.hypot(P[:,0]+9.52,P[:,1]+9.45)<.24)&(P[:,2]<.5); k=np.exp(-((P[:,2]-.12)/.50)**2)*np.clip(.55+.45*np.sin((P[:,0]+9.52)*8-.1),0,1); return np.where(z[:,None],t*A(1.12,1.15,1.35)*(1+k[:,None]*A(.12,2.9,13.)),t)
     recolor(m,sheen); MX=-11.35; h=Mesh()
     for b_,B in m.arrays().items():      # nothing beyond the middle; the other half is its mirror
         k_=B['pos'][:,0][B['tri']].max(1)>MX+1e-4; T=B['tri'][k_]; u=np.unique(T); re_=np.zeros(len(B['pos']),int); re_[u]=np.arange(len(u))
