@@ -121,14 +121,20 @@ def stairsides():
             y=(-W/2+.30,0,W/2-.30)[j] if nr==3 else (-W/2+.30,W/2-.30)[j]; B=mid+d*y; pt=lambda t,h:o3(B+up*t,z0+np.clip(t,0,run)*sl+h); kw=dict(tint=(.50,.72,.60)); ts=np.linspace(.15,run-.10,max(3,int(round(run/1.55))+1)); [tube(m,[pt(t,-.05),pt(t,.86)],.019,'iron',12,**kw) for t in ts]; [tube(m,[pt(ts[0]-.28,h_-.16),pt(ts[0]-.20,h_)]+[pt(t,h_) for t in ts]+[pt(ts[-1]+.22,h_)],r_,'iron',12,**kw) for h_,r_ in ((.86,.021),(.50,.014))]
         done('sides_'+k,m)
 LOC=dict(back=A(82.,33.3,42.5),hill=A(108.,21.7,48.))      # origins near the walls: the pictures load things by the distance of their origin
-def bankwalls():
-    """walls of rough field stones along the stairs and the landing between them, as high as the bank behind them"""
+def bankpaths():
+    """the four walls of field stones along the stairs: name, number, path, top, base, level"""
     pro=lambda L:(lambda x:np.interp(x,[a for a,_ in L],[b for _,b in L])); B1,B2,HI=[STAIRS[k] for k in ('back1','back2','hill')]; e=lambda S:(float(S['foot'][0][0]),float(S['foot'][0][0])+S['n']*S['tread'])
     for name,S,x0,x1,L in (('back',B1,71.9,93.0,[(e(B1)[0],B1['z0']),(e(B1)[1],B1['z1']),(e(B2)[0],B2['z0']),(e(B2)[1],B2['z1'])]),('hill',HI,102.2,115.3,[(e(HI)[0],HI['z0']),(e(HI)[1],HI['z1'])])):
-        ys=sorted(float(p[1]) for p in S['foot']); st=pro(L); z0=S['z0']; m=Mesh(); b=Mesh()
+        ys=sorted(float(p[1]) for p in S['foot']); st=pro(L); z0=S['z0']
         for sd_ in (1,-1):
-            y=(ys[1]+.52) if sd_>0 else (ys[0]-.52); P_=Path([(x0,y),((x0+x1)/2,y),(x1,y)] if sd_>0 else [(x1,y),((x0+x1)/2,y),(x0,y)],.01); X=np.linspace(0,P_.len,120); px=P_.at(X)[0]; g=ground(px+A(0,sd_*1.5)); g=np.maximum(g,ground(px+A(0,sd_*.9))); top=np.maximum(g+.06,st(px[:,0])+.16); top=np.convolve(np.pad(top,8,'edge'),np.ones(17)/17,'valid'); en=np.clip(np.minimum(X,P_.len-X)/1.1,0,1); top=st(px[:,0])+.10+(top-st(px[:,0])-.10)*(en*en*(3-2*en)*.85+.15*(en>0)); gn=np.max([ground(px+A(0,sd_*o)) for o in (.25,.55,.85)],0)+.07; top=np.maximum(top,np.convolve(np.pad(gn,5,'edge'),np.ones(11)/11,'valid')+.02); top=np.maximum(top,gn); t_=lambda q,X=X,top=top:np.interp(q,X,top-z0); bs=lambda q,X=X,px=px:np.interp(q,X,st(px[:,0])-z0-.25); cobbles(m,P_,t_,bs,(.44,.31),31+sd_+len(name),.10,z0=z0,green=1.2); coping_line(m,P_,t_,.06,P_.len-.06,z0=z0,w=.40,h=.13,tint=(.72,.72,.68)); bank(b,P_,t_,2.8,z0)
-        c=LOC[name]; mm,bb=Mesh(),Mesh(); mm.join(m,move(*(O-c))); bb.join(b,move(*(O-c))); done('bankwall_'+name,mm); done('bank_'+name,bb)
+            y=(ys[1]+.52) if sd_>0 else (ys[0]-.52); P_=Path([(x0,y),((x0+x1)/2,y),(x1,y)] if sd_>0 else [(x1,y),((x0+x1)/2,y),(x0,y)],.01); X=np.linspace(0,P_.len,120); px=P_.at(X)[0]; g=ground(px+A(0,sd_*1.5)); g=np.maximum(g,ground(px+A(0,sd_*.9))); top=np.maximum(g+.06,st(px[:,0])+.16); top=np.convolve(np.pad(top,8,'edge'),np.ones(17)/17,'valid'); en=np.clip(np.minimum(X,P_.len-X)/1.1,0,1); top=st(px[:,0])+.10+(top-st(px[:,0])-.10)*(en*en*(3-2*en)*.85+.15*(en>0)); gn=np.max([ground(px+A(0,sd_*o)) for o in (.25,.55,.85)],0)+.07; top=np.maximum(top,np.convolve(np.pad(gn,5,'edge'),np.ones(11)/11,'valid')+.02); top=np.maximum(top,gn); t_=lambda q,X=X,top=top:np.interp(q,X,top-z0); bs=lambda q,X=X,px=px:np.interp(q,X,st(px[:,0])-z0-.25)
+            yield name,sd_,P_,t_,bs,z0
+def bankwalls():
+    """walls of rough field stones along the stairs and the landing between them, as high as the bank behind them"""
+    M={}
+    for name,sd_,P_,t_,bs,z0 in bankpaths():
+        m,b=M.setdefault(name,(Mesh(),Mesh())); cobbles(m,P_,t_,bs,(.44,.31),31+sd_+len(name),.10,z0=z0,green=1.2,foot=0); coping_line(m,P_,t_,.06,P_.len-.06,z0=z0,w=.40,h=.13,tint=(.72,.72,.68)); bank(b,P_,t_,2.8,z0)
+    for name,(m,b) in M.items(): c=LOC[name]; mm,bb=Mesh(),Mesh(); mm.join(m,move(*(O-c))); bb.join(b,move(*(O-c))); done('bankwall_'+name,mm); done('bank_'+name,bb)
 def things():
     """signposts, box with fire buckets, hydrant box, fence of stone posts"""
     for it,name in (('way_hill','sign_hill'),('way_senbon','sign_senbon')):
@@ -148,6 +154,7 @@ def places():
     S='precinct/'
     for k in ('back1','back2','hill'): f=STAIRS[k]['foot']; c=(A(*map(float,f[0]))+A(*map(float,f[1])))/2; put(S+'sides_'+k,move(*c,STAIRS[k]['z0']))
     for n in ('back','hill'): [put(S+a+n,move(*LOC[n])) for a in ('bankwall_','bank_')]
+    for name,sd_,P_,t_,bs,z0 in bankpaths(): joints(P_,t_,lambda q,f=bs:f(q)+.27,2.0,40+sd_+len(name),z0)
     ferns(S+'bank_back',LOC['back'],26,5); ferns(S+'bank_hill',LOC['hill'],22,6)
     P(S+'tamayama',105.9,33.75,W,47.0); P(S+'torii_small',99.0,33.35,W,47.0,s=.96); P('props/lantern_red_off',98.7,30.7,W,47.0,s=.80,lit='props/lantern_red_on')
     for x,y,g in ((99.9,31.6,'lantern_stone_old_off'),(99.9,35.9,'lantern_stone_old_b_off'),(99.3,29.9,'lantern_stone_off'),(94.6,40.2,'lantern_stone_off'),(91.9,38.6,'lantern_stone_old_b_off'),(91.6,28.0,'lantern_stone_b_off'),(119.4,25.3,'lantern_stone_old_off'),(119.4,29.4,'lantern_stone_old_b_off'),(117.0,10.2,'lantern_stone_off')): P('props/'+g,x,y,W+R_.normal(0,.05))

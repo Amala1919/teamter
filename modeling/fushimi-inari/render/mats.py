@@ -5,7 +5,7 @@ import bpy; from fi import *
 def js(f): return json.load(open(f)) if os.path.exists(f) else {}
 MAT,SIGNS,LEAVES=js(TEX+'/materials.json'),js(TEX+'/signs.json'),js(TEX+'/leaves.json')
 FALL=dict(shu=(.60,.070,.016),black=(.018,.018,.02),granite=(.27,.255,.235),wood=(.20,.13,.08),moss=(.05,.07,.016),soil=(.05,.034,.02),hiwada=(.10,.075,.055),copper=(.16,.34,.28),plaster=(.75,.73,.68),gold=(.9,.6,.22),bark=(.12,.09,.065),leaf=(.045,.09,.02))
-GLOSS=dict(coat=None,rough=.14,ink=.28,inkspec=.45,inkn=.8)      # fresh varnish on all posts of a picture
+GLOSS=dict(coat=None,rough=.14,ink=.38,inkspec=.32,inkn=1.)      # fresh varnish on all posts of a picture
 FLOOR=dict(tint=1.,relief=1.,dry=1)      # the paving of the tunnels: dry and pale; dry=0 gives the damp dark stone, set per picture
 WET=dict(v=0.)      # how wet the world is, 0..1; set before the materials are made
 SMALL=dict(tl=0,sign=0)      # tests: pictures shrunk on disk before they are loaded (wood, paint and stone to tl, the rest to half of it, sheets with lettering to `sign` = part of their size, but never the outlines of the letters: thin strokes would vanish); 0 = whole
@@ -45,7 +45,7 @@ class Net:
     def sep(s,v): x=s.n('SeparateXYZ'); s.put(v,x.inputs[0]); return x.outputs
     def scale(s,col,v): x=s.n('VectorMath',operation='SCALE'); s.put(col,x.inputs[0]); s.put(v,x.inputs['Scale']); return x.outputs[0]
     def tex(s,f,co,data=False): x=s.n('TexImage'); x.image=image(f,data); x.interpolation='Cubic' if data else 'Linear'; s.put(co,x.inputs[0]); return x
-GAIN=dict(slab_lane=1.30,slab_hill=1.25)      # granite slabs are two to three times as bright as the dark gravel beside them (photographs of the courts and the terrace)
+GAIN=dict(slab_lane=1.30,q_kerb=.72)      # granite slabs are two to three times as bright as the dark gravel beside them (photographs of the courts and the terrace)
 def surface(name,glow=False):
     if MAT.get(name,{}).get('carved'): return carved(name,MAT[name])
     q=MAT.get('granite_dry' if name=='granite_pave' and FLOOR.get('dry',1) else name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
@@ -139,7 +139,7 @@ def material(bucket,name,glow=False):
     k=(bucket,name,glow)
     if k not in _mt: _mt[k]=picture(name,glow) if bucket=='sign' else foliage(name) if bucket=='leaf' else surface(name,glow)
     return _mt[k]
-BARK=(.145,.155,.115)      # trunks beside photograph 07: darker, a little green
+BARK=(.50,.50,.485)      # trunks beside photograph 07: darker, a little green
 EARTH=dict(litter=(.45,.45,.45),humus=(.30,.30,.30),soil=(.30,.30,.32),moss=(.62,.62,.62),gravel_court=(.58,.58,.59),gravel_walked=(.60,.60,.62))      # the pictures are stored brighter than the ground is (8 bits); measured beside photograph 07
 def earth(layers):
     """forest floor: 'mix:litter+soil+moss'. tint = weights of the first three (r, g, b), a fourth layer gets what is left to 1; the heights of the pictures decide who wins at the border"""

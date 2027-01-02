@@ -12,6 +12,10 @@ WW=Path([(249.75,-67.4),(250.0,-61.6),(252.55,-60.55)],1.1); tww=lambda s:np.int
 def west():
     """low wall below the slope between the end of the left tunnel and the steps"""
     m=Mesh(); cobbles(m,WW,tww,size=(.36,.25),seed=5,batter=.14); coping_line(m,WW,tww,.05,WW.len-.05); done('wall_west',m); b=Mesh(); bank(b,WW,tww,4.); done('bank_west',b)
+def _heights():
+    def foot(P_): return lambda s:np.maximum(ty(P_.at(np.atleast_1d(s))[0][:,1])-60.,0) if np.ndim(s) else float(np.maximum(ty(P_.at(A(s))[0][0,1])-60.,0))
+    bl,br=foot(TR),foot(TRr); tl=lambda s:bl(s)+np.interp(s,[0,1.5,5,12],[1.15,1.2,1.0,.9]); tr=lambda s:br(s)+np.interp(s,[0,6,10,11.1],[.9,1.0,1.1,1.15]); return tl,tr,bl,br
+TLR=_heights()
 def trail():
     """five worn steps, side walls, earth and flags of the way"""
     m=Mesh(); R=np.random.default_rng(8); hw=1.55
@@ -26,8 +30,7 @@ def trail():
         while a<.6:
             w=min(R.uniform(.38,.72),.64-a); w=.64-a if .64-a-w<.25 else w; q=Mesh(); block(q,(a+.006,.006,-.10),(a+w-.006,L-.006,0),'granite_old',.014,2,tint=tuple(A(1.,.98,.94)*R.uniform(.78,1.1)),size=(1.5,1.6)); m.join(q,move(c-O[0],y-O[1],z0-O[2])@turn('x',math.degrees(math.atan2(z1-z0,L)))@turn('y',R.normal(0,.5))); a+=w
         y+=L
-    def foot(P_): return lambda s:np.maximum(ty(P_.at(np.atleast_1d(s))[0][:,1])-60.,0) if np.ndim(s) else float(np.maximum(ty(P_.at(A(s))[0][0,1])-60.,0))
-    bl,br=foot(TR),foot(TRr); tl=lambda s:bl(s)+np.interp(s,[0,1.5,5,12],[1.15,1.2,1.0,.9]); tr=lambda s:br(s)+np.interp(s,[0,6,10,11.1],[.9,1.0,1.1,1.15]); cobbles(m,TR,tl,bl,(.40,.27),21,.14); cobbles(m,TRr,tr,br,(.40,.27),22,.14); done('trail',m); b=Mesh(); bank(b,TR,tl,3.2); bank(b,TRr,tr,2.6); done('bank_trail',b)
+    tl,tr,bl,br=TLR; cobbles(m,TR,tl,bl,(.40,.27),21,.14); cobbles(m,TRr,tr,br,(.40,.27),22,.14); done('trail',m); b=Mesh(); bank(b,TR,tl,3.2); bank(b,TRr,tr,2.6); done('bank_trail',b)
 def pedestal():
     """tall granite base of a fox: two big blocks, three steps, table with a moulded edge (fox stands at 2.08 m)"""
     m=Mesh(); R=np.random.default_rng(4); g=lambda a=1.:dict(tint=tuple(A(.98,.97,.92)*a*R.uniform(.9,1.08)),size=(1.4,1.2))
@@ -69,11 +72,11 @@ def emarack():
     for s in (-1,1):
         P=[(s*.60,2.03),(s*.30,2.17),(0,2.36)]; q=Mesh(); skin(q,np.array([[(-L/2-.28,y,z+.03),(L/2+.28,y,z+.03)] for y,z in P]),'sumi_old',flip=s>0,tint=(.8,.8,.82)); skin(q,np.array([[(-L/2-.27,y*.99,z),(L/2+.27,y*.99,z)] for y,z in P]),'wood_dark',flip=s<0); m.join(q); bar(m,(-L/2-.28,s*.60,2.005),(L/2+.28,s*.60,2.005),.03,.055,'sumi_old'); [bar(m,(x,s*.58,1.965),(x,0,2.29),.035,.045) for x in np.arange(-L/2-.2,L/2+.25,.34)]
         for e in (-1,1): bar(m,(e*(L/2+.285),s*.61,1.97),(e*(L/2+.285),0,2.33),.028,.10)
-    bow(m,[(-L/2-.31,0,2.36),(L/2+.31,0,2.36)],.13,.09,'sumi_old',b=.02); T=[fox_tablet(i) for i in range(4)]; Ms=[[] for _ in T]
+    bow(m,[(-L/2-.31,0,2.36),(L/2+.31,0,2.36)],.13,.09,'sumi_old',b=.02); T=[fox_tablet(i) for i in range(30)]; Ms=[[] for _ in T]
     for s in (-1,1):
         for z in (1.90,1.64,1.34,1.04):
             for x in np.arange(-L/2+.22,L/2-.2,.118):
-                if R.random()<(.80 if s<0 else .5): Ms[int(R.integers(4))].append(move(x+R.normal(0,.02),s*(.066+.022*R.random()),z+.01)@rot(0 if s<0 else 180)@turn('y',R.normal(0,6))@turn('x',R.uniform(-2,7)))
+                if R.random()<(.80 if s<0 else .5): Ms[int(R.integers(20)) if R.random()<.74 else 20+int(R.integers(10))].append(move(x+R.normal(0,.02),s*(.066+.022*R.random()),z+.01)@rot((0 if s<0 else 180)+R.normal(0,9))@turn('y',R.normal(0,8))@turn('x',R.uniform(-2,7)))
     [many(m,t,M) for t,M in zip(T,Ms)]; done('ema_rack_long',m)
 def omokaru():
     """roof of bark and bamboo on brown posts with carved arms over the two lanterns whose balls people lift; notices, offering box, rope"""
@@ -148,7 +151,7 @@ def yard():
     scatter('stones_wall',WALL,420,.10); scatter('stones_open',Path([(252.3,-61.9),(252.3,-76.0),(259.5,-87.6)],0.),150,.5)
 def stall():
     """tent with its tables: red and brown, boxes, cards, trays with tablets"""
-    m=tent(); R=np.random.default_rng(4); m.join(table(1.8,.62,.72),move(-1.45,-1.15,0)); m.join(table(1.8,.60,.66,RED,(1,1,1)),move(.55,-1.22,0)@rot(2)); m.join(table(1.8,.62,.72),move(-.3,1.05,0)@rot(180)); m.join(table(1.5,.45,.40,'wood_dark',(1.2,1.,.9),low=False),move(2.0,.2,0)@rot(88)); tb=[fox_tablet(i) for i in range(3)]
+    m=tent(); R=np.random.default_rng(4); m.join(table(1.8,.62,.72),move(-1.45,-1.15,0)); m.join(table(1.8,.60,.66,RED,(1,1,1)),move(.55,-1.22,0)@rot(2)); m.join(table(1.8,.62,.72),move(-.3,1.05,0)@rot(180)); m.join(table(1.5,.45,.40,'wood_dark',(1.2,1.,.9),low=False),move(2.0,.2,0)@rot(88)); tb=[fox_tablet(i) for i in (2,7,15)]
     def tray(x,y,z,w,d,mat='wood_hinoki',t=(1.1,1.05,1.)): [block(m,a,b,mat,.003,tint=t) for a,b in (((x-w/2,y-d/2,z),(x+w/2,y+d/2,z+.012)),((x-w/2,y-d/2,z),(x+w/2,y-d/2+.012,z+.06)),((x-w/2,y+d/2-.012,z),(x+w/2,y+d/2,z+.06)),((x-w/2,y-d/2,z),(x-w/2+.012,y+d/2,z+.06)),((x+w/2-.012,y-d/2,z),(x+w/2,y+d/2,z+.06)))]
     for x,y,z,k in ((-2.0,-1.12,.72,0),(-1.45,-1.12,.72,1),(-.92,-1.14,.72,2),(.1,-1.20,.66,3),(.72,-1.20,.66,4)):
         tray(x,y,z,.44,.32); q=Mesh(); boardplate(q,'price_%d'%k,.21,.145,.012,move(0,0,.10),'wood_hinoki',(1.,.95,.9),.006); m.join(q,move(x,y+.20,z)@turn('x',-14)); many(m,tb[k%3],[move(x+R.uniform(-.15,.15),y+R.uniform(-.06,.12),z+.016+.008*i)@rot(R.uniform(-60,60))@turn('x',-88) for i in range(9)])
@@ -243,6 +246,7 @@ def places():
     for a,b in zip(F[:-1],F[1:]):
         a,b=A(*a),A(*b); L=np.linalg.norm(b-a); n=max(1,int(round(L/1.8))); an=math.atan2(b[1]-a[1],b[0]-a[0])
         for i in range(n): c=a+(b-a)*(i+.5)/n; put('precinct/fence_wood',place((*c,60.),an)@np.diag([L/n/1.8,1,1,1]))
+    for P_,t_,b_,k in ((WALL,tw,lambda s:0*np.asarray(s),1),(WW,tww,lambda s:0*np.asarray(s),2),(TR,lambda s:TLR[0](s),lambda s:TLR[2](s),3),(TRr,lambda s:TLR[1](s),lambda s:TLR[3](s),4)): joints(P_,t_,b_,2.2,k)
     ferns('precinct/bank_west',O,16,3); ferns('precinct/bank_trail',O,14,4)
     put('precinct/fence_wood_post',place((*F[-1],60.))); rs=np.random.default_rng(21)      # ferns out of the joints
     for i in range(46): s=rs.uniform(.5,WALL.len-.5); p,d,n=WALL.at(A(s)); z=rs.uniform(.25,float(tw(s))-.3); q=p[0]+n[0]*(.05-.10*z); put('plants/fern_%s'%'abcd'[int(rs.integers(4))],place((*q,60+z-.05),math.atan2(n[0,1],n[0,0])+math.pi/2+rs.normal(0,.3),rs.uniform(.22,.48))@turn('x',-28))
