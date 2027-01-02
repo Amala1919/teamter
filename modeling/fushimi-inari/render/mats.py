@@ -8,8 +8,18 @@ FALL=dict(shu=(.60,.070,.016),black=(.018,.018,.02),granite=(.27,.255,.235),wood
 GLOSS=dict(coat=None,rough=.14,ink=.28,inkspec=.45,inkn=.8)      # fresh varnish on all posts of a picture
 FLOOR=dict(tint=1.,relief=1.,dry=1)      # the paving of the tunnels: dry and pale; dry=0 gives the damp dark stone, set per picture
 WET=dict(v=0.)      # how wet the world is, 0..1; set before the materials are made
+SMALL=dict(tl=0,sign=0)      # tests: pictures shrunk on disk before they are loaded (wood, paint and stone to tl, the rest to half of it, sheets with lettering to `sign` = part of their size); 0 = whole
+def shrunk(f):
+    """a smaller copy of a picture, made once, in tex_small/"""
+    n=os.path.basename(f); tl=SMALL['tl']
+    if not tl or os.path.dirname(f)!=TEX: return f
+    from PIL import Image as I; I.MAX_IMAGE_PIXELS=None; q=I.open(f); w,h=q.size; k=(SMALL['sign'] or 1.) if n[:5]=='sign_' else (tl if n[:4] in('shu_','sumi','gran','pebb','soil','slab','grav','eart') else tl//2)/max(w,h)
+    if k>=1: return f
+    d=WORK+'/tex_small/%g_%g'%(tl,SMALL['sign']); g=d+'/'+n; os.makedirs(d,exist_ok=True)
+    if not os.path.exists(g) or os.path.getmtime(g)<os.path.getmtime(f): t='%s/%d_%s'%(d,os.getpid(),n); q.resize((max(1,round(w*k)),max(1,round(h*k))),I.BOX if k<.5 else I.LANCZOS).save(t,**(dict(quality=95) if n.endswith('.jpg') else {})); os.replace(t,g)
+    return g
 def image(f,data=False):
-    i=bpy.data.images.load(f,check_existing=True)
+    i=bpy.data.images.load(shrunk(f),check_existing=True)
     if data: i.colorspace_settings.name='Non-Color'
     return i
 class Net:
@@ -39,7 +49,7 @@ def surface(name,glow=False):
     if MAT.get(name,{}).get('carved'): return carved(name,MAT[name])
     q=MAT.get('granite_dry' if name=='granite_pave' and FLOOR.get('dry',1) else name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
     tile=q.get('tile',[1.,1.]); tile=[tile,tile] if not isinstance(tile,list) else tile; uv=g.n('UVMap',uv_map='UVMap').outputs[0]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/tile[0],1/tile[1],1); co=mp.outputs[0]; geo=g.n('NewGeometry'); pos=geo.outputs['Position']; nz=g.sep(geo.outputs['Normal'])[2]; oi=g.n('ObjectInfo'); rnd=oi.outputs['Random']
-    if name[:4]=='shu_': sh=g.n('CombineXYZ'); g.put(g.math('MULTIPLY',rnd,7.31),sh.inputs[0]) if name not in('shu_beam','shu_brown') else None; g.put(g.math('MULTIPLY',rnd,23.7),sh.inputs[1]); g.put(sh.outputs[0],mp.inputs[1])      # every torii shows another part of the picture
+    if name[:4]=='shu_': sh=g.n('CombineXYZ'); g.put(g.math('MULTIPLY',rnd,7.31),sh.inputs[0]) if name not in('shu_beam','shu_brown','shu_faded','shu_dark','shu_flame') else None; g.put(g.math('MULTIPLY',rnd,23.7),sh.inputs[1]); g.put(sh.outputs[0],mp.inputs[1])      # every torii shows another part of the picture
     big=g.noise(pos,.55,3); mid=g.noise(pos,3.1,5,.6); fine=g.noise(pos,23.,6,.62); size=g.sep(g.attr('size',out='Vector')); moss_k,wear_k=size[0],size[1]; dry=g.attr('dry','OBJECT','Fac')
     f=TEX+'/'+name
     if q.get('a') and os.path.exists(TEX+'/'+q['a']):
@@ -91,7 +101,7 @@ def varnish(g,p,q,pos):
 def carved(name,q):
     """a thick post with letters cut into it and lacquered black (match/night_post.py): a colour, n relief, r = roughness | where the cuts are | where the top coat still shines"""
     v=q['carved']; m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); mp=g.n('Mapping'); g.put(g.n('UVMap',uv_map='UVMap').outputs[0],mp.inputs[0]); mp.inputs[3].default_value=(1/q['tile'][0],1/q['tile'][1],1); t=lambda k,d:g.tex(TEX+'/'+q[k],mp.outputs[0],d).outputs[0]; g.put(g.mix(1.,t('a',False),g.attr('tint'),'MULTIPLY'),p.inputs['Base Color']); r=g.sep(t('r',True)); g.put(r[0],p.inputs['Roughness']); x=g.n('NormalMap',uv_map='UVMap'); g.put(t('n',True),x.inputs['Color']); g.put(x.outputs[0],p.inputs['Normal']); g.put(x.outputs[0],p.inputs['Coat Normal'])
-    g.put(g.math('MULTIPLY',r[2],g.lerp(r[1],v.get('coat',.72),v.get('ink',.42))),p.inputs['Coat Weight']); g.put(g.lerp(r[1],v.get('rough',.135),.10),p.inputs['Coat Roughness']); g.put(g.lerp(r[1],v.get('base',.22),.07),p.inputs['Specular IOR Level']); p.inputs['IOR'].default_value=1.5; p.inputs['Coat IOR'].default_value=v.get('ior',2.1); [setattr(x,'interpolation','Cubic') for x in nt.nodes if x.type=='TEX_IMAGE']; m.cycles.emission_sampling='NONE'; return m
+    g.put(g.math('MULTIPLY',r[2],g.lerp(r[1],v.get('coat',.72),v.get('ink',.42))),p.inputs['Coat Weight']); g.put(g.lerp(r[1],v.get('rough',.135),v.get('ink_rough',.10)),p.inputs['Coat Roughness']); g.put(g.lerp(r[1],v.get('base',.22),v.get('ink_base',.07)),p.inputs['Specular IOR Level']); p.inputs['IOR'].default_value=1.5; p.inputs['Coat IOR'].default_value=v.get('ior',2.1); [setattr(x,'interpolation','Cubic') for x in nt.nodes if x.type=='TEX_IMAGE']; m.cycles.emission_sampling='NONE'; return m
 def picture(name,glow=False):
     """printed sheet (signs.json): the letters may be cut out (alpha) and lie on another surface"""
     q=SIGNS.get(name,{}); m=bpy.data.materials.new('sign:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); m.cycles.emission_sampling='FRONT' if glow else 'NONE'; uv=g.n('UVMap',uv_map='UVMap').outputs[0]
@@ -127,7 +137,7 @@ def material(bucket,name,glow=False):
     if k not in _mt: _mt[k]=picture(name,glow) if bucket=='sign' else foliage(name) if bucket=='leaf' else surface(name,glow)
     return _mt[k]
 BARK=(.145,.155,.115)      # trunks beside photograph 07: darker, a little green
-EARTH=dict(litter=(.35,.50,.92),soil=(.30,.30,.32),moss=(.62,.62,.62))      # measured beside photograph 07: the floor of the real wood is darker and far less orange
+EARTH=dict(litter=(.44,.46,.49),soil=(.30,.30,.32),moss=(.62,.62,.62))      # measured beside photograph 07: the floor of the real wood is darker and far less orange
 def earth(layers):
     """forest floor: 'mix:litter+soil+moss'. tint = weights of the three (r, g, b); the heights of the pictures decide who wins at the border"""
     m=bpy.data.materials.new('mix'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); uv=g.n('UVMap',uv_map='UVMap').outputs[0]; pos=g.n('NewGeometry').outputs['Position']; W=g.sep(g.attr('tint')); mid=g.noise(pos,2.2,5,.62); big=g.noise(pos,.35,3); C=R=N_=H=None; best=None
@@ -135,6 +145,7 @@ def earth(layers):
         q=MAT.get(l,{}); t=q.get('tile',[2,2]); t=t if isinstance(t,list) else [t,t]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/t[0],1/t[1],1); mp.inputs[2].default_value=(0,0,.5*i); co=mp.outputs[0]
         if q.get('a') and os.path.exists(TEX+'/'+q['a']): c=g.tex(TEX+'/'+q['a'],co).outputs[0]; r=g.sep(g.tex(TEX+'/'+q['r'],co,True).outputs[0])[0] if q.get('r') else .9; h=g.sep(g.tex(TEX+'/'+q['h'],co,True).outputs[0])[0] if q.get('h') else mid; n=g.tex(TEX+'/'+q['n'],co,True).outputs[0] if q.get('n') else (.5,.5,1,1)
         else: c=(*FALL.get(l,(.05,.04,.03)),1); r=.9; h=mid; n=(.5,.5,1,1)
+        if l=='litter': w_=g.n('RGBToBW'); g.put(c,w_.inputs[0]); cb=g.n('CombineColor'); [g.put(w_.outputs[0],cb.inputs[i_]) for i_ in range(3)]; c=g.mix(.5,c,cb.outputs[0])      # half of the colour taken out first, so that grey leaves stay grey
         if l in EARTH: c=g.mix(1.,c,EARTH[l],'MULTIPLY')
         v=g.math('ADD',g.math('ADD',g.math('MULTIPLY',W[i],1.6),g.math('MULTIPLY',h,.5)),g.math('MULTIPLY',mid if i!=1 else big,.55))
         if C is None: C,R,N_,best=c,r,n,v

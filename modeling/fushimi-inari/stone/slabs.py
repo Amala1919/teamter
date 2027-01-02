@@ -46,10 +46,30 @@ def pebbles(size=.6,r=(.011,.026),seed=0,flat=.55,mat='pebble',q=1.,cover=1.25):
     sh=np.stack([R.uniform(.85,1.35,k),R.uniform(.75,1.05,k),flat*R.uniform(.7,1.3,k)],1)*rr[:,None]; ang=R.uniform(0,2*np.pi,k); tl=R.normal(0,.28,(k,2)); V=CU.reshape(-1,3)[None]; lump=1+.07*np.sin(V[...,0]*2.1+ang[:,None]*3)+.06*np.sin(V[...,1]*2.7+ang[:,None]*5); X=V*lump[...,None]*sh[:,None]; N=unit(V/sh[:,None])
     def rot(A_): c,s=np.cos(ang)[:,None],np.sin(ang)[:,None]; x,y,z=A_[...,0]*c-A_[...,1]*s,A_[...,0]*s+A_[...,1]*c,A_[...,2]; z2=z+x*tl[:,:1]+y*tl[:,1:]; return np.stack([x-z*tl[:,:1],y-z*tl[:,1:],z2],-1)
     X=rot(X)+P[:,None]; N=unit(rot(N)); T=np.concatenate([grid_tri(nv,nu+1)+i*nn for i in range(k)]); uv=np.stack([X[...,0],X[...,1]],-1)+R.uniform(0,5,(k,1,2)); tone=np.clip(R.normal(1.,.28,(k,1,1)),.45,1.9)*(1+R.normal(0,.035,(k,1,3))); m.add('solid',X.reshape(-1,3),T,uv.reshape(-1,2),mat,nrm=N.reshape(-1,3),tint=(tone*np.ones((k,nn,3))).reshape(-1,3),size=(.5,1)); return m
-def stairs(m,foot,n,tread,z0,z1,mat='granite_old',length=(.9,1.6),nose=.012,seed=0,cheek=.30,**k):
-    """stone steps: every tread of several blocks with a rounded, worn nose; cheek = width of the side stones"""
+def broken(m,o,r,g,W,D,z,seed):
+    """broken stones of a hand's size set in mortar: a strip W long (along r) and D deep (along g)"""
+    import shapely; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/site'); from floor import cut; R=np.random.default_rng(seed); nx=max(int(W/.19),1); P=np.array([(x,y) for j,y in enumerate((D*.28,D*.80)) for x in (np.arange(nx+1)+(.5 if j else 0))*W/nx])+R.normal(0,.030,(2*(nx+1),2)); box=shapely.box(0,0,W,D); w=lambda q:np.asarray(o)[None]+q[:,:1]*r+q[:,1:]*g
+    a=w(np.array([(0,0),(W,0),(W,D),(0,D)],float)); m.add('solid',np.c_[a,np.full(4,z-.007)],[(0,1,2),(0,2,3)],a,'q7_mortar',nrm=(0,0,1),tint=(1.3,1.2,1.05))
+    for c in shapely.voronoi_polygons(shapely.MultiPoint(P)).geoms:
+        c=c.intersection(box).buffer(-R.uniform(.006,.012),join_style='mitre')
+        if c.is_empty or c.geom_type!='Polygon' or c.area<.002: continue
+        q=np.array(c.exterior.coords)[:-1]; q=q if c.exterior.is_ccw else q[::-1]; q=w(q); ar=.5*np.sum(q[:,0]*np.roll(q[:,1],-1)-np.roll(q[:,0],-1)*q[:,1]); v=np.exp(R.normal(-.05,.24)); cut([shapely.Polygon(q if ar>0 else q[::-1])],'granite_old',m,lambda X:np.full(len(X),z+R.normal(0,.0015)),seed=int(R.integers(1e6)),tint=(v,v*1.01),deep=.03)
+def heal(m):
+    """turns the few small corner faces round that fold over where a corner has been knocked off"""
+    sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/halls'); import wood; wood.heal(m); return m
+def stairs(m,foot,n,tread,z0,z1,mat='granite_old',length=(.9,1.6),nose=.012,seed=0,cheek=0.,inlay=0.,**k):
+    """stone steps: every tread of several blocks with a rounded, worn nose; cheek = width of the sloping kerb stones on both sides (torii/17: long uneven blocks, a hand above the noses); inlay = depth of the nose stones when the rest of the tread is set with broken stones in mortar (torii/21)"""
     p,q=np.array(foot[0],float),np.array(foot[1],float); W=np.linalg.norm(q-p); r=unit(q-p); g=A(-r[1],r[0]); h=(z1-z0)/n; R=np.random.default_rng(seed)
     for i in range(n):
         x=0.; cuts=[0.]
         while cuts[-1]<W: cuts.append(cuts[-1]+R.uniform(*length))
-        cuts=np.array(cuts[:-1]); cuts=np.r_[cuts[:1],cuts[1:]+R.uniform(-.3,.3)*(len(cuts)>2),W] if len(cuts)>1 else np.array([0,W]); cuts=np.unique(cuts.clip(0,W)); Q=[[p+r*a+g*(i*tread-nose),p+r*b+g*(i*tread-nose),p+r*b+g*((i+1)*tread+.03),p+r*a+g*((i+1)*tread+.03)] for a,b in zip(cuts[:-1],cuts[1:]) if b-a>.05]; zz=z0+h*(i+1); slabs(m,Q,np.tile([zz-.004,zz-.004,zz+.002,zz+.002],(len(Q),1)),mat,joint=.006,round_=.016,deep=h+.03,bump=.0025,step=.0015,tilt=.0015,seed=seed*100+i,moss=(.5,2.6),inner=4,**k)
+        cuts=np.array(cuts[:-1]); cuts=np.r_[cuts[:1],cuts[1:]+R.uniform(-.3,.3)*(len(cuts)>2),W] if len(cuts)>1 else np.array([0,W]); cuts=np.unique(cuts.clip(0,W)); Q=[[p+r*a+g*(i*tread-nose),p+r*b+g*(i*tread-nose),p+r*b+g*(i*tread-nose+inlay if inlay else (i+1)*tread+.03),p+r*a+g*(i*tread-nose+inlay if inlay else (i+1)*tread+.03)] for a,b in zip(cuts[:-1],cuts[1:]) if b-a>.05]; zz=z0+h*(i+1);
+        if inlay: broken(m,p+g*(i*tread-nose+inlay),r,g,W,tread+nose-inlay+.03,zz-.004,seed*50+i)
+        slabs(m,Q,np.tile([zz-.004,zz-.004,zz+.002,zz+.002],(len(Q),1)),mat,joint=.006,round_=.016,deep=h+.03,bump=.0025,step=.0015,tilt=.0015,seed=seed*100+i,moss=(.5,2.6),inner=4,**k)
+    if cheek:
+        from plan import ground; zt=lambda t:z0+h*(1+np.clip(t,-.02,n*tread)/tread)+.085; L=n*tread
+        for sd,(a,b) in enumerate(((-cheek,-.004),(W+.004,W+cheek))):
+            t=-.34; Q=[]; Z=[]
+            while t<L+.10:
+                e=min(t+R.uniform(1.05,1.75),L+.16); e=L+.16 if L+.16-e<.5 else e; u,v=a+R.normal(0,.012)*(a<0),b+R.normal(0,.012)*(a>0); Q.append([p+r*u+g*t,p+r*v+g*t,p+r*v+g*e,p+r*u+g*e]); c=R.normal(0,.010); Z.append([zt(t)+c,zt(t)+c+R.normal(0,.006),zt(e)+c,zt(e)+c+R.normal(0,.006)]); t=e
+            q=np.array(Q); lo=ground(q[:,(0,3) if sd==0 else (1,2)].reshape(-1,2)+(-1 if sd==0 else 1)*r*.25); dp=float(np.clip((np.array(Z)[:,(0,3)].ravel()-lo).max()+.18,.42,1.7)); slabs(m,q,np.array(Z),mat,joint=.010,round_=.022,deep=dp,bump=.0045,step=.002,tilt=.002,seed=seed*100+71+sd,moss=(.9,3.2),inner=4,corner=.03,tint=(.70,1.06))

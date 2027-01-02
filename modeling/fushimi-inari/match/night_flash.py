@@ -2,21 +2,21 @@
 How to make it again:
   1. sheets of the three posts: night_post.py   (camera and posts: night18.json; measured peak 3.3 GB, asks the memory desk itself)
   2. shared model: torii/tunnels.py and nature/place.py (they call night_stretch.posts18() and leaves(); HILL s 114)
-  3. render: night_flash.py <folder> w=1707 spp=96 tl=768 thr=.01 gb=4.6 threads=4 name=m_qt_18   (w = long side; measured peak 3.92 GB; 32 minutes with another job beside it)
+  3. render: night_flash.py <folder> w=1707 spp=96 tl=768 thr=.01 gb=5.2 threads=4 name=m_qt_18   (w = long side; measured peak 4.30 GB; 14 minutes)
   4. develop: night_dev.py m_qt_18 <folder>/m_qt_18.npy <out.jpg> fit
-Options: w spp threads tl gb thr box sky late (sky behind the leaves) trees (radius) crowns=0 (without the leaves of that evening in front of the sky) sun (plain light, only for looking) dn.
-Of this picture only: lens, flash, a trace of evening sky, the crowns in front of it (canopy(): the sky of the shared model is too open on the right and its wood too closed on the left), development.
+Options: w spp threads tl gb thr box sky late (only with crowns=1: sky behind the own leaves) trees (radius) crowns=1 (own leaves in front of the sky, as long as the wood was closed there) sun (plain light, only for looking) dn.
+Of this picture only: lens, flash, a trace of evening sky, nothing else: the crowns are those of the shared wood, development.
 Learnt: no noise filter and the relief of the posts in 16 bits; eight bits and the filter drew contour lines into the flash spot. Names on the posts are invented and stand in none of the lists of torii/letters.py."""
 import sys,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H,H+'/../render',H+'/../torii',H+'/..',H+'/../site']; from seat import seat
-k=dict(spp=32,w=900,thr=.02,threads=2,tl=1024,gb=4.5,box=None,sky=.0003,name='m_qt_18',fx=.012,fz=.008,trees=16.,late=.22,dn=0,clamp=.6,crowns=1,sun=0)
+k=dict(spp=32,w=900,thr=.02,threads=2,tl=1024,gb=4.5,box=None,sky=.050,name='m_qt_18',fx=.012,fz=.008,trees=60.,late=.22,dn=0,clamp=.6,crowns=0,sun=0)
 for x in sys.argv[2:]: a,b=x.split('='); k[a]=tuple(map(float,b.split(','))) if ',' in b else b if a=='name' else float(b)
 seat(k['gb'],'night 18'); import time,resource; T0=time.time()
 import json,glob,night_post as NP,night_stretch as NS; from shots import *; from kit import unit
 WET['v']=0.; wl=int(k['w']); w,h=round(wl*1280/1707),wl; S=start(int(k['spp']),k['thr'],int(k['threads']),w,h); C=S.cycles; C.diffuse_bounces=4; C.glossy_bounces=4; C.max_bounces=8; C.sample_clamp_direct=0; C.sample_clamp_indirect=k['clamp']; C.use_denoising=bool(k['dn'])
 C0,R3,hc=NS.frame18(); W_=lambda q:C0+R3@np.asarray(q,float); F,f,r,u=NP.cam(); cam=C0; look=C0+R3@f*2; ro=math.degrees(math.atan2((R3@r)[2],(R3@u)[2])); mm=F*36/1707; print('camera %.2f m above the way'%hc,C0.round(2))
-view(cam,look,mm,wl); wd=bpy.data.worlds.new('w'); S.world=wd; wd.use_nodes=True; n=wd.node_tree.nodes['Background']; n.inputs[0].default_value=(.55,.68,1,1) if not k['sun'] else (1,1,1,1); n.inputs[1].default_value=k['sky'] if not k['sun'] else k['sun']
+view(cam,look,mm,wl); wd=bpy.data.worlds.new('w'); S.world=wd; wd.use_nodes=True; n=wd.node_tree.nodes['Background']; n.inputs[0].default_value=(.89,.92,1,1) if not k['sun'] else (1,1,1,1); n.inputs[1].default_value=k['sky'] if not k['sun'] else k['sun']
 LIT['v']='_off'; LIT['near']=14.
-for n in ('land/near',)+tuple('stone/'+os.path.basename(x)[:-4] for x in glob.glob(GEO+'/stone/hill*.npz')): put(n)
+for n in ('land/near','land/far')+tuple('stone/'+os.path.basename(x)[:-4] for x in glob.glob(GEO+'/stone/hill*.npz')): put(n)
 for n,x in (('torii',17.),('strip',10.),('props',12.),('extra',8.),('leaves',9.),('under',12.))+((('trees',k['trees']),) if k['trees'] else ()): layout([n],C0[:2],x)
 def canopy():
     """evergreen crowns high on the left: thousands of small dark leaves 5 to 7 m away, a little late sky shows through where they stand thin"""

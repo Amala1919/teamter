@@ -22,7 +22,6 @@ LANES=dict(
  diag_b=dict(l=[(72.2,-9.5),(67.3,-17.3)],w=1.3,n=2,len=1.0),
 )
 AXIS=dict(court=(6.6,33.1,-3.2,3.2),podium=(-6.4,6.5,-7.5,7.5),upper=(36.1,42.5,-9,10))      # laid by stone/paths.py
-SAND_LANE=dict(l=[(246.2,-69.9),(256.0,-71.7)],w=4.6,n=5,len=1.0)      # x, y: slabs in front of the inner hall
 GRAVEL=[[(6.6,-26),(33.2,-26),(33.2,29),(2.3,29.6),(2.3,16.2),(6.6,13.6)],[(28.5,-26.5),(36,-26.5),(36,-47),(28.5,-47)],[(36,-22),(76.5,-22),(76.5,-6),(78.5,-6),(78.5,31.5),(36,31.5)]]
 PLAZA=[[(-14.3,16.3),(2.3,16.3),(2.3,32.2),(-4,32.4),(-15,33),(-22,41),(-27,46),(-31,43),(-24,35),(-19.5,26.5),(-15.2,21)]]
 ASPHALT_XY=[[(-152,-17.5),(-108,-15.2),(-62,-12.4),(-36.5,-14.4),(-18,-13.9),(-16.5,-46),(-24,-72),(-71,-72),(-71,-49.5),(-99,-49.5),(-99,-62),(-119,-62),(-119,-36),(-152,-33.5)],
@@ -41,9 +40,9 @@ def strip_poly(line,half,s0=0.,s1=None):
     s=np.arange(s0,(s1 or line.len)+.01,.5); return LineString(line.at(s)[0]).buffer(half,cap_style='flat',join_style='mitre')
 def zones():
     Z={}; P=lambda q:Polygon(q).buffer(0)
-    lanes=unary_union([lane_poly(q) for q in LANES.values()]+[lane_poly(SAND_LANE,True)]+[P(rect(a,b,c,d)) for a,b,c,d in AXIS.values()]); stairs=unary_union([P([s['foot'][0],s['foot'][1],tuple(A(*s['foot'][1])+g),tuple(A(*s['foot'][0])+g)]) for s in STAIRS.values() for g in [(lambda r:A(-r[1],r[0])*s['n']*s['tread'])(unit(A(*s['foot'][1])-A(*s['foot'][0])))]])
+    lanes=unary_union([lane_poly(q) for q in LANES.values()]+[P(rect(a,b,c,d)) for a,b,c,d in AXIS.values()]); stairs=unary_union([P([s['foot'][0],s['foot'][1],tuple(A(*s['foot'][1])+g),tuple(A(*s['foot'][0])+g)]) for s in STAIRS.values() for g in [(lambda r:A(-r[1],r[0])*s['n']*s['tread'])(unit(A(*s['foot'][1])-A(*s['foot'][0])))]])
     soil=box(-200,-150,440,150); road=unary_union([LineString(p).buffer(2.4) for p,w,_ in rdcl() if p[:,0].max()<-25 or p[:,1].min()>34 and p[:,0].max()<60 or p[:,1].max()<-40 and p[:,0].max()<45])
-    hill=unary_union([strip_poly(HILL,2.6,0,20.3),strip_poly(HILL,2.4,20.3,55),strip_poly(HILL,1.10,55)]); tunnels=unary_union([strip_poly(RIGHT,1.05),strip_poly(LEFT,1.05)]); q=FLAT['square']['poly']
+    S=lambda q:float(HILL.sd([q])[0][0]); a_,b_,c_,d_=S((102.3,22.2)),S((115.2,21.5)),S((72.3,33.2)),S((92.4,33.4)); hill=unary_union([strip_poly(HILL,w,s0,s1) for w,s0,s1 in ((2.48,0,c_+.3),(3.28,S((84.1,33.3))-.3,S((87.9,33.3))+.3),(2.28,d_-.3,a_+.3),(.78,b_-.3,None))]); tunnels=unary_union([strip_poly(RIGHT,1.05),strip_poly(LEFT,1.05)]); q=FLAT['square']['poly']
     Z['slab']=lanes; Z['stairs']=stairs; Z['hill']=hill; Z['tunnel']=tunnels
     Z['sett']=unary_union([strip_poly(SANDO,12.)]+[P(rect(-36,-5,-16.9,-12)),P(rect(-26,-14.3,12,19.5))]); Z['plaza']=unary_union([P(XY(q_)) for q_ in PLAZA]); Z['gravel']=unary_union([P(XY(q_)) for q_ in GRAVEL]); Z['sand']=P(q).union(strip_poly(END,2.6)); Z['asphalt']=unary_union([P(q_) for q_ in ASPHALT_XY]+[road.intersection(soil)]); Z['podium']=P(FLAT['podium']['poly']).union(P(FLAT['basin']['poly'])); Z['terrace']=P(FLAT['terrace']['poly'])
     Z['yard']=unary_union([box(-200,32,-12,150),box(-200,-150,-12,-14)]).buffer(-.01)

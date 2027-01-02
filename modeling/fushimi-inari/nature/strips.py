@@ -113,12 +113,13 @@ def floor(kind,v):
 # what the photographs show: (tunnel, side +1 left going up, from, to, kind); elsewhere a slow noise decides
 SEEN=[('right',1,52,72,'full'),('right',-1,52,72,'full'),('right',1,0,8,'mid'),('right',-1,0,8,'full'),('left',1,0,9,'thin'),('left',-1,0,6,'full'),('left',-1,71.24,90,'bare'),('left',1,71.24,90,'bare'),('left',-1,59.74,71.24,'open'),('left',1,59.74,71.24,'open'),('left',1,9.,19.,'open'),('left',-1,14.,19.,'open')]
 def state(name,s,geo):
-    """the bed as it is since the pictures beside photographs 15, 31 and 03 (pieces of match/own_strips.py): litter in drifts on the first metres of the left row, dark fine gravel at the bend of the right one, dry river stones further up; seed and order of the draw are older and stay"""
+    """the bed as it is today, on both ways from end to end (pieces of match/own_strips.py): litter in drifts where the old draw had much of it, dry river stones with sand, grit and broken leaves where it had little, dark fine gravel at the shady bend of the right way. Seed and order of the draw are older and stay"""
     p=geo.split('_'); k=p[1] if p[0]=='strip' else None
-    if name=='left' and s<16.: return geo.replace('strip_%s'%k,'strip_lit') if k else geo.replace('crumbs_','crumblit_')
-    if k and name=='right' and s>46.: return geo.replace('strip_%s'%k,'strip_dim')
-    if k in('bare','open') or k in('thin','mid') and name=='left' and s>56.: return geo.replace('strip_%s'%k,'strip_dry')
-    return geo
+    if k is None: return geo.replace('crumbs_','crumblit_')
+    if name=='left' and s<16.: k2='lit'
+    elif name=='right' and s>46.: k2='dim' if s>58. or k!='full' else 'lit'
+    else: k2='lit' if k in('mid','full') else 'dry'
+    return geo.replace('strip_%s'%k,'strip_'+k2)
 def place():
     sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/site'); from plan import LEFT0 as LEFT,RIGHT      # drawn along the surveyed line; night_stretch.strips() moves the pieces onto the bend of photograph 33
     rs=RNG(1800); L=[]
@@ -136,6 +137,24 @@ def place():
                 v=rs.choice([c for c in 'abcdef' if c!=last]); last=v; add('strip_%s_%s'%(k,v),line,s,sd*.785,sd<0)      # y points away from the way on both sides
         for s in np.arange(.6,line.len-.3,1.): add('crumbs_'+'abc'[rs.choice(3,p=(.45,.35,.20))],line,s,0.,rs.random()<.5)
     sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/match'); import night_stretch; night_stretch.strips(L)
+    from plan import FLAT,at; import shapely; sq_=shapely.Polygon(FLAT['square']['poly']); r5=RNG(1880); b_=sq_.buffer(-.25).exterior      # the wind has carried leaves to the edges of the square, a few lie about in it
+    for i in range(110):
+        if i<78: p_=b_.interpolate(r5.uniform(0,b_.length)); x_,y_=p_.x+r5.normal(0,.22),p_.y+r5.normal(0,.22)
+        else: x_,y_=r5.uniform(250.,276.),r5.uniform(-88.,-60.)
+        q_=np.linalg.inv(at('okusha'))@np.array([x_,y_,60.,1.])
+        if not sq_.contains(shapely.Point(x_,y_)) or abs(q_[0])<5.6 and -11.6<q_[1]<4.6: continue
+        a_=r5.uniform(0,6.283); L.append(dict(geo='plants/crumblit_'+'abc'[r5.choice(3,p=(.35,.40,.25))],m=[round(float(v),5) for v in (np.cos(a_),-np.sin(a_),0,x_,np.sin(a_),np.cos(a_),0,y_,0,0,1,float(ground([(x_,y_)])[0])-.007)]))
+    from plan import HILL,at; r4=RNG(1870)      # at the feet of the thick torii: earth with leaves, grit and small stones, as beside the tunnels
+    for s_ in np.arange(65.,HILL.len-4.,.5):
+        for sd in (1,-1):
+            if r4.random()<.74: add('strip_mid_a',HILL,float(s_),sd*float(1.05+r4.normal(0,.02)),sd<0); M_=np.array(L[-1]['m']).reshape(3,4); M_[2,3]=float(ground([(M_[0,3],M_[1,3])])[0])+float(r4.uniform(-.004,.006)); L[-1].update(geo='plants/strip_%s_%s'%(('lit','dry','lit')[int(r4.integers(3))],'abcdef'[int(r4.integers(6))]),m=M_.round(5).ravel().tolist())
+    HM=at('okusha'); r3=RNG(1860)
+    for _ in range(22):      # and a few on the slabs of the inner square, most of them along its edges
+        x_=r3.choice([-1,1])*r3.uniform(2.3,5.0) if r3.random()<.7 else r3.uniform(-2.6,2.6); q_=HM@np.array([x_,r3.uniform(-4.6,-3.9) if abs(x_)>3.1 else r3.uniform(-11.,-4.),.034,1]); a_=r3.uniform(0,6.283); L.append(dict(geo='plants/crumblit_'+'abc'[r3.choice(3,p=(.55,.33,.12))],m=[round(float(v),5) for v in (np.cos(a_),-np.sin(a_),0,q_[0],np.sin(a_),np.cos(a_),0,q_[1],0,0,1,q_[2])]))
+    r2=RNG(1850)      # leaves on the hill way: drifts along its edges and joints, whole metres without any
+    for s_ in np.arange(56.,HILL.len-4.,1.):
+        for d in (-.40,.40):
+            if r2.random()<.55: k=r2.uniform(.75,1.); add('crumbs_'+'abc'[r2.choice(3,p=(.50,.34,.16))],HILL,float(s_+r2.uniform(-.3,.3)),d+float(r2.normal(0,.05)),r2.random()<.5); M_=np.array(L[-1]['m']).reshape(3,4); M_[:,1]*=k; M_[2,3]=float(ground([(M_[0,3],M_[1,3])])[0])+.004; L[-1]['m']=M_.round(5).ravel().tolist()
     f=OUT+'/place_strip.json'; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); import collections; print('strip',len(L),collections.Counter(e['geo'].split('_')[1] for e in L))
 if __name__=='__main__':
     w=sys.argv[1] if len(sys.argv)>1 else 'all'

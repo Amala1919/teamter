@@ -26,6 +26,15 @@ def paving(m,joints):
         for k,w in (('c',np.abs(d)<=.3855),('r',d>.3855),('l',d<-.3855)): u,v=E[k]; out|=w&(s>u)&(s<v)
         n0+=len(q); n1+=int(out.sum()); T=a['tri'][~out]; u=np.unique(T); re=np.zeros(len(a['pos']),int); re[u]=np.arange(len(u)); B.update({x:[v[u]] for x,v in a.items() if x!='tri'},tri=[re[T]],n=[len(u)])
     print('paving: %d of %d triangles of the left row give way, joints at'%(n1,n0),{k:tuple(round(float(x),2) for x in v) for k,v in E.items()}); relief(c)
+def meet(run=2.5):
+    """called at the end of stone/joints.py main(): at both ends the paving of photograph 33 takes on the colour which the neighbouring paving has there, whatever that is, and runs back into its own within a few metres"""
+    from PIL import Image; J=json.load(open(TEX+'/materials.json'))
+    def col(n): a=np.asarray(Image.open(TEX+'/'+J[n]['a']).convert('RGB').resize((256,256),Image.BOX),float)/255; return np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4).mean((0,1))
+    def parts(f,names): m=Mesh.load(GEO+'/stone/%s.npz'%f); B=m.b['solid']; B.update({k:[np.concatenate(v)] for k,v in B.items() if k not in('tri','n') and len(v)}); k=[i for i,n in enumerate(m.names) if n in names]; s,d=LEFT.sd(B['pos'][0].astype(float)[:,:2]); return m,B,np.isin(B['mat'][0][:,0],k),s,d
+    m,B,w,s,d=parts('left33',('n33_stone',)); _,N,wn,sn,dn=parts('left',('granite_pave','granite_dry')); own,nb=col('n33_stone'),col('granite_dry'); lo,hi=s[w].min(),s[w].max(); T=B['tint'][0].astype(float)
+    for e,sg in ((lo,1),(hi,-1)):
+        a=wn&((sn<e)&(sn>e-.8) if sg>0 else (sn>e)&(sn<e+.8))&(np.abs(dn)<.5); b=w&((s-e)*sg<.5)&(np.abs(d)<.5); r=nb*np.median(N['tint'][0][a],0)/(own*np.median(T[b],0)); t=np.clip(1-(s-e)*sg/run,0,1); t=t*t*(3-2*t); T[w]*=np.exp(t[w,None]*np.log(r)); print('paving meets its neighbour at s %.2f: factor %s'%(e,r.round(2)))
+    B['tint'][0]=T.astype('f4'); save('stone/left33',m)
 def moved(L,A_,B_,make,keep):
     """pieces of the surveyed line that now belong on the new one"""
     N=[]
@@ -75,8 +84,8 @@ def posts18(O_):
         check(m,g); save('torii/'+g,m); O_.append(dict(geo='torii/'+g,m=M[:3].round(5).ravel().tolist(),ins=j,line='b',s=round(of(dict(m=M[:3].ravel()),HILL)[0],2)))
     print('photograph 18: %d own thick torii from s %.1f to %.1f on HILL, shared ones taken out %d; camera %.2f m above the way'%(len(L),lo,hi,gone,h))
 def dry():
-    """a square metre of dry leaves, as they lie on the bank in late autumn: the shared pieces, three times as light"""
-    for q in 'abc': m=Mesh.load(GEO+'/plants/floor_full_%s.npz'%q); m.b={b:B for b,B in m.b.items() if B['n'][0]}; [B.__setitem__('tint',[np.asarray(t)*3.2 for t in B['tint']]) for B in m.b.values()]; save('plants/floor_dry_'+q,m)
+    """a square metre of dry leaves, as they lie on the bank in late autumn: the shared pieces, twice as light"""
+    for q in 'abc': m=Mesh.load(GEO+'/plants/floor_full_%s.npz'%q); m.b={b:B for b,B in m.b.items() if B['n'][0]}; [B.__setitem__('tint',[np.asarray(t)*1.9 for t in B['tint']]) for B in m.b.values()]; save('plants/floor_dry_'+q,m)
 def leaves(L,U,T):
     """called last by nature/place.py, which has drawn everything on the plain ground: sets it on the finished one, clears the new course, lays dry leaves on the bank beside the posts of 18"""
     import fi; old=dict(fi._G); fi._G.clear(); k=0
@@ -86,7 +95,8 @@ def leaves(L,U,T):
             if abs(dz)>1e-5: m=list(e['m']); m[11]=round(m[11]+float(dz),4); e['m']=m; k+=1
     print('set to the finished ground: %d pieces'%k)
     n=len(L); near=lambda e:(lambda s,d:16.<s<44. and abs(d)<1.2)(*of(e)); L[:]=[e for e in L if not near(e)]; k=len(U); U[:]=[e for e in U if not (lambda s,d:16.<s<44. and abs(d)<1.25)(*of(e))]; print('on the new course: %d leaves and %d plants taken away'%(n-len(L),k-len(U)))
-    dry(); C0,R3,_=frame18(); R_=np.random.default_rng(18); n=len(L)
+    C0,R3,_=frame18(); k=len(U); U[:]=[e for e in U if not ((lambda q:.2<q[1]<2.9 and abs(q[0])<2.2)(R3.T@(np.array([e['m'][3],e['m'][7],0.])-C0*(1,1,0))))]; print('no plants within three metres of the thick posts on the bank: %d taken away'%(k-len(U)))
+    dry(); R_=np.random.default_rng(18); n=len(L)
     for y in np.arange(.5,8.,.60):
         for x in np.arange(-5.,.6,.60):
             p=C0+R3@A(x+R_.uniform(-.15,.15),y+R_.uniform(-.15,.15),0.); s,d=HILL.sd([p[:2]]); g=int(R_.integers(3)); a=R_.uniform(0,6.28)

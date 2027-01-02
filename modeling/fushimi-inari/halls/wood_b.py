@@ -345,12 +345,12 @@ def flow_roof(m,F,step=.11,seed=3,mat='hiwada',tint=(1,1,1),moss=.35):
     for y,o,k in ((F.y0,-1,11),(F.y1,1,12)): xe=dense(-F.XV,F.XV,step*.7); bark_edge(m,np.c_[xe,0*xe+y,F.z(xe,y)-.012],(0,0,-1),(0,o,0),F.th,seed=seed+k)
     c=F.curve(); nd=normals_down(c); lim=np.minimum(F.th,np.where(np.abs(nd[:,0])>1e-6,np.abs(c[:,0]-F.yr)/np.maximum(np.abs(nd[:,0]),1e-6),9.))
     for s in (-1,1): bark_edge(m,np.c_[0*c[:,0]+s*F.XV,c[:,0],c[:,1]-.004],np.c_[0*c[:,0],nd],(s,0,0),lim,inner=.50,seed=seed+20+s)
-def window(m,w,z0,z1,N,frame_=True,back=True):
+def window(m,w,z0,z1,N,frame_=True,back=True,fr=GILT,ft=(.95,.8,.6)):
     """green upright slats in a gilt frame; origin N = middle of the wall face"""
     q=Mesh(); n=max(3,int(round(w/.070))); v=Mesh(); bar(v,(0,0,z0),(0,0,z1),.045,.045,GREEN,b=.007,up=(.7071,.7071,0),mid=True,caps=False,tint=(1,1,1)); many(q,v,[move(-w/2+(i+.5)*w/n,.02,0) for i in range(n)])
     if back: panel(q,-w/2,w/2,z0,z1,.065,mat=GREEN,tint=(.45,.5,.45))
-    for z in (z0,z1): bar(q,(-w/2-.02,0,z),(w/2+.02,0,z),.07,.036,GILT,b=.004,mid=True,tint=(.95,.8,.6))
-    for x_ in (-w/2,w/2): bar(q,(x_,0,z0),(x_,0,z1),.036,.07,GILT,b=.004,up=(0,1,0),mid=True,tint=(.95,.8,.6))
+    for z in (z0,z1): bar(q,(-w/2-.02,0,z),(w/2+.02,0,z),.07,.036,fr,b=.004,mid=True,tint=ft)
+    for x_ in (-w/2,w/2): bar(q,(x_,0,z0),(x_,0,z1),.036,.07,fr,b=.004,up=(0,1,0),mid=True,tint=ft)
     m.join(q,N)
 def corner_gilt(a=.17):
     """gilt corner piece of a door: quarter with a cloud-shaped inner edge; corner at 0,0, runs to +x and -z"""

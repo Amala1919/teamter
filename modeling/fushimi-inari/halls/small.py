@@ -24,12 +24,14 @@ def okusha():
     m=Mesh(); XH,YF,YR=5.0,-3.75,3.75; E=Pc([0,.9,1.8,2.7,3.6,4.3,5.0],[5.02,4.56,4.16,3.82,3.55,3.41,3.34]); TH=.30
     AL=np.linspace(0,XH,300); LL=np.r_[0,np.cumsum(np.hypot(np.diff(AL),np.diff(E(AL))))]
     for s in (-1,1): S=lambda u,v:(lambda x:np.stack([s*x,s*u,E(np.minimum(np.abs(x),XH))],-1))(np.interp(LL[-1]-v,LL,AL)-np.minimum(v,0)); copper(m,S,YF,YR,0,LL[-1],seed=20+s,h=.33,du=.6)
-    x=np.r_[-np.linspace(0,XH,60)[::-1],np.linspace(0,XH,60)[1:]]; c=np.c_[x,E(np.abs(x))]; nd=normals_down(c,.5); BR=dict(mat='copper_brown',tint=(.55,.58,.62))
+    x=np.r_[-np.linspace(0,XH,60)[::-1],np.linspace(0,XH,60)[1:]]; c=np.c_[x,E(np.abs(x))]; nd=normals_down(c,.5); BR=dict(mat='copper_brown',tint=(1.05,1.02,1.0)); LIP=dict(mat='copper_green',tint=(1.45,1.35,1.22))      # thick grey-brown edge, light green sheet folded over it, black line below (okusha01)
     for s,y in ((-1,YF),(1,YR)): thick_edge(m,np.c_[x,0*x+y,c[:,1]-.004],np.c_[nd[:,0],0*x,nd[:,1]],(0,s,0),TH,inset=.10,n=5,inner=.26,seed=3+s,**BR)
     for s in (-1,1): y=np.linspace(YF,YR,30); thick_edge(m,np.c_[0*y+s*XH,y,0*y+E(XH)-.004],(0,0,-1),(s,0,0),TH,inset=.10,n=5,inner=.30,seed=8,**BR)
+    for s,y in ((-1,YF),(1,YR)): bow(m,np.c_[x,0*x+y+s*.012,c[:,1]-.030],.050,.042,b=.008,**LIP)
+    for s in (-1,1): bow(m,[(s*(XH+.012),y_,E(XH)-.030) for y_ in np.linspace(YF,YR,12)],.050,.042,b=.008,**LIP)
     AG=Along(c); ok=rect(-XH+.18,0,XH-.18,9)
     for s in (-1,1):
-        M=I4 if s<0 else place((0,0,0),math.pi); y=YF+.34; plate(m,board(c,TH-.02,TH+.15,ok),.05,WHITE,.004,1,M@upright((0,y+.01,0))); plate(m,board(c,TH+.14,TH+.36,ok),.08,RED,.007,2,M@upright((0,y+.05,0))); g_=gegyo(.62,RED,neck=.2); g_.names=['shu_new' if n==GILT else n for n in g_.names]; m.join(g_,M@move(0,y+.035,E(0)-TH-.56)); m.join(nail_cover(.05),M@move(0,y-.001,E(0)-TH-.56-.11))
+        M=I4 if s<0 else place((0,0,0),math.pi); y=YF+.34; plate(m,board(c,TH-.05,TH+.03,ok),.16,'sumi_old',.004,1,M@upright((0,y+.03,0)),tint=(.55,.55,.58)); plate(m,board(c,TH-.02,TH+.15,ok),.05,WHITE,.004,1,M@upright((0,y+.01,0))); plate(m,board(c,TH+.14,TH+.36,ok),.08,RED,.007,2,M@upright((0,y+.05,0))); g_=gegyo(.62,RED,neck=.2); g_.names=['shu_new' if n==GILT else n for n in g_.names]; m.join(g_,M@move(0,y+.035,E(0)-TH-.56)); m.join(nail_cover(.05),M@move(0,y-.001,E(0)-TH-.56-.11))
     ribs=board(c,TH+.20,TH+.31,rect(-XH+.5,0,XH-.5,9)); rp=part(plate,ribs,.075,RED,.004,1,upright((0,.0375,0))); many(m,rp,[move(0,y,0) for y in np.arange(YF+.55,YR-.4,.30)]); plate(m,board(c,TH+.17,TH+.20,rect(-XH+.4,0,XH-.4,9)),YR-YF-.8,WHITE,0,1,upright((0,YR-.4,0)),tint=(.94,.93,.92))
     X1,X2=1.725,3.43; Y1=YF+1.05; ys=[Y1,Y1+1.85,Y1+3.70,YR-1.05]; zk=lambda x:float(E(abs(x)))-TH-.36
     for y in ys:
@@ -66,15 +68,15 @@ def okusha():
                 if R.random()<.86: Ms.append(rk@move(x_+R.normal(0,.014),-.035-.012*R.random(),z+.035+R.normal(0,.006))@turn('y',R.normal(0,7))@turn('x',16))
         many(m,tb,Ms)
     # ridge and its end piece
-    bow(m,[(0,YF+.06,E(0)-.02),(0,YR-.06,E(0)-.02)],.34,.20,'copper_brown',b=.03,tint=(.6,.62,.66)); bow(m,[(0,YF+.06,E(0)+.17),(0,YR-.06,E(0)+.17)],.42,.07,'copper_brown',b=.02,tint=(.6,.62,.66))
-    for s in (-1,1): q=ridge_end(.86,.30,mat='copper_brown',tint=(.52,.55,.60)); q.names=['copper_brown' if n==GILT else n for n in q.names]; m.join(q,place((0,s*(YR-.14),E(0)-.28),0 if s<0 else math.pi))
+    bow(m,[(0,YF+.20,E(0)-.03),(0,YR-.20,E(0)-.03)],.30,.16,'copper_brown',b=.02,tint=(1.0,.98,.95)); bow(m,[(0,YF+.20,E(0)+.125),(0,YR-.20,E(0)+.125)],.20,.10,'copper_brown',b=.02,tint=(.9,.9,.9)); bow(m,[(0,YF+.20,E(0)+.215),(0,YR-.20,E(0)+.215)],.30,.045,**LIP)
+    for s in (-1,1): oni(m,place((0,s*(YR-.20),E(0)-.03),0 if s<0 else math.pi),w=.30,d=.26,h=.62,mat='kawara',tint=(.92,.93,.95),foot=.62,slope=.62,tubes=3,crest=False,r=.09)      # tiled end piece with its rolls, grey
     # back: closed board wall with a door and steps
     y=ys[-1]; bar(m,(-X2,y+.02,.10),(X2,y+.02,.10),.16,.20); 
     for i in range(4): block(m,(-.95,y-.30-.30*i,0),(.95,y-.30*i+.02,.72-.18*i),'granite_rough',.015)
     gilt_door(m,2.3,1.55,move(0,y+.03,.74))
     block(m,(-X2+.1,y+.005,2.28),(X2-.1,y+.045,2.66),'wood_dark',.005); block(m,(-X1+.05,y+.006,2.66),(X1-.05,y+.044,3.06),'wood_dark',.005); bar(m,(-X2,y+.02,2.30),(X2,y+.02,2.30),.10,.13)
-    for s in (-1,1): block(m,(min(s*1.17,s*(X2-.1)),y,.28),(max(s*1.17,s*(X2-.1)),y+.05,2.28),'wood_dark',.005); window(m,1.1,1.1,1.95,move(s*2.45,y-.02,0))
-    block(m,(-X2-.9,YF+.35,-.20),(X2+.9,YR-.1,.0),'granite_pave',.02); H_.finish_hall(m,'okusha',size=[10.0,7.5],ridge=5.2)
+    for s in (-1,1): block(m,(min(s*1.17,s*(X2-.1)),y,.28),(max(s*1.17,s*(X2-.1)),y+.05,2.28),'wood_dark',.005); window(m,1.1,1.1,1.95,move(s*2.45,y-.02,0),fr=RED,ft=(1,1,1))
+    H_.finish_hall(m,'okusha',size=[10.0,7.5],ridge=5.2)
 def pine(w,h,seed=1):
     """old pine painted on a board wall: trunk and cloud-shaped needles as thin layers of colour; origin = lower middle"""
     q=Mesh(); R=np.random.default_rng(seed); t=np.linspace(0,1,40); P=np.c_[w*(-.06+.16*np.sin(t*5.2)*(1-.3*t)),h*.86*t]; plate(q,shape([(P,w*.045*(1-.72*t)+.012)]),.004,'bark_sugi',.001,1,upright(),back=False,tint=(1.5,1.,.8)); N=[]

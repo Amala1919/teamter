@@ -92,11 +92,24 @@ def givers(n,seed,used=None):
         if sp<.28: L.append('{'+town+'}|'+W_()+c(('食堂','寿司','うどん','そば処','喫茶','旅館','美容室','珈琲'))+'|[%s/%s]'%(S_()+G_(),'　　'+G_())); continue
         L.append('{'+town+'}|'+(fm+'|{'+c(('代表取締役','代表取締役','取締役社長','会長','店主'))+'}|'+person() if q<.28 else fm+'|'+person() if q<.48 else fm if q<.70 else person() if q<.86 else '{税理士}|'+person() if q<.89 else person()+'・'+ST['giv']() if q<.95 else person()+'|家族一同'))
     return L
-SHEETS=dict(donor_15=(15,0),donor_31=(31,0),donor_03=(3,0),donor=(0,8),donor_04=(4,0))      # one sheet for every picture that stands beside a photograph, none shares a line with another
+SHEETS=dict(donor_15=(15,0),donor_31=(31,0),donor_03=(3,0),donor=(0,8))      # one sheet for every picture that stands beside a photograph, none shares a line with another
+BIG=(6,5)      # cells of the sheet for the thick torii of the hill way: both strips 2:7, up to three columns
+def big_text(n,seed):
+    """what stands on a thick post (photograph 08): address small on the right, company large in the middle, its head on the left and lower down"""
+    r=np.random.default_rng(seed); c=lambda l:str(l[int(r.integers(len(l)))]); L=[]
+    while len(L)<n:
+        town=ST['city']()+ST['town']()+(c(NO)+'番'+c(NO)+'号' if r.random()<.45 else ''); fm=ST['pre']()+ST['suf'](); f=r.random(); fm='株式会社'+fm if f<.45 else '有限会社'+fm if f<.58 else fm+'㈱' if f<.68 else fm; q=r.random(); ttl=c(('代表取締役','代表取締役','取締役社長','会長','店主'))
+        L.append([(town,.84,.21,.0,.145),(fm,.52,.40,.02,.34),('{'+ttl+'}|'+person(),.16,.28,r.uniform(.10,.24),.25)] if q<.46 else [(town,.74,.24,.0,.16),(fm,.38,.44,.05,.36)] if q<.64 else [(town,.80,.22,.0,.15),(person(),.46,.44,.10,.40),(ST['giv']()+'・'+ST['giv'](),.15,.24,.34,.22)] if q<.78 else [(town,.78,.22,.0,.15),(person(),.42,.50,.16,.46)] if q<.90 else [(c(('商売繁盛','家内安全','開店三十周年記念','創業六十周年記念')),.80,.26,.03,.20),(fm,.42,.42,.06,.36)])
+    return L
+def compose(cols,w,h,seed):
+    from PIL import ImageChops
+    im=Image.new('L',(w*K,int(h)*K)); px=0
+    for i,(t,x,cw,top,size) in enumerate(cols): g,p=column(t,int(cw*w*1.25),h,top*h,size*w,seed=seed+i); q=Image.new('L',im.size); q.paste(g,(int(x*w*K-g.width/2),0)); im=ImageChops.lighter(im,q); px=max(px,p)
+    return im,px
 if __name__=='__main__':
     def sheet(name,S,NM,RO):
         for x,e in ((S,''),(NM,'_n'),(RO,'_r')): f=TEX+'/sign_%s%s'%(name,e); Image.fromarray(x).save(f+'.tmp.png',compress_level=4); os.replace(f+'.tmp.png',f+'.png')
-    blank=lambda h,w:(np.zeros((h,w,4),'u1'),np.full((h,w,3),(128,128,255),'u1'),np.full((h,w),50,'u1')); N=512; it={}; nc,nr=12,5; w,h=192,1344; want=sys.argv[1:] or ['honou',*SHEETS]; U1,U2=set(),set(); TEXT={n:(dates(nc*nr,90+a,b,U1),givers(nc*nr,500+a,U2)) for n,(a,b) in SHEETS.items()}
+    blank=lambda h,w:(np.zeros((h,w,4),'u1'),np.full((h,w,3),(128,128,255),'u1'),np.full((h,w),50,'u1')); N=512; it={}; nc,nr=12,5; w,h=192,1344; want=sys.argv[1:] or ['honou',*SHEETS,'donor_big']; U1,U2=set(),set(); TEXT={n:(dates(nc*nr,90+a,b,U1),givers(nc*nr,500+a,U2)) for n,(a,b) in SHEETS.items()}
     S,NM,RO=blank(2*N,4*N)
     for j,(c,k) in enumerate((('奉','ho'),('納','no'))):
         for i in range(4):
@@ -110,4 +123,10 @@ if __name__=='__main__':
             c,rw=k%nc,k//nc; y=(nr-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.40,.30,.30)))]; a,pa=column(D_[k]+('吉日' if r.random()<.86 else '{%s日}'%str(r.choice(['三','八','十一','十五','二十一','二十五'])))+'|'*int(r.random()<.35)+'建之',w,h*r.uniform(.72,.92),12,w*r.uniform(.58,.94),seed=3000+k+100*sd); b,pb=column(G_[k],w,h,12,w*r.uniform(.56,.92),seed=4000+k+100*sd); age=float(.90*r.beta(.75,1.4))
             for x,(im,p) in enumerate(((a,pa),(b,pb))): C,M_,Q=carve(im,.14/w,100+2*k+x+1000*sd,p*.14/w,.009,age); v=np.s_[y:y+C.shape[0],(2*c+x)*w:(2*c+x+1)*w]; S[v],NM[v],RO[v]=C,M_,Q
         sheet(name,S,NM,RO); print(name,G_[:4],D_[:4],flush=True)
-    f=TEX+'/signs.json'; J=json.load(open(f)) if os.path.exists(f) else {}; J['honou']=dict(file='sign_honou.png',n='sign_honou_n.png',r='sign_honou_r.png',sdf=1,px=[4*N,2*N],items=it,alpha=True,rough=.2); J.update({d:dict(file='sign_%s.png'%d,n='sign_%s_n.png'%d,r='sign_%s_r.png'%d,sdf=1,px=[nc*2*w,nr*h],items={'date':dict(uv=[0,0,.5,1],w=.14,h=.98),'giver':dict(uv=[.5,0,1,1],w=.14,h=.98)},alpha=True,strips=[nc,nr],rough=.2) for d in SHEETS}); json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f)
+    if 'donor_big' in want:
+        nb,rb=BIG; wb=384; U3=set(); D_=dates(nb*rb,190,8,U3); G_=big_text(nb*rb,650); S,NM,RO=blank(rb*h,nb*2*wb); r=np.random.default_rng(68); m_=.41/wb
+        for k in range(nb*rb):
+            q,rw=k%nb,k//nb; y=(rb-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.40,.30,.30)))]; age=float(.85*r.beta(.75,1.5))
+            for x,(im,p) in enumerate((compose([(D_[k]+'吉日'+'|'*int(r.random()<.5)+'建之',.5,r.uniform(.36,.48),.01,r.uniform(.28,.38))],wb,h*r.uniform(.80,.98),7000+9*k),compose(G_[k],wb,h,8000+9*k))): C,M_,Q=carve(im,m_,9000+2*k+x,p*m_*.5,.004,age); v=np.s_[y:y+C.shape[0],(2*q+x)*wb:(2*q+x+1)*wb]; S[v],NM[v],RO[v]=C,M_,Q
+        sheet('donor_big',S,NM,RO); print('donor_big',G_[:3],D_[:3],flush=True)
+    f=TEX+'/signs.json'; J=json.load(open(f)) if os.path.exists(f) else {}; J['honou']=dict(file='sign_honou.png',n='sign_honou_n.png',r='sign_honou_r.png',sdf=1,px=[4*N,2*N],items=it,alpha=True,rough=.2); J.update({d:dict(file='sign_%s.png'%d,n='sign_%s_n.png'%d,r='sign_%s_r.png'%d,sdf=1,px=[nc*2*w,nr*h],items={'date':dict(uv=[0,0,.5,1],w=.14,h=.98),'giver':dict(uv=[.5,0,1,1],w=.14,h=.98)},alpha=True,strips=[nc,nr],rough=.2) for d in SHEETS}); J['donor_big']=dict(file='sign_donor_big.png',n='sign_donor_big_n.png',r='sign_donor_big_r.png',sdf=1,px=[BIG[0]*768,BIG[1]*h],items={'date':dict(uv=[0,0,.5,1],w=.41,h=1.44),'giver':dict(uv=[.5,0,1,1],w=.41,h=1.44)},alpha=True,strips=list(BIG),rough=.2); json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f)

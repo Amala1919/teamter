@@ -1,7 +1,7 @@
 """The night picture m_qt_33 (black and white, one lantern; stands beside photograph 33), taken in the shared model: everything in it comes from the shared lists (out/place_*.json) and shared meshes; the light is what the burning panes of the shared lanterns give.
 How to make it again:
   1. shared model: match/night_course.py, site/ground.py, stone/paths.py, torii/tunnels.py, nature/strips.py place, props/place.py, site/extra.py, nature/place.py (shapes and surfaces of this stretch: match/night_own.py)
-  2. render: night_shot.py <folder> w=1440 spp=64 thr=.01 gb=6.6 threads=4 name=m_qt_33   (measured peak 6.40 GB; 32 minutes with another job beside it)
+  2. render: night_shot.py <folder> w=1440 spp=64 thr=.01 gb=6.9 threads=4 name=m_qt_33   (measured peak 6.59 GB; 20 minutes)
   3. develop: night_dev.py qt_33 <folder>/m_qt_33.npy <out.jpg> fit   (writes <out>_pair.png for looking; numbers in night_grade.json)
 Options: w spp threads tl gb thr box=x0,y0,x1,y1 (pixels of the photograph: renders only this part, at the same place and size) pane (brightness of the panes) clamp dn=0 (no noise filter) f focus sky.
 Of this picture only: lens, hour (all lanterns of the row burn, a trace of night sky), development.

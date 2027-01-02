@@ -24,8 +24,6 @@ def things():
     for s,k in ((9.9,.92),(10.7,.98),(11.5,.95),(12.3,.9)): q,_=LEFT.at(s,-1.98); L.append(dict(geo='plants/under_c_near',m=(place((*q[0],float(ground(q)[0])-.05),s*2.3)@np.diag([k,k,k,1.]))[:3].round(5).ravel().tolist()))
     R2=np.random.default_rng(21); s=59.6
     while s<65.: k=R2.uniform(.78,.98); q,_=LEFT.at(s,-1.62+R2.normal(0,.05)); L.append(dict(geo='plants/'+str(R2.choice(['shrub_b_near','shrub_a_near'])),m=(place((*q[0],float(ground(q)[0])-.04),R2.uniform(0,6.28))@np.diag([k,k,k,1.]))[:3].round(5).ravel().tolist())); s+=R2.uniform(.26,.46)      # the strip between the two tunnels is overgrown
-    for g,s,d,k,a in (('under_c_near',64.35,-2.05,.98,.4),('shrub_a_near',65.15,-1.72,1.02,2.1),('under_c_near',62.9,-2.1,.95,4.)):      # leaves that the sun must pass before it reaches the floor of photograph 31
-        q,_=RIGHT.at(s,d); L.append(dict(geo='plants/'+g,m=(place((*q[0],float(ground(q)[0])-.05),a)@np.diag([k,k,k,1.]))[:3].round(5).ravel().tolist()))
     return L
 REACH={'fern_b':.6,'under_b_near':.85,'shrub_b_near':.55,'fern_a':.6,'shrub_a_near':.6,'under_c_near':.95,'under_a_mid':1.05}
 def clear(e):

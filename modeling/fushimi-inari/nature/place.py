@@ -189,25 +189,265 @@ def fork_forest():
     u=F.to_frame(np.array([(e['m'][3],e['m'][7]) for e in U_])); su,du,_=F.near(F.way('LEFT'),*u.T); sv,dv,_=F.near(F.way('RIGHT'),*u.T); U_[:]=[e for e,o in zip(U_,((np.abs(du)<1.3)&(su<14)|(np.abs(dv)<1.3)&(sv<28))&(u[:,1]>2.5)) if not o]      # nothing green among the pebbles there
     R=RNG(4107); q=F.to_frame(np.array([(e['m'][3],e['m'][7]) for e in T_])); D=np.hypot(*q.T); az=np.degrees(np.arctan2(q[:,0],q[:,1])); wedge=(D>6)&(D<60)&(np.abs(az)<43); thin=wedge&(R.random(len(T_))<np.where(az>12,np.where(D<25,1.,.45),np.where(az>-6,np.where(D<15.5,1.,.15),np.where(D<16,1.,.35)))); big=wedge&((D<16)&np.array(['young_a' in e['geo'] for e in T_])|(D<34)&np.array(['hinoki' in e['geo'] for e in T_])); T_[:]=[e for e,o in zip(T_,thin|big) if not o]; n0=len(T_); Z=lambda p:float(ground([F.to_world(np.array(p))])[0])      # the sky shows through this wood everywhere
     # trunks at the height where they stand above the roofs: kind, pixel column there, metres away, thickness in pixels, lean to the right in degrees
-    for g,px,D,w,le in (('bent_a_near',250,12.5,42,-10),('bent_c_near',177,15.,20,1),('bent_b_near',203,11.5,9,20),('kashi_a_near',612,25.,13,2),('bent_c_near',742,15.,10,-7),('bent_b_near',889,21.,20,-1),('bent_a_near',862,24.,12,0),('bent_c_near',1052,22.,8,5),
-        # foliage that crosses before the trunks: slim trees of their own, a little nearer
-        ('kashi_a_near',300,11.2,17,5),('kashi_a_near',222,10.8,17,-5),('kashi_a_near',150,12.8,15,0),('kashi_a_near',778,13.8,15,4),('kashi_a_near',668,21.,13,0),('kashi_a_near',632,31.,10,0),('shii_a_near',735,28.,13,0),('kashi_a_near',585,33.,10,0),('kashi_a_near',905,17.,9,2),
-        ('shii_a_near',470,24.,16,0),('kashi_a_near',462,20.,11,3),('kashi_a_near',360,22.,12,0),('kashi_a_near',545,24.,9,4),('shii_b_near',700,36.,12,0),('kashi_a_near',820,38.,10,0),('shii_a_near',1020,37.,11,0),('kashi_a_near',1135,34.,9,0),('kashi_a_near',950,36.,9,-4),('shii_a_near',1090,42.,10,0)):
-        r0=dict(sugi_a=.23,bent_a=.30,bent_b=.22,bent_c=.20,hinoki_a=.15,kashi_a=.20,shii_a=.36,shii_b=.36)[g[:-5]]; s=w/851*D/2/r0; h=382/851*D+1.1-.065*D; x=(px-640)/851*D-h*math.tan(math.radians(le))
-        while min(abs(float(F.near(F.way(n_),x,D)[1])) for n_ in('LEFT','RIGHT'))<2.3: s*=(D+.5)/D; D+=.5; h=382/851*D+1.1-.065*D; x=(px-640)/851*D-h*math.tan(math.radians(le))      # never in a tunnel: further back in the same line of sight
-        M=F.W@move(x,D,0)@turn('y',le)@turn('z',R.uniform(0,360))@np.diag([s,s,max(s,1. if 'bent' in g else .8)*R.uniform(.95,1.08),1.]); M[2,3]=Z((x,D))-.05; put(T_,g,0,0,yaw=0.,M=M)
+    TR=(('bent_a_near',250,12.5,46,-10,.20),('bent_c_near',176,15.,24,1,.25),('bent_b_near',203,11.5,11,20,.55),('bent_c_near',742,13.,13,-7,.50),('bent_b_near',889,16.,24,-1,.30),('bent_a_near',856,17.5,20,1,.40),
+        ('kashi_a_near',606,21.,15,4,.15),('kashi_a_near',540,23.,12,-3,.12),('kashi_a_near',368,16.,15,2,.10),('shii_a_near',470,22.,15,0,.10),('kashi_a_near',300,20.,12,5,.18),('kashi_a_near',150,17.,13,0,.80),
+        ('shii_a_near',660,25.,13,0,.22),('kashi_a_near',713,24.,8,1,.30),('shii_a_near',800,27.,12,0,.28),('kashi_a_near',632,32.,10,0,.25),('shii_a_near',735,34.,11,0,.25),('kashi_a_near',585,33.,10,0,.30),('shii_a_near',430,32.,11,0,.10),('kashi_a_near',835,35.,10,0,.30),
+        # to the right paler and bluer: cypresses further back, a few slim oaks before them
+        ('hinoki_a_near',1055,20.,14,5,.0),('hinoki_a_near',922,25.,9,1,.0),('hinoki_a_near',1137,29.,6,0,.0),('hinoki_a_near',1005,28.,10,0,.0),('hinoki_a_near',965,33.,9,0,.0),('hinoki_a_near',1095,33.,9,-1,.0),('hinoki_a_near',1030,38.,8,0,.0),('hinoki_a_near',1165,24.,11,2,.0),('hinoki_a_near',885,36.,8,0,.0),('hinoki_a_near',1120,40.,8,0,.0),('sugi_a_near',968,54.,9,0,.0),('sugi_a_near',993,50.,8,0,.0),('sugi_a_near',1018,53.,8,1,.0),('hinoki_a_near',1042,46.,7,0,.0),('kashi_a_near',940,21.,9,-4,.50),('kashi_a_near',1085,25.,9,3,.55),('dead_a_near',1058,19.,9,4,.1))
+    for g,px,D,w,le,th in TR:
+        r0=dict(dead_a=.13,sugi_a=.30,bent_a=.30,bent_b=.22,bent_c=.20,hinoki_a=.20,kashi_a=.20,shii_a=.24)[g[:-5]]; spot=None
+        for dp_,dD in sorted(((p_,q_) for p_ in range(-36,37,6) for q_ in np.arange(-.25*D,.35*D,.5)),key=lambda t:abs(t[0])*.12+abs(t[1])):      # as near as possible to where the photograph shows it, but never in a tunnel
+            D_=D+dD; h=382/851*D_+1.1-.065*D_; x=(px+dp_-640)/851*D_-h*math.tan(math.radians(le))
+            if min(abs(float(F.near(F.way(n_),x,D_)[1])) for n_ in('LEFT','RIGHT'))>1.9: spot=(x,D_); break
+        if spot is None: print('no place for',g,px); continue
+        x,D=spot; s=w/851*D/2/r0
+        M=F.W@move(x,D,0)@turn('y',le)@turn('z',R.uniform(0,360))@np.diag([s,s,min(1.4,max(s,1. if 'bent' in g else .8,(.47*D+1.)/dict(sugi=22.,hinoki=17.8,kashi=14.2,shii=15.,bent=12.,dead=10.)[g.split('_')[0]] if D>26 else 0))*R.uniform(.95,1.08),1.]); M[2,3]=Z((x,D))-.05; put(T_,g,0,0,yaw=0.,M=M,thin=th); os.environ.get('SAY') and print('   ',g,px,'%.1f m, trunk %.2f m, size %.2f, x %.1f'%(D,2*s*r0,s,x))
+    # sprays that hang into the picture before the trunks: column, row, metres away, direction to the right, up, size
+    for kd,px,py,D,dx,dz,sc in (('kashi',292,8,9.8,1.,-.05,.95),('kashi',300,62,9.0,.9,-.20,.85),('kashi',345,28,9.4,1.,-.15,1.0),('kashi',372,72,8.8,.9,-.22,.80),('kashi',395,5,9.9,.8,-.10,1.0),('kashi',418,46,9.2,1.,-.20,.95),('kashi',455,12,9.6,1.,-.12,.90),('kashi',440,84,8.9,.9,-.15,.62),
+        ('twig',560,20,13.,-.6,.25,.9),('twig',655,30,14.,.5,.35,1.),('twig',682,62,15.,-.8,.10,1.),('twig',622,70,12.5,.7,.20,.8),('twig',960,30,16.,.9,.25,1.1),('twig',1020,48,18.,-.9,.15,1.1),('fresh',808,70,11.5,.8,-.10,.75),('fresh',842,40,11.8,-.7,-.12,.70),('fresh',862,86,11.2,.6,-.18,.60),('fresh',905,66,13.,.9,-.15,.85),('fresh',888,92,12.5,.8,-.10,.70),('fresh',925,30,14.,.9,-.05,.80),('fresh',340,90,9.,.9,-.15,.70),('hinoki',968,14,20.,.9,-.10,1.1),('hinoki',1010,40,21.,-.9,-.15,1.15),('hinoki',975,62,19.,.8,-.20,1.0),('kashi',1000,8,18.,-.9,-.10,1.05),('kashi',984,84,18.,.9,-.10,.9),('twig',990,50,17.,.9,.1,1.1)):
+        x=(px-640)/851*D; h=(427-py)/851*D+1.1-.065*D; d=F.W[:3,:3]@unit(A(dx,R.uniform(-.55,.15),dz)); u=unit(np.cross(d,UP)); n=np.cross(u,d); p=(F.W@A(x-dx*.55*sc,D,h,1.))[:3]; M=np.eye(4); M[:3,:3]=np.stack([u*sc,d*sc,n*sc],1); M[:3,3]=p; put(T_,'%s_bough%d'%(kd,R.integers(dict(kashi=12,hinoki=9,fresh=6).get(kd,8))),0,0,yaw=0.,M=M)
     for k,(g,x,y) in enumerate((('full',-.22,3.80),('full',.20,3.84),('full',.02,4.25),('full',-.14,4.55),('full',.12,5.15),('mid',-.22,5.35),('full',-.03,4.95),('full',-.08,5.6),('mid',-.12,6.5),('mid',-.1,7.5),('full',-2.75,3.9),('full',-2.95,5.1),('full',-3.2,6.4),('full',2.75,3.6),('full',3.2,4.8),('full',3.75,6.1))):      # dry leaves round the marker stone, in the corners beside the slabs and outside the rows
         M=F.W@move(x,y,0)@turn('z',R.uniform(0,360)); M[2,3]=Z((x,y))+.006; put(L_,'floor_%s_%s'%(g,'abc'[k%3]),0,0,yaw=0.,M=M)
     print('fork: %d trees taken out of the openings, %d set by the photograph'%(out.sum(),len(T_)-n0))
+def over_the_way():
+    """crowns that close over the upper way: photograph 18 is dark between the torii there. Oaks and chinquapins stand close behind the posts on both sides, their branches meet above the beams"""
+    R=RNG(4207); W=cKDTree(np.array([(e['m'][3],e['m'][7]) for e in T_ if 'young' not in e['geo'] and '_bough' not in e['geo']])); n=0
+    for s in np.arange(79.,107.,3.6):
+        for sd in (-1,1):
+            q=s+R.uniform(-1.1,1.1)+(1.8 if sd>0 else 0); d=sd*R.uniform(3.1,4.0); p=HILL.at(q,d)[0][0]
+            if ground([p],'kind')[0] not in(0,5) or W.query(p)[0]<1.5 or OBJ is not None and OBJ.query(p)[0]<.8: continue
+            put(T_,'%s_a_near'%('kashi' if R.random()<.5 else 'shii'),*p,s=R.uniform(.92,1.12),sink=.1,thin=.10); n+=1
+    put(T_,'kashi_a_near',34.3,-24.2,s=.84,sink=.1,thin=.05)      # the small crown right of the tower gate in the photograph from the foot of the stairs
+    for x,y,k,s_ in ((133.8,-15.6,'shii',1.1),(129.6,-12.6,'kashi',1.15),(126.4,-15.0,'shii',1.1)):      # further back on the slope to the left, so that only small gaps of sky are left
+        if W.query((x,y))[0]>.9: put(T_,k+'_a_near',x,y,s=s_,sink=.1,thin=.03); n+=1
+    print('trees whose crowns close over the upper way:',n)
+    u=A(math.sin(math.radians(241)),math.cos(math.radians(241)))      # slim young trees close behind the row on the sunny side of the bend: their twigs cut the stripes of sun on the floor into pieces
+    for s,d,s_ in ((61.6,2.9,.50),(63.2,3.6,.58),(64.6,2.8,.46),(66.0,3.4,.55),(67.3,2.9,.50),(68.6,3.7,.60)):
+        q,t=RIGHT.at(s,0.); nn=A(-t[0,1],t[0,0]); x,y=q[0]+nn*(d if nn@u>0 else -d)
+        if min(LEFT.sd([(x,y)])[1][0].__abs__(),9)>1.7: put(T_,'young_a_near',x,y,s=s_,sink=.05,thin=.35)
+def outlines():
+    """all houses of the survey, whether they are built in the model yet or not: no tree, bush or stem stands in them"""
+    import glob,pickle; P=[]
+    for g in sorted(glob.glob(DATA+'/5235*.pkl')):
+        for o in pickle.load(open(g,'rb'))['objs']:
+            r=max((a for a in o['polys'] if np.ptp(a[3][:,2])<.1),key=lambda a:-a[3][:,2].mean(),default=None)
+            if r is None: continue
+            q=r[3][:,:2]; c=q.mean(0)
+            if X0-20<c[0]<X1+20 and Y0-20<c[1]<Y1+20 and len(q)>2: a=shapely.Polygon(q).buffer(0); P.append(a)
+    return shapely.union_all(P)
+HOUSE=outlines(); shapely.prepare(HOUSE); PARK=shapely.Polygon([(-158,-15.5),(-144,-15.5),(-144,-18.5),(-124,-18.5),(-124,-15.5),(-50,-15.5),(-50,-21.),(-34,-21.),(-34,-15.5),(-20,-15.5),(-20,-52),(-158,-52)])      # the car park south of the approach: asphalt, no wood
+try:
+    sys.path.insert(0,os.path.dirname(HERE_0:=os.path.dirname(os.path.abspath(__file__)))+'/site'); import zones as Z_; FIRM=shapely.union_all([g for n,g in Z_.zones().items() if n not in('soil','yard')]); shapely.prepare(FIRM)
+except ImportError: FIRM=shapely.Polygon()
+def kept():
+    """what the builders of walls, steps and huts keep clear: the inner square (place_precinct.json) and out/keep_built.json [{name, pts, margin}]"""
+    P=[shapely.Polygon([(256.9,-60.6),(257.2,-59.2),(277.6,-59.4),(277.8,-79),(275.7,-88.7),(259,-88.3),(250.2,-76.3),(249.6,-61),(252.8,-60.4),(252.4,-49),(256.9,-49)]).buffer(.35)]; f=OUT+'/keep_built.json'
+    if os.path.exists(f): P+=[shapely.Polygon(k['pts']).buffer(float(k.get('margin',.3))) for k in json.load(open(f))]
+    return shapely.union_all(P)
+KEPT=kept(); shapely.prepare(KEPT)
+def built(q): q=np.atleast_2d(q); g=shapely.points(q); return (shapely.distance(g,HOUSE)<.9)|shapely.contains_xy(PARK,q[:,0],q[:,1])|shapely.contains(FIRM,g)|shapely.contains(KEPT,g)
+def singles():
+    """trees and bushes outside the wood where the aerial photograph has green crowns: wide patches one or several trees, narrow ones bushes and hedges"""
+    from PIL import Image; from geo import KX,KY,LAT0,LON0; from scipy.ndimage import distance_transform_edt
+    st=.5; x=np.arange(X0,X1,st); y=np.arange(Y0,Y1,st); P=np.array(Image.open(DATA+'/photo18.png').convert('RGB')).astype(float); n=2**18*256; px=((x/KX+LON0)+180)/360*n-229937*256; la=np.radians(y/KY+LAT0); py=(1-np.arcsinh(np.tan(la))/np.pi)/2*n-103862*256; V,U=np.meshgrid(py,px,indexing='ij'); im=np.stack([map_coordinates(gaussian_filter(P[...,c],.8),[V,U],order=1,mode='constant',cval=-1) for c in range(3)],-1)
+    s=im.sum(-1)+1; green=(im[...,1]/s>.340)&(im[...,1]>im[...,0]*1.015)&(s<440)&(im[...,0]>=0); G=gaussian_filter(green.astype(float),.9/st)>.5; YY,XX=np.meshgrid(y,x,indexing='ij'); q=np.c_[XX.ravel(),YY.ravel()]; W=np.array([(e['m'][3],e['m'][7]) for e in T_ if '_bough' not in e['geo']]); old=cKDTree(W).query(q)[0].reshape(G.shape); G&=(old>3.2)&~built(q).reshape(G.shape); D=distance_transform_edt(G)*st; R=RNG(4607); nt=nb=0; done=[]; order=np.argsort(-D.ravel(),kind='stable')
+    F=clear_of(q).reshape(G.shape).ravel(); gx=D.ravel()
+    use=order[gx[order]>=.75]; taken=np.zeros(G.shape,bool); stone=cKDTree(OBJ.data)
+    for i in use:
+        j,k_=divmod(int(i),G.shape[1]); r=min(gx[i],6.5)
+        if taken[j,k_] or not F[i]: continue
+        a=max(r*.9,1.3); n_=int(a/st)+1; yy,xx=np.ogrid[max(0,j-n_):min(j+n_+1,G.shape[0]),max(0,k_-n_):min(k_+n_+1,G.shape[1])]; c_=(yy-j)**2+(xx-k_)**2<(a/st)**2; taken[max(0,j-n_):j+n_+1,max(0,k_-n_):k_+n_+1]|=c_; u,v=x[k_]+R.uniform(-.2,.2),y[j]+R.uniform(-.2,.2); kd=ground([(u,v)],'kind')[0]
+        if kd not in(0,5): continue      # a crown may hang over a square, but no stem stands in it
+        if d_path(A(u,v)[None])[0]<(.7 if r>2 else .4) or stone.query((u,v))[0]<.8 or BACK_.contains(shapely.Point(u,v)) or FREE_.contains(shapely.Point(u,v)): continue
+        if (u+51)**2/64+(v+13)**2/30<1: r=min(r,1.6)      # low growth beside the large camphor, no second tree
+        if r>=2.1: k='kusu' if r>4.4 and R.random()<.55 else 'kashi' if R.random()<.6 else 'shii'; sc=float(np.clip(r*1.05/CROWN[k][2],.42,1.15)); put(T_,k+'_a_near',u,v,s=sc,sink=.1); nt+=1
+        else: B_.append((u,v,float(np.clip(r*.75,.55,1.35)))); nb+=1
+    for u,v in LANE:      # the loose rows on both sides of the lane, only where the ground is earth
+        if ground([(u,v)],'kind')[0]!=0 or stone.query((u,v))[0]<.6: continue
+        if R.random()<.5: put(T_,'young_a_near',u,v,s=float(R.uniform(.45,.75)),sink=.05); nt+=1
+        for _ in range(3): B_.append((u+float(R.normal(0,.8)),v+float(R.normal(0,.35)),float(R.uniform(.5,.9)))); nb+=1
+    print('single trees by the aerial photograph:',nt,'bushes',nb)
+LANE=[(-91,-2.),(-85,-1.5),(-79,-.5),(-56,.5),(-52,1.),(-48,-.5),(-113,-11.),(-109,-9.4),(-103,-10.7),(-99,-9.9),(-93,-11.1),(-84,-8.6),(-80,-8.6),(-77,-7.6),(-73,-8.),(-69,-6.3),(-65,-11.)]
+BACK_=shapely.Polygon([(-13.4,17.6),(-39.6,118.6),(57.9,101.6),(1.0,15.1)]); FREE_=shapely.Polygon(rect(-15.,1.,-25.,-13.))
+B_=[]
+def clear_of(q):
+    """places that photographs show open: right of the gate, behind the north fox, round the fork and between its two rows"""
+    import importlib.util as iu; sp=iu.spec_from_file_location('sitefork2',os.path.dirname(HERE_N)+'/site/fork.py'); F=iu.module_from_spec(sp); sp.loader.exec_module(F); ok=np.ones(len(q),bool)
+    for g in (shapely.Polygon(rect(-15.,1.,-25.,-13.)),shapely.Polygon(GATESIDE)): ok&=~shapely.contains_xy(g,q[:,0],q[:,1])
+    x,y=F.to_frame(q).T; sl,dl,_=F.near(F.way('LEFT'),x,y); sr,dr,_=F.near(F.way('RIGHT'),x,y); return ok&~((y>-17)&(y<3.4)&(np.abs(x)<5.5)|(y>=3.4)&(dl<1.)&(dr>-1.)&(sl<24)|(y>=3.4)&(dl>=0)&(dl<2.6)&(sl<16)|(y>=2.)&(dr<=0)&(-dr<3.4)&(sr<27))
+HERE_N=os.path.dirname(os.path.abspath(__file__))
+def understorey():
+    """what closes the view under the crowns: young trees all through the wood, and bushes (a handful of boughs from one foot) in groups, most of them where the wood ends at a court, a lawn or a road"""
+    R=RNG(4307); wd=[(e['m'][3],e['m'][7]) for e in T_]; W=cKDTree(np.array(wd)); n=60000; q=np.c_[R.uniform(X0,X1,n),R.uniform(Y0,Y1,n)]; kd=ground(q,'kind'); ok=(kd==0)&(pick(WOOD,q)>.42)&(d_bld(q)>1.2); q=q[ok]; dp=d_path(q); near=W.query(q)[0]; ob=OBJ.query(q)[0]; den=noise(q,9,71); cl=noise(q,4,72); c=R.random(len(q)); dw=d_walk(q); dt=d_tun(q)
+    e_=[2.5,5.]; rim=np.zeros(len(q))      # share of open ground round about: the rim of the wood
+    for r in e_:
+        for a in np.arange(0,6.28,.785): z=q+r*A(np.cos(a),np.sin(a)); rim+=(~np.isin(ground(z,'kind'),(0,5)))|(pick(WOOD,z)<.35)
+    rim/=16; grid=set(); y_=b_=0; keep_=clear_of(q); T0=len(T_)
+    for i,(x,y) in enumerate(q):
+        if ob[i]<1. or near[i]<.7 or not keep_[i]: continue
+        far_=dw[i]>30; g=(int(x/2.3),int(y/2.3)); g2=(int(x/1.25),int(y/1.25),1)
+        if far_ and g not in grid and den[i]>.30 and c[i]<.55: grid.add(g); put(T_,'young_a_near',x,y,s=float(np.clip(np.exp(R.normal(-.35,.35)),.35,1.25)),sink=.05); y_+=1; continue
+        if g2 in grid or dp[i]<1.1 or dt[i]<3.2: continue
+        if c[i]<.9*min(1,rim[i]*2.2)*(cl[i]>.30)+(.13 if cl[i]>.60 else .012)*(dw[i]<30)*(dt[i]>6): grid.add(g2); B_.append((x,y,float(R.uniform(.55,1.15))*(1.25 if rim[i]>.2 else 1.))); b_+=1
+    zx,zy=np.meshgrid(np.arange(117.5,128.5,1.3),np.arange(6.,20.,1.3)); z=np.c_[zx.ravel(),zy.ravel()]+R.uniform(-.45,.45,(zx.size,2))      # the small clearing in the bend of the upper way: seen from further up it lay open to the horizon
+    for (x,y),f_,o_ in zip(z,d_path(z),OBJ.query(z)[0]):
+        if f_<1.1 or o_<1. or ground([(x,y)],'kind')[0]!=0 or (x-122.5)**2+(y-12.)**2>36: continue
+        if R.random()<.45: B_.append((x,y,float(R.uniform(.7,1.2)))); b_+=1
+        elif R.random()<.40: put(T_,'young_a_near',x,y,s=float(R.uniform(.45,1.0)),sink=.05)
+    T_[T0:]=sight(T_[T0:]); print('understorey: young trees',len(T_)-T0,'bushes',b_)
+def woodfloor():
+    """the floor of the wood up to 42 m from the ways: dead twigs that lie about, seedlings of the oaks, ferns where it is steep; in patches, so that bare earth is left between"""
+    R=RNG(4507); n=150000; q=np.c_[R.uniform(X0,X1,n),R.uniform(Y0,Y1,n)]; dw=d_walk(q); q=q[dw<42]; q=q[ground(q,'kind')==0]; q=q[(pick(WOOD,q)>.42)&(d_bld(q)>.8)]; dp=d_path(q); dt=d_tun(q); ob=OBJ.query(q)[0]; kp=clear_of(q); sl=slope(q); a_,b_=noise(q,5,81),noise(q,3.2,82); c=R.random(len(q)); N=collections.Counter(); seen=set()
+    for i,(x,y) in enumerate(q):
+        cell=(int(x/.8),int(y/.8))
+        if dp[i]<.6 or dt[i]<2.3 or ob[i]<.4 or cell in seen: continue
+        if c[i]<.10:
+            s=R.uniform(.35,1.05); M=lying(x,y,R.uniform(0,6.28),s,.03); put(U_,'twig_bough%d'%R.integers(8),x,y,M=M); k='twig'
+        elif c[i]<.10+.28*(a_[i]>.52) and kp[i]:
+            a=R.uniform(0,6.28); e=R.uniform(.9,1.45); d=A(math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e)); u=unit(np.cross(d,UP)); s=R.uniform(.28,.70); M=np.eye(4); M[:3,:3]=np.stack([u*s,d*s,np.cross(u,d)*s],1); M[:3,3]=(x,y,float(ground([(x,y)])[0])-.02); put(U_,'young_bough%d%s'%(R.integers(10),'' if dp[i]<16 else '_far'),x,y,M=M); k='seedling'
+        elif c[i]>1-(.10+.55*min(sl[i],.9))*(b_[i]>.50): put(U_,'fern_%s%s'%('abd'[R.integers(3)],'_mid' if dp[i]>9 else ''),x,y,s=R.uniform(.7,1.25),sink=.015); k='fern'
+        else: continue
+        seen.add(cell); N[k]+=1
+    print('floor of the wood:',dict(N))
+def bushes():
+    """a bush is one part (forest.py bunch); beyond 24 m from the ways its light version"""
+    R=RNG(4407); L=[]; B=np.array(B_); far_=d_walk(B[:,:2])>24; z=ground(B[:,:2])
+    for (x,y,s),f,h in zip(B,far_,z): M=place((x,y,h-.04),R.uniform(0,6.28),1.)@np.diag([s,s,s*R.uniform(.85,1.2),1.]); L.append(dict(geo='plants/youngbush_bough%d%s'%(R.integers(9),'_far' if f else ''),m=[round(float(v),4) for v in M[:3].ravel()]))
+    return L
+def rims():
+    """closed edge of the wood: trees with leaves down to the ground along the terrace, the stairs, the upper way and round the square of the inner hall (there three deep), and a light green maple left behind the hall, as the photographs show"""
+    R=RNG(4707); W=cKDTree(np.array([(e['m'][3],e['m'][7]) for e in T_ if 'young' not in e['geo']])); n=40000; q=np.c_[R.uniform(70,X1-60,n),R.uniform(-135,70,n)]; dw=d_walk(q); q=q[dw<22]; kd=ground(q,'kind'); q=q[(kd==0)&(d_bld(q)>1.6)&~built(q)]; q=q[clear_of(q)]; dp=d_path(q); dt=d_tun(q); ob=OBJ.query(q)[0]; nt=W.query(q)[0]; op=np.zeros(len(q)); c=R.random(len(q)); G=[]; n_=0
+    for r in (3.,6.,9.):
+        for a in np.arange(0,6.28,.524): z=q+r*A(np.cos(a),np.sin(a)); op+=~np.isin(ground(z,'kind'),(0,5))
+    op/=36; sq=q[:,0]>246
+    wall=shapely.distance(shapely.points(q),KEPT); op=np.where(wall<9,np.maximum(op,.25),op)
+    for i,(x,y) in enumerate(q):
+        m=2.3 if sq[i] else 2.0
+        if dp[i]<m or dt[i]<5.5 or ob[i]<(.9 if wall[i]<6 else 1.3) or nt[i]<1. or wall[i]<.8: continue
+        if c[i]>(min(1.,op[i]*5+.06) if sq[i] else min(.75,op[i]*3.2+.02)) or any((u-x)**2+(v-y)**2<(w*w) for u,v,w in G): continue
+        G.append((x,y,2.9 if sq[i] else 3.6)); put(T_,'youngrim_a_near',x,y,s=float(np.clip(np.exp(R.normal(-.05 if sq[i] else -.30,.24)),.45,1.25)),sink=.08); n_+=1
+    print('closed edge of the wood:',n_,'trees')
+def hillside():
+    """the slope behind and beside the inner hall: crowns that touch from the wall up to the ridge, so that no sky is seen behind the hall up to about 28 degrees (okusha01.jpg); to the south a lower, closed belt"""
+    R=RNG(5107); W=[(e['m'][3],e['m'][7]) for e in T_ if 'young_a' not in e['geo']]; near=cKDTree(np.array(W)); n_=0
+    def belt(x0,x1,y0,y1,st,f):
+        nonlocal n_
+        for x in np.arange(x0,x1,st):
+            for y in np.arange(y0,y1,st):
+                u,v=x+R.uniform(-.42,.42)*st,y+R.uniform(-.42,.42)*st; q=A(u,v)[None]; d=shapely.distance(shapely.Point(u,v),KEPT)
+                if d<.9 or ground(q,'kind')[0]!=0 or built(q)[0] or d_path(q)[0]<2. or d_tun(q)[0]<5. or d_bld(q)[0]<1.5 or OBJ.query(q)[0][0]<.9 or near.query(q)[0][0]<1.1: continue
+                k,s=f(u,v,d,R.random()); put(T_,k+'_a_near',u,v,s=s*float(R.uniform(.88,1.12)),sink=.1,thin=.05); n_+=1
+    belt(256,332,-97,-40,3.5,lambda x,y,d,c:('youngrim',1.02) if d<7 or c<.50 else ('shii' if c<.78 else 'kashi',.92+.006*max(0,min(d,40))))
+    belt(236,286,-122,-88,3.9,lambda x,y,d,c:('youngrim',.98) if c<.75 else ('shii',.75))
+    print('hillside round the inner square:',n_,'trees')
+LOOKOUT=[('RIGHT',78,180),('RIGHT',78,195),('RIGHT',78,225),('RIGHT',78,255),('RIGHT',24,315),('RIGHT',42,315),('LEFT',24,285),('LEFT',24,300),('LEFT',60,165),('LEFT',42,150),('LEFT',78,195),('LEFT',78,225),('LEFT',78,270),('HILL',52,255),('HILL',52,285),('HILL',68,255),('HILL',36,285)]
+def lookouts():
+    """directions in which one still saw out between the trunks below 15 degrees (counted with skyscan.py): small trees and bushes there, nearer and further"""
+    R=RNG(4907); n_=0; W=cKDTree(np.array([(e['m'][3],e['m'][7]) for e in T_]))
+    for w,s,az in LOOKOUT:
+        o=globals()[w].at(float(s))[0][0]
+        for D in np.arange(8,40,2.2):
+            a=math.radians(az+7+R.uniform(-8,8)); x,y=o[0]+D*math.sin(a),o[1]+D*math.cos(a); q=A(x,y)[None]
+            if ground(q,'kind')[0]!=0 or d_path(q)[0]<1.5 or d_tun(q)[0]<3.6 or d_bld(q)[0]<1.5 or built(q)[0] or not clear_of(q)[0] or W.query(q)[0][0]<.7 or OBJ.query(q)[0][0]<1.: continue
+            n_+=1
+            if R.random()<.62: put(T_,'young_a_near',x,y,s=float(R.uniform(.55,1.1)),sink=.05)
+            else: B_.append((x,y,float(R.uniform(.8,1.35))))
+    print('lookouts closed with',n_,'small trees and bushes')
+def banks():
+    """the banks beside the three stairs and the edge of the terrace (HILL s 6 to 64): covered with ferns, bamboo grass, ivy and low bushes in patches, leaves between them"""
+    R=RNG(5007); n=90000; s=R.uniform(6,64,n); d=R.uniform(1.5,9.,n)*R.choice([-1,1],n); q=np.array([HILL.at(a,b)[0][0] for a,b in zip(s[:26000],d[:26000])]); dp=d_path(q); q=q[(dp>.45)&(ground(q,'kind')==0)&~built(q)&(OBJ.query(q)[0]>.5)]; q=q[(d_bld(q)>.35)]; f=noise(q,2.6,95); g=noise(q,3.8,96); h=noise(q,5.,97); dp=d_path(q); sl=slope(q); c=R.random(len(q)); N=collections.Counter(); grid=set()
+    W=cKDTree(np.array([(e['m'][3],e['m'][7]) for e in U_ if 'twig' not in e['geo']]))
+    for i,(x,y) in enumerate(q):
+        a=(0,int(x/.95),int(y/.95)); b=(1,int(x/.48),int(y/.48)); w=(2,int(x/1.7),int(y/1.7))
+        if a not in grid and c[i]<.55: grid.add(a); put(L_,'floor_%s_%s'%('full' if h[i]>.6 else 'mid' if h[i]>.35 else 'thin','abc'[R.integers(3)]),x,y,M=lying(x,y,R.uniform(0,6.28),R.uniform(.9,1.2),.004,.4)); N['litter']+=1
+        if w not in grid and g[i]>.48 and dp[i]>.9 and R.random()<.5: grid.add(w); B_.append((x,y,float(R.uniform(.42,.85)))); N['bush']+=1; continue
+        if b in grid: continue
+        k=None
+        if f[i]>.46 and R.random()<.62: k='fern_%s'%'abd'[R.integers(3)]; z=R.uniform(.65,1.2)
+        elif h[i]>.58 and R.random()<.55: k='sasa_%s'%'abc'[R.integers(3)]; z=R.uniform(.6,1.05)
+        elif sl[i]>.35 and R.random()<.30: k='ivy_%s'%'abc'[R.integers(3)]; z=R.uniform(.7,1.2)
+        elif R.random()<.10: k=('grass_%s','weed_%s','seedling_%s')[R.integers(3)]%'abc'[R.integers(3)]; z=R.uniform(.8,1.3)
+        if k is None: continue
+        grid.add(b); N[k[:4]]+=1
+        if k[:3]=='ivy': put(U_,k,x,y,M=lying(x,y,R.uniform(0,6.28),z,.004))
+        else: put(U_,k,x,y,s=float(z),sink=.015)
+    print('banks beside the stairs:',dict(N))
+def close_up(L):
+    """boughs that come nearer than 4 m to a place where one can stand get leaves with a real outline"""
+    import forest; H_=np.concatenate([p for p,_ in LN]+[l.p for l in (LEFT,RIGHT)]+[HILL.at(np.arange(0.,HILL.len,.5))[0]]); H_=H_[H_[:,0]>66]; sq=np.array([(x,y) for x in np.arange(246,292,1.) for y in np.arange(-118,-52,1.)]); sq=sq[np.isin(ground(sq,'kind'),(1,3,4))]; W=np.concatenate([H_,sq]); E=cKDTree(np.c_[W,ground(W)+1.5]); N=[]; c=0
+    for e in L:
+        g=e['geo']
+        if 'bough' in g and g[-4:]!='_far' and E.query((e['m'][3]+.8*e['m'][1],e['m'][7]+.8*e['m'][5],e['m'][11]+.8*e['m'][9]))[0]<(4.3 if 'youngbush' not in g else 4.0): a=forest.nearer(e); c+=a[0] is not e; N+=a
+        else: N.append(e)
+    print('boughs with leaves of real outline:',c); return N
+def rooted():
+    """roots at the feet of the trees beside the ways, litter further into the wood in hollows"""
+    R=RNG(4807); n_=0
+    for e in list(T_):
+        k=e['geo'].split('/')[1].split('_')[0]; x,y=e['m'][3],e['m'][7]
+        if k in('shii','kashi','kusu','sugi','hinoki','bent') and x>70 and d_walk(A(x,y)[None])[0]<16:
+            s=dict(kusu=2.,shii=1.15,kashi=1.,sugi=1.2,hinoki=.9,bent=1.2)[k]*R.uniform(.8,1.2)
+            if d_path(A(x,y)[None])[0]>.7*s and ground([(x,y)],'kind')[0]==0: R.random()<.6 and put(U_,'root_%s'%'abcdef'[R.integers(6)],x,y,M=lying(x,y,R.uniform(0,6.28),s,-.004,.6)); n_+=1
+    TW=[(e['m'][3],e['m'][7],e['geo'].split('/')[1].split('_')[0],float(np.linalg.norm(np.array(e['m']).reshape(3,4)[:,0]))) for e in T_ if 'bough' not in e['geo'] and e['m'][3]>70]; TW=[t for t,d in zip(TW,d_walk(np.array([(t[0],t[1]) for t in TW]))) if d<16]; C=collections.Counter(); r0=dict(kusu=.55,shii=.27,kashi=.23,sugi=.34,hinoki=.23,bent=.30,momiji=.16)
+    for x,y,k,s in TW:      # at the trunks: leaves piled up on the upper side, moss between the roots, brown sprays under cedar and cypress
+        if k not in r0 or ground([(x,y)],'kind')[0]!=0: continue
+        r=r0[k]*s; e=.4; gx=float(ground([(x+e,y)])[0]-ground([(x-e,y)])[0])/(2*e); gy=float(ground([(x,y+e)])[0]-ground([(x,y-e)])[0])/(2*e); sl=math.hypot(gx,gy); up_=math.atan2(gy,gx)
+        if sl>.10 and R.random()<.85: u,v=x+math.cos(up_)*(r+.13),y+math.sin(up_)*(r+.13); put(L_,'heap_%s'%'abc'[R.integers(3)],u,v,M=lying(u,v,up_+math.pi/2,R.uniform(.75,1.1)*(1.25 if k=='kusu' else 1.),.0,.25)); C['heap']+=1
+        for _ in range(int(R.integers(0,4))):
+            a=up_+math.pi+R.normal(0,1.2); u,v=x+math.cos(a)*(r+.10),y+math.sin(a)*(r+.10)
+            if d_path(A(u,v)[None])[0]>.2: put(U_,'footmoss_%s'%'abc'[R.integers(3)],u,v,M=lying(u,v,a+math.pi/2,R.uniform(.6,1.25),.0,.25)); C['moss']+=1
+        if k in('sugi','hinoki'):
+            for _ in range(int(R.integers(4,9))):
+                a=R.uniform(0,6.28); d=R.uniform(.4,2.8); u,v=x+math.cos(a)*d,y+math.sin(a)*d
+                if d_path(A(u,v)[None])[0]>.5 and d_tun(A(u,v)[None])[0]>1.9 and ground([(u,v)],'kind')[0]==0: put(L_,'floor_needle_%s'%'abc'[R.integers(3)],u,v,M=lying(u,v,R.uniform(0,6.28),R.uniform(.9,1.3),.006,.5)); C['needles']+=1
+    n=70000; q=np.c_[R.uniform(70,330,n),R.uniform(-130,75,n)]; q=q[d_walk(q)<17]; q=q[ground(q,'kind')==0]; q=q[(d_bld(q)>.6)&(OBJ.query(q)[0]>.5)&~built(q)]; dp=d_path(q); dt=d_tun(q); h=noise(q,4.5,91)*.65+noise(q,1.7,92)*.35; u_=noise(q,2.4,93); c=R.random(len(q)); G=set(); m_=0; HU=[]
+    for i,(x,y) in enumerate(q):      # bare dark earth first: there the leaves are thin
+        g=(int(x/1.15),int(y/1.15))
+        if g in G or dp[i]<.9 or dt[i]<2.1 or u_[i]<.60 or c[i]>.6: continue
+        G.add(g); HU.append((x,y)); put(L_,'floor_humus_%s'%'abc'[R.integers(3)],x,y,M=lying(x,y,R.uniform(0,6.28),R.uniform(.9,1.5),.002,.5)); C['humus']+=1
+    HT=cKDTree(np.array(HU)); n_l=len(L_); L_[:]=[e for e in L_ if not('/floor_' in e['geo'] and 'humus' not in e['geo'] and 'needle' not in e['geo'] and e['m'][3]>70 and HT.query((e['m'][3],e['m'][7]))[0]<.55)]; C['taken off the earth']=n_l-len(L_); hu=HT.query(q)[0]
+    for i,(x,y) in enumerate(q):
+        g=(int(x/1.05),int(y/1.05),1)
+        if g in G or dp[i]<.8 or dt[i]<2.2 or hu[i]<.75: continue
+        far_=dp[i]>4. or dt[i]<4; z=c[i]
+        if z<.10: k='twig'
+        elif z<.10+.55*max(0,h[i]-.55)*2: k='deep'
+        elif far_ and z<(h[i]-.28)*1.9: k='full' if h[i]>.72 else 'mid' if h[i]>.50 else 'thin'
+        else: continue
+        G.add(g); put(L_,'floor_%s_%s'%(k,'abc'[R.integers(3)]),x,y,M=lying(x,y,R.uniform(0,6.28),R.uniform(.95,1.35),.005,.6)); m_+=1; C[k]+=1
+    print('floor in kinds:',dict(C))
+    print('roots',n_,'litter further in',m_)
+def thin_here(x,y,k):
+    """share of missing boughs: the slope left of HILL s 74-98 is dense, only small holes of sky are left"""
+    s,d=HILL.sd([(x,y)]); return .03 if 72<s[0]<99 and -24<d[0]<-5 and k in('shii','kashi') else THIN.get(k,.35)
+def woods(L):
+    """every tree from the same parts (forest.py): near the ways one trunk piece and its boughs, further off the light far version of such a tree, in one piece"""
+    import forest,zlib; W=cKDTree(np.concatenate([LEFT.p,RIGHT.p,HILL.at(np.arange(96.,HILL.len,1.),0.)[0]])); W2=cKDTree(np.concatenate([p for p,_ in LN]+[np.array([hall(u,v) for u in np.arange(-6,78,5.) for v in np.arange(-20,31,5.)])])); N=[]; J=forest.frames(); c=f=0
+    for e in L:
+        n=e['geo'].split('/')[1]; k=n.split('_')[0]; x,y=e['m'][3],e['m'][7]
+        if k not in J or '_bough' in n: N.append({a:b for a,b in e.items() if a!='thin'}); continue
+        if k in('kashi','shii') and 'thin' not in e and zlib.crc32(('dead %.1f %.1f'%(x,y)).encode())%40==0: k='dead'; e=dict(e,geo='plants/dead_a_near')
+        M=np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]]; sd=zlib.crc32(('%.2f %.2f %s'%(x,y,k)).encode())
+        if k not in('bent','momiji') and W.query((x,y))[0]>34. and W2.query((x,y))[0]>26.: N.append(dict(geo='plants/%s_tree%d_far'%(k,sd%4),m=e['m'])); f+=1; continue
+        N+=forest.assemble(e['geo'],M,sd,thin=e.get('thin',thin_here(x,y,k))); c+=1
+    print('put together from boughs:',c,'trees,',len(N)-f,'pieces; far trees in one piece:',f); return N
+THIN=dict(youngrim=.06,dead=.1,momiji=.12,kashi=.42,shii=.45,young=.30,kusu=.45,sugi=.05,hinoki=.05,bent=.25)
+import collections
 GATESIDE=[(-13.4, 17.6), (-39.6, 118.6), (57.9, 101.6), (1.0, 15.1)]
 if __name__=='__main__':
-    M_=[]; [put(M_,'%s_%s_near'%(k,v),x,y,s=s_,sink=.08) for x,y,k,v,s_ in FORK]; json.dump(M_,open(OUT+'/place_maple.json','w'))
-    P,K,S=trees(); under(P,K); leaves(P,K)
+    M_=[]; [put(M_,'%s_%s_near'%(k,v),x,y,s=s_,sink=.08) for x,y,k,v,s_ in FORK]; _maples=M_
+    P,K,S=trees(); under(P,K)
+    q_=np.array([(e['m'][3],e['m'][7]) for e in U_]); f_=(d_tun(q_)<2.)|(q_[:,0]<70)&(d_path(q_)<.8); n_=len(U_); U_[:]=[e for e,o in zip(U_,f_) if o or 'moss_' not in e['geo']]; print('moss cushions in the open taken away:',n_-len(U_))      # they looked like flat green discs on the earth; they stay only beside the two tunnels
+    leaves(P,K)
     FREE=shapely.Polygon(rect(-15.,1.,-25.,-13.)); T_[:]=[e for e in T_ if not FREE.contains(shapely.Point(e['m'][3],e['m'][7]))]      # right of the gate stand only the pines of approach/front.py: photographs show open sky there
     T_[:]=sight(T_)
     BACK=shapely.Polygon(GATESIDE); T_[:]=[e for e in T_ if not BACK.contains(shapely.Point(e['m'][3],e['m'][7]))]      # behind the north fox stand the camphor, the lighter tree and the tiled house of place_gateside.json (match/kitsune_set.py), no wood: photograph of the fox with the key
     fork_forest()
-    sys.path.insert(0,HERE+'/match'); import night_stretch; night_stretch.leaves(L_,U_,T_)
-    for n,L in (('trees',T_),('under',U_),('leaves',L_)): f=OUT+'/place_%s.json'%n; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); print(n,len(L),'%.1f MB'%(os.path.getsize(f)/1e6))
+    woodfloor(); banks(); rooted(); sys.path.insert(0,HERE+'/match'); import night_stretch; night_stretch.leaves(L_,U_,T_)
+    over_the_way(); singles(); rims(); understorey(); lookouts(); n_=len(T_); q_=np.array([(e['m'][3],e['m'][7]) for e in T_]); ok_=~built(q_)|(np.hypot(q_[:,0]+41.5,q_[:,1]+12.5)<1.5); T_[:]=[e for e,o in zip(T_,ok_) if o]; print('taken out of houses and the car park:',n_-len(T_)); B_[:]=[b for b,o in zip(B_,~built([(b[0],b[1]) for b in B_])) if o]; _maples=woods(_maples); T_[:]=woods(T_); T_+=bushes()
+    import sungaps; sungaps.open_(T_); T_[:]=close_up(T_); U_[:]=close_up(U_)
+    q_=np.array([(e['m'][3],e['m'][7]) for e in L_]); z_=shapely.contains_xy(KEPT,*q_.T)|(q_[:,0]>70)&shapely.contains_xy(FIRM,*q_.T); n_=len(L_); L_[:]=[e for e,o in zip(L_,z_) if not(o and any(t in e['geo'] for t in('floor_','heap_','litter_')))]; print('sheets of leaves taken off paved and raked places:',n_-len(L_))
+    z_=~shapely.contains_xy(KEPT,*np.array([(e['m'][3],e['m'][7]) for e in U_]).T); n_=len(U_); U_[:]=[e for e,o in zip(U_,z_) if o or 'moss' in e['geo']]; print('plants taken out of the built places:',n_-len(U_))
+    for n,L in (('maple',_maples),('trees',T_),('under',U_),('leaves',L_)): f=OUT+'/place_%s.json'%n; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); print(n,len(L),'%.1f MB'%(os.path.getsize(f)/1e6))
     miss={e['geo'] for L in (T_,U_,L_) for e in L if not os.path.exists(GEO+'/%s.npz'%e['geo'])}; print('missing',miss)
     if len(sys.argv)>1: picture(sys.argv[1],P,K)

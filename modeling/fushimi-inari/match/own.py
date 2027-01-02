@@ -109,7 +109,7 @@ def unrest(O_,line,s0,s1,seed):
 def build(O_):
     """O_: entries of place_torii.json. Takes out what stands in the measured stretches and puts the own torii there"""
     from torii import torii; import wear
-    unrest(O_,LEFT,53.,79.,11); unrest(O_,RIGHT,50.,64.2,12)
+    unrest(O_,LEFT,53.,79.,11); unrest(O_,RIGHT,50.,64.2,12); unrest(O_,LEFT,44.,53.,13); unrest(O_,RIGHT,30.,50.,14); unrest(O_,RIGHT,70.6,RIGHT.len,15)
     for n in SHOTS:
         K,line,mid,W,v=seen(n); leaning(K,np.random.default_rng(5+int(n[-2:])),D[n].get('leans',{})); R_=np.random.default_rng(77+int(n[-2:])); tt=TINT.get(n,{}); lo,hi=min(x['s'] for x in K)-.13,max(x['s'] for x in K)+.13; keep=[]; gone=0
         for e in O_:

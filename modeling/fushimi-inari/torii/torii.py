@@ -2,7 +2,7 @@
 Origin between the feet, people arrive from -y. Measures in metres; class by post thickness (1 sun = 3 cm)."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from kit import *
-def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_new',top='sumi_old',rise=.055,over=.40,seed=0,q=1.,front=True,plaque=False,tint=(1,1,1),ho=0,moss=1.,foot='footing',big=False,taper=.07,size=None,bow=2.6,can=1.21,reach=None,band=None,beam=None,inward=.78,nz=6):
+def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_new',top='sumi_old',rise=.055,over=.40,seed=0,q=1.,front=True,plaque=False,tint=(1,1,1),ho=0,moss=1.,foot='footing',big=False,taper=.07,size=None,bow=2.6,can=1.21,reach=None,band=None,beam=None,inward=.78,nz=6,feet=None,sheet='donor',wide=7.,pq=None):
     """r post radius at the foot, W distance of the post axes at the foot, H lower edge of the lintel, lean = how far a post leans in over its height (share of H), nuki = drop of the tie beam below the lintel"""
     beam=beam or paint; m=Mesh(); R=np.random.default_rng(seed); n=max(12,int(48*q)); k=dict(tint=tint); xb=W/2; xt=W/2-lean*H; px=lambda z: xb+(xt-xb)*z/H
     for s in (-1,1):
@@ -12,7 +12,8 @@ def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_
         elif ring: # the ring of cast concrete, hand-smoothed, a little uneven
             t=np.linspace(0,2*np.pi,n+1); prof=[(rr*1.03,-.25),(rr*1.0,ring*.25),(rr*.985,ring*.62),(rr*.90,ring*.90),(rr*.76,ring),(r*1.06,ring*1.015)]; u=.012*np.sin(3*t+R.uniform(0,6))+.008*np.sin(5*t+R.uniform(0,6)); P=np.stack([np.stack([x+a*(1+u)*np.cos(t),a*(1+u)*np.sin(t),np.full(n+1,z)+ring*.10*np.sin(2*t+1)*(z>0)],-1) for a,z in prof]); P[:,-1]=P[:,0]; skin(m,P,foot,uv=np.stack([np.broadcast_to(t*rr,(len(prof),n+1)),np.broadcast_to(np.cumsum([0]+[math.dist(a,b) for a,b in zip(prof,prof[1:])])[:,None],(len(prof),n+1))],-1),size=(moss,1))
         z0=ring*.8
-        if sleeve and big: # wide metal can with a sloping lid, a band and rivets
+        if feet: feet(m,s,px,z0)
+        elif sleeve and big: # wide metal can with a sloping lid, a band and rivets
             a=r*can; mt='sumi' if seed%4 else 'copper_brown'; tube(m,[(s*px(z),0,z) for z in (z0,sleeve-.055,sleeve-.012)],a,'sumi',n=n,ends=False,size=(.8*moss,1)); pr=[(a+.0035,sleeve-.062),(a+.0045,sleeve-.058),(a+.0045,sleeve-.006),(a+.001,sleeve),(r*1.0,sleeve+.022)]; lathe(m,pr,mt,at=(s*px(sleeve),0,0),n=n,size=(.8*moss,1))
             for v in range(8): w=v*np.pi/4+.3+seed; lathe(m,[(.0085,0),(.0075,.004),(.004,.0068),(0,.0078)],mt,M=move(s*px(sleeve)+(a+.003)*np.cos(w),(a+.003)*np.sin(w),sleeve-.034)@frame((0,0,0),(-np.sin(w),np.cos(w),0),(0,0,1),(np.cos(w),np.sin(w),0)),n=10)
         elif sleeve:
@@ -32,7 +33,7 @@ def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_
     for s in (-1,1):      # two wedges at each post, driven in from both sides
         for e in (-1,1):
             x0=s*px(zn)+e*r*.90; w=r*(1.05 if big else 2.1); from_=Polygon_([(x0,0),(x0+e*w,0),(x0+e*w*.97,r*.10),(x0,r*(.52 if big else .62))]); plate(m,from_,tn*1.5,paint,bev=.003,M=move(0,tn*.75,zn+hn+.0005)@turn('x',90),**k)
-    if plaque: block(m,(-r*(.55 if big else .92),-r*.34,zn+hn),(r*(.55 if big else .92),r*.34,H+.01),paint,bev=.004,**k)
+    if plaque: w_,d_,mt_=pq or ((.55 if big else .92),.34,paint); block(m,(-r*w_,-r*d_,zn+hn),(r*w_,r*d_,H+.01),mt_,bev=.004,**k)
     if size:      # great torii: a round slab between post and lintel
         for s in (-1,1): a=r*(1-taper)*1.27; lathe(m,[(a*.8,H-.17),(a*.94,H-.165),(a,H-.14),(a,H-.02),(a*.97,H+.004),(0,H+.004)],paint,at=(s*px(H),0,0),n=n,**k)
     def write(sheet,uv,s,side,z1,w,h):
@@ -43,7 +44,7 @@ def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_
     g=min(1.16*r,.30)
     if front: 
         for s,c in ((1,'ho'),(-1,'no')): i=ho%4; y=.5 if c=='ho' else 0.; write('honou',(i/4,y,(i+1)/4,y+.5),s,-1,zn+hn*.5+g*.5,g,g)
-        hh=zn-sleeve-.26; hd=min(.80*r/.075,hh*.8); write('donor',(0,0,.5,1),-1,1,zn-.10,hd/7,hd); write('donor',(.5,0,1,1),1,1,zn-.15,hh/7,hh)
+        hh=zn-sleeve-.26; hd=min(.80*r/.075,hh*.8); write(sheet,(0,0,.5,1),-1,1,zn-.10,hd/wide,hd); write(sheet,(.5,0,1,1),1,1,zn-.15,hh/wide,hh)
     return m
 def Polygon_(p):
     from shapely.geometry import Polygon

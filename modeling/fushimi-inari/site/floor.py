@@ -18,8 +18,8 @@ def cut(polys_,mat,m,z,seed=0,tint=(.9,1.08),round_=.006,deep=.07,moss=(.05,.8),
 def lanes(m):
     """running bond in every lane; where two lanes meet the later one is cut"""
     used=None; seed=300; nq=0
-    for name,q in list(LANES.items())+[('sand',SAND_LANE)]:
-        l=np.array(q['l'] if name=='sand' else XY(q['l'])); R=np.random.default_rng(seed); seed+=1; area=lane_poly(q,name=='sand'); free=area if used is None else area.difference(used.buffer(.001)); whole=[]; part=[]; d=np.linalg.norm(np.diff(l,axis=0),axis=1); W=q['w']; n=q['n']
+    for name,q in LANES.items():
+        l=np.array(XY(q['l'])); R=np.random.default_rng(seed); seed+=1; area=lane_poly(q); free=area if used is None else area.difference(used.buffer(.001)); whole=[]; part=[]; d=np.linalg.norm(np.diff(l,axis=0),axis=1); W=q['w']; n=q['n']
         for i,(a,b) in enumerate(zip(l[:-1],l[1:])):
             t=unit(b-a); g=A(-t[1],t[0]); seg=LineString([a-t*(W if i else 0),b+t*(W if i<len(d)-1 else 0)]).buffer(W/2,cap_style='flat')
             ed=np.linspace(-W/2,W/2,n+1)+np.r_[0,R.normal(0,.012,n-1),0]
@@ -64,7 +64,10 @@ def land(Z):
         if kind=='soil' : return w_soil
         d=inner.get(kind,path); edge=np.exp(-d/.55); tread=np.clip(.45+.30*n3+.20*n2,0,1)      # earth washed in along the edges; the middle walked finer
         if kind=='gravel': return np.stack([np.clip(.80-.45*tread-.3*edge,0,1),np.clip(.20+.75*tread,0,1),np.clip(.55*edge*(.6+.5*n2)+.08*(n3>1.4),0,1)],-1)
-        if kind=='sand': return np.stack([np.clip(.85-.2*n2,0,1),np.clip(.35+.25*n2+.2*n3,0,1),np.clip(.75*edge*(.7+.5*n2),0,1)],-1)
+        if kind=='sand':      # the pebbles are worn and full of earth where people walk round the hall, along the eaves where the water drops, and along the kerb
+            from shapely.geometry import LineString as LS; M=at('okusha'); W=lambda q:[tuple((M@np.array([a,b,0,1]))[:2]) for a,b in q]; k=(XX>244)&(XX<282)&(YY>-94)&(YY<-54); pt=shapely.points(XX[k],YY[k]); way=np.zeros(XX.shape); drop=np.zeros(XX.shape); far_=lambda l:shapely.distance(LS(l),pt)
+            way[k]=np.max([np.exp(-(far_(l)/w)**2) for l,w in (([(253.0,-67.6),(256.2,-65.0),(263.,-63.6),(270.,-65.),(276.,-69.)],1.0),([(252.,-77.),(255.6,-81.2),(265.,-81.6),(271.5,-77.5),(276.,-69.)],.9),([(253.,-67.),(251.8,-61.)],.7))],0); drop[k]=np.exp(-(far_(W([(-5.05,-3.9),(-5.05,4.0),(5.05,4.0),(5.05,-3.9)]))/.16)**2); lane=np.clip(way*(.85+.30*n2),0,1)
+            return np.stack([np.clip(.85-.2*n2-.60*lane-.45*edge,0,1),np.clip(.35+.25*n2+.2*n3+.70*lane+.45*edge+.8*drop,0,1),np.clip(.95*edge*(.7+.5*n2)+.10*(n3>1.3),0,1)],-1)
         if kind=='asphalt': return np.stack([np.clip(.9-.3*edge,0,1),np.clip(.10+.5*edge,0,1),np.clip(.6*np.exp(-d/.3)*(.6+.6*n2),0,1)],-1)
         return np.stack([np.clip(.55+.4*n3,0,1),np.clip(.35-.3*n3+.2*n2,0,1),np.clip(.45*edge+.15*n2,0,1)],-1)
     lows=unary_union([Z[k] for k in LOW]); near,far=Mesh(),Mesh(); B=int(16/st); cnt=0
@@ -86,6 +89,14 @@ def land(Z):
                 if len(T): u=np.unique(T); re=np.zeros(r*c,int); re[u]=np.arange(len(u)); out.add('solid',P[u],re[T],P[u][:,:2],mat,nrm=N[u],tint=Wt[u]); cnt+=len(T)
                 if tri:
                     V=np.array([np.array(t.exterior.coords)[:3] for t in tri]).reshape(-1,2); a=V.reshape(-1,3,2); s=(a[:,1,0]-a[:,0,0])*(a[:,2,1]-a[:,0,1])-(a[:,1,1]-a[:,0,1])*(a[:,2,0]-a[:,0,0]); V=np.where((s<0)[:,None,None],a[:,::-1],a).reshape(-1,2); u,inv=np.unique(V.round(5),axis=0,return_inverse=True); out.add('solid',np.c_[u,bil(h,u)],inv.reshape(-1,3),u,mat,nrm=unit(np.c_[-bil(gx_,u),-bil(gy_,u),np.ones(len(u))]),tint=np.stack([bil(w3[...,q],u) for q in range(3)],-1)); cnt+=len(tri)
+    # walls where ground at full height meets ground that lies lower under stones
+    top=unary_union([g for k,g in Z.items() if k not in LOW and not g.is_empty]); edge=top.boundary.intersection(lows.buffer(.004)); nw=0
+    for l in getattr(edge,'geoms',[edge]):
+        if l.geom_type!='LineString' or l.length<.01: continue
+        q=np.array(l.segmentize(.25).coords); t=unit(np.diff(q,axis=0)); mid=(q[1:]+q[:-1])/2; left=A(1,1)*np.c_[-t[:,1],t[:,0]]; inl=shapely.contains_xy(lows,*(mid+left*.03).T)      # lower ground to the left of the line?
+        for i in range(len(t)):
+            a,b=(q[i],q[i+1]) if not inl[i] else (q[i+1],q[i]); z=bil(G,np.array([a,b])); v=np.array([[*a,z[0]-.30],[*b,z[1]-.30],[*b,z[1]+.004],[*a,z[0]+.004]]); n_=unit(A(b[1]-a[1],a[0]-b[0],0)); d=near_lines.query(a)[0]; (near if d<22 else far).add('solid',v,np.array([[0,1,2],[0,2,3]]),np.c_[np.r_[0,1,1,0]*np.linalg.norm(b-a)+a[0],np.r_[0,0,.3,.3]],MAT_['soil'],nrm=n_,tint=(.25,.95,.45)); nw+=1
+    print('wall pieces',nw)
     # skirts once per tile, on the soil grid
     for j in range(0,ny-1,B):
         for i in range(0,nx-1,B):

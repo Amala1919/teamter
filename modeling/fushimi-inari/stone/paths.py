@@ -10,7 +10,7 @@ def bond(w,n,edge=None):
     return f
 def tunnel(name,line,seed,s1=None,s0=.10):
     L=s1 or line.len; m=Mesh(); strip(m,line,s0,L,[-.385,.385],H,rows=(.25,.52),seed=seed,joint=.010,bump=.0018); edging(m,line,s0,L,-.555,-.385,H,(.60,.92),seed+1,joint=.010); edging(m,line,s0,L,.385,.555,H,(.60,.92),seed+2,joint=.010); sys.path.insert(0,HERE+'/halls'); import wood; wood.heal(m);      # not beyond the end of the line: there stones have no length
-    check(m,name); save('stone/'+name,m)      # the strips beside it come from nature/strips.py
+    heal(m); check(m,name); save('stone/'+name,m)      # the strips beside it come from nature/strips.py
 def scallop(m,line,s0,s1,seed):
     """wavy black edging of cast pieces on the side of the posts, 4 cm high"""
     R=np.random.default_rng(seed+50); w=.17
@@ -21,12 +21,12 @@ def scallop(m,line,s0,s1,seed):
 def way(name,line,s0,s1,w,n,seed,rows=(.40,.60),edge=.22,**k):
     m=Mesh(); strip(m,line,s0,s1,bond(w,n),H,rows=rows,seed=seed,**k)
     if edge: [edging(m,line,s0,s1,a,b,H,(.7,1.2),seed+3+i,**k) for i,(a,b) in enumerate(((-w/2-edge,-w/2),(w/2,w/2+edge)))]
-    check(m,name); save('stone/'+name,m)
+    heal(m); check(m,name); save('stone/'+name,m)
 def long_way(name,line,s0,s1,w,n,seed,**k):
     """rows of long stones that run with the path: the long joints go through, the short ones are out of step"""
     m=Mesh(); R=np.random.default_rng(seed); e=np.linspace(-w/2,w/2,n+1)+np.r_[0,R.normal(0,.012,n-1),0]
-    for i in range(n): edging(m,line,s0+(R.uniform(0,.5) if i else 0)*0,s1,e[i],e[i+1],H,(.34,.95),seed*10+i,joint=.010,bump=.0022,step=.0032,tilt=.004,round_=.012,moss=(.35,2.6),**k)
-    check(m,name); save('stone/'+name,m)
+    for i in range(n): edging(m,line,s0+(R.uniform(0,.5) if i else 0)*0,s1,e[i],e[i+1],H,(.34,.95),seed*10+i,joint=.010,bump=.0022,step=.0030,tilt=.004,round_=.009,moss=(.35,2.6),**k)
+    heal(m); check(m,name); save('stone/'+name,m)
 def clear_way(name,line):
     """takes the stones of a place away where a tunnel runs on over them"""
     m=Mesh.load(GEO+'/stone/%s.npz'%name); a=m.arrays()['solid']; T=a['tri']; c=a['pos'][T].mean(1); s,d=line.sd(c[:,:2]); keep=~((np.abs(d)<1.05)&(s>.3)&(s<line.len-.02)); m.b['solid']['tri']=[T[keep]]; save('stone/'+name,m)
@@ -56,16 +56,16 @@ def field(name,poly,hallframe,w,l,seed,mat='q_pave',**k):
             a,b=max(u,u0),min(u+l*R.uniform(.85,1.15),u1); u=b
             if b-a>.12: Q.append([hall(a,v),hall(b,v),hall(b,ve),hall(a,ve)])
         v=ve; i+=1
-    Q=np.array(Q); m=Mesh(); slabs(m,Q,H(Q.reshape(-1,2)).reshape(-1,4),mat,seed=seed,**k); check(m,name); save('stone/'+name,m)
+    Q=np.array(Q); m=Mesh(); slabs(m,Q,H(Q.reshape(-1,2)).reshape(-1,4),mat,seed=seed,**k); heal(m); check(m,name); save('stone/'+name,m)
 def main():
     for i in range(4): save('stone/peb%d'%i,pebbles(.60,r=(.015,.030),seed=i))
     import importlib.util as iu; q=iu.spec_from_file_location('sitefork',HERE+'/site/fork.py'); SF=iu.module_from_spec(q); q.loader.exec_module(SF); __import__('joints').main()      # both tunnels, joints as photographed
     import fork_stone; fork_stone.main(); __import__('joints').worn('fork_way_left',LEFT,warm=(1.03,1.03,.84),run=(11.6,16.,__import__('joints').JOIN[1])); __import__('joints').worn('fork_way_right',RIGHT,seed=64,warm=(1.03,1.03,.84),run=(22.,30.,__import__('joints').JOIN[1]))      # front paving, kerbs, drain and the first metres of both ways
-    a,b,c,d=S_(HILL,(102.3,22.2)),S_(HILL,(115.2,21.5)),S_(HILL,(72.3,33.2)),S_(HILL,(92.4,33.4)); e1,e2=S_(HILL,(84.1,33.3)),S_(HILL,(87.9,33.3))
-    way('hill0',HILL,0,c,4.6,5,50); way('hill01',HILL,e1,e2,6.2,7,55); way('hill1',HILL,d,a,4.2,5,60); long_way('hill2',HILL,b,HILL.len-3.6,1.64,6,70); way('end',END,0,END.len,5.2,6,80); clear_way('end',LEFT)
+    a,b,c,d=S_(HILL,(102.58,22.1)),S_(HILL,(114.80,21.5)),S_(HILL,(72.40,33.2)),S_(HILL,(92.19,33.4)); e1,e2=S_(HILL,(83.93,33.3)),S_(HILL,(87.99,33.3))      # right up to the steps, no trough between
+    import hill; way('hill0',HILL,0,c,4.6,5,50,**hill.LAY); way('hill01',HILL,e1,e2,6.2,7,55,**hill.LAY); way('hill1',HILL,d,a,4.2,5,60,**hill.LAY); long_way('hill2',HILL,b,HILL.len-3.6,1.64,6,70,**hill.LAY); hill.hill_way((('hill0',0,c,2.52),('hill01',e1,e2,3.32),('hill1',d,a,2.32),('hill2',b,HILL.len-3.6,.82))); hill.square()
     for n,s in STAIRS.items():
         if n=='gate': continue      # approach/front.py
-        m=Mesh(); stairs(m,s['foot'],s['n'],s['tread'],s['z0'],s['z1'],seed=ord(n[0]),length=(.9,1.5) if n!='gate' else (1.2,2.0)); check(m,'stairs '+n); save('stone/stairs_'+n,m)
+        m=Mesh(); stairs(m,s['foot'],s['n'],s['tread'],s['z0'],s['z1'],seed=ord(n[0]),length=(.9,1.5),inlay=.33 if n=='hill' else 0.,cheek=.30 if n in('back1','back2','hill') else 0.); heal(m); check(m,'stairs '+n); save('stone/stairs_'+n,m)
     setts(); field('podium',None,(-6.4,6.5,-7.5,7.5),.55,1.1,95); field('court_axis',None,(6.6,33.1,-3.2,3.2),.60,1.15,96); field('upper_axis',None,(36.1,42.5,-9,10),.60,1.1,97)
     # the soil and every other ground surface: site/floor.py, run it after this file
     json.dump(PL,open(OUT+'/place_stone.json','w')); print('placed',len(PL))

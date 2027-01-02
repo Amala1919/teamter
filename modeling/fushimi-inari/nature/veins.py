@@ -18,6 +18,6 @@ HEART=dict(momiji_red=((1.12,3.6,1.8),(.95,.75,.9)),momiji_orange=((1.05,1.9,1.5
 LIVE=('kusu','shii','kashi','under','ivy','ever_new'); DEAD=('kusu_old','ever_old','lit_brown','lit_red','lit_grey','lit_dark')
 if __name__=='__main__':
     q=leaves_json(); add={}
-    for i,k in enumerate((*HEART,*LIVE,*DEAD)):
+    for i,k in enumerate((*HEART,*LIVE,*DEAD,'kashi_b','kashi_w','shii_b','shii_w')):
         rs=RNG(50+i); c=q[k]['color']; C=maple_pic(rs,c,*HEART[k]) if k in HEART else blade_pic(rs,c,k in DEAD); f='leaf_v_%s.png'%k; im=Image.fromarray((SRGB(np.clip(C,0,1))*255+.5).astype('u1')); im.save(TEX+'/'+f); add[k]=dict(q[k],file=f,px=list(im.size),alpha=False); print(f,np.round(C.mean((0,1))/np.array(c),2))
     leaves_json(add)

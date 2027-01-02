@@ -26,10 +26,10 @@ def strokes(c):
     return S
 def chisel(P,grow,r,blunt):
     """outline of one brush stroke as a chisel follows it: fuller than the brush, the ends cut to a point, the long sides gently unsteady"""
-    from shapely.geometry import Polygon; from shapely import affinity; a=np.asarray(P); wd,ht=np.ptp(a,axis=0); grow=grow+(7. if wd>2.4*ht else 2. if ht>2.4*wd else 0.); g=Polygon(P).buffer(0); g=max(g.geoms,key=lambda q:q.area) if hasattr(g,'geoms') else g; g=g.simplify(blunt*.45).buffer(grow,join_style=2,mitre_limit=4.5); g=affinity.rotate(g,r.normal(0,.6),origin='centroid'); q=np.array(g.segmentize(12.).exterior.coords)[:-1]; c=np.roll(q,-1,0)-q; b=np.roll(c,1,0); turn=np.abs(np.arctan2(b[:,0]*c[:,1]-b[:,1]*c[:,0],(b*c).sum(1))); keep=turn>.30      # real corners stay, everything else is smoothed
+    from shapely.geometry import Polygon; from shapely import affinity; a=np.asarray(P); wd,ht=np.ptp(a,axis=0); grow=grow+(7. if wd>2.4*ht else 2. if ht>2.4*wd else 0.); g=Polygon(P).buffer(0); g=max(g.geoms,key=lambda q:q.area) if hasattr(g,'geoms') else g; g=g.simplify(blunt*.85).buffer(grow,join_style=2,mitre_limit=4.5); g=affinity.rotate(g,r.normal(0,.6),origin='centroid'); q=np.array(g.segmentize(12.).exterior.coords)[:-1]; c=np.roll(q,-1,0)-q; b=np.roll(c,1,0); turn=np.abs(np.arctan2(b[:,0]*c[:,1]-b[:,1]*c[:,0],(b*c).sum(1))); keep=turn>.17      # the chisel goes in short straight cuts: most corners between them stay
     w=np.where(keep,0.,1.)[:,None]
-    for _ in range(3): q=q+w*.5*((np.roll(q,1,0)+np.roll(q,-1,0))/2-q)
-    t=np.arange(len(q)); q=q+np.c_[np.sin(t*.21+r.uniform(0,6)),np.sin(t*.17+r.uniform(0,6))]*r.uniform(.6,2.2); return q
+    for _ in range(2): q=q+w*.5*((np.roll(q,1,0)+np.roll(q,-1,0))/2-q)
+    t=np.arange(len(q)); q=q+np.c_[np.sin(t*.21+r.uniform(0,6)),np.sin(t*.17+r.uniform(0,6))]*r.uniform(.3,1.3); return q
 ANG={}
 def letter(Z,K,c,u0,z0,wd,ht,origin,r,grow=17.,blunt=9.,deep=.78,turn_=0.,shear=0.):
     """cuts one sign into the height field Z (metres, negative = cut); K = number of the last stroke on each point. Centre u0 (along the round), z0, size wd x ht in metres"""
@@ -39,7 +39,7 @@ def letter(Z,K,c,u0,z0,wd,ht,origin,r,grow=17.,blunt=9.,deep=.78,turn_=0.,shear=
         X=(u0+q[:,0]-origin[0])/PX; Y=(origin[1]-(z0-q[:,1]))/PX; x0,x1,y0,y1=int(X.min())-12,int(X.max())+13,int(Y.min())-12,int(Y.max())+13; x0,y0=max(x0,0),max(y0,0); x1,y1=min(x1,Z.shape[1]),min(y1,Z.shape[0])
         if x1-x0<5 or y1-y0<5: continue
         k=2; im=Image.new('L',((x1-x0)*k,(y1-y0)*k)); ImageDraw.Draw(im).polygon([((a-x0)*k,(b-y0)*k) for a,b in zip(X,Y)],fill=255); m=np.asarray(im)>127; d=edt(m)*PX/k; d=d.reshape(y1-y0,k,x1-x0,k).mean((1,3)); h,w=d.shape; lop=r.normal(0,.10)
-        st=deep*np.exp(np.clip(r.normal(-.12,.34),-.9,.45)); gyy,gxx=np.gradient(gaussian_filter(d,2.)); an=r.uniform(0,2*np.pi); side_=1+r.uniform(.05,.42)*np.tanh((gxx*np.cos(an)+gyy*np.sin(an))/PX*1.2); wa=noise(r,d.shape,.010,.010); st=st*side_*np.clip(1+.24*wa,.45,1.5); lim_=float(r.uniform(.0030,.0054)); z=-lim_*np.tanh(d*st/lim_); old=Z[y0:y1,x0:x1]; new=z<old-1e-6; Z[y0:y1,x0:x1]=np.minimum(old,z); K[y0:y1,x0:x1]=np.where(new&(d>0),i+1,K[y0:y1,x0:x1]); A4=ANG.setdefault('a',np.zeros(Z.shape,'f4')); cv=np.cov((q-q.mean(0)).T); ev,evv=np.linalg.eigh(cv); A4[y0:y1,x0:x1]=np.where(new&(d>0),math.atan2(evv[1,1],evv[0,1]),A4[y0:y1,x0:x1])
+        st=deep*np.exp(np.clip(r.normal(-.12,.34),-.9,.45)); gyy,gxx=np.gradient(gaussian_filter(d,2.)); an=r.uniform(0,2*np.pi); side_=1+r.uniform(.05,.42)*np.tanh((gxx*np.cos(an)+gyy*np.sin(an))/PX*1.2); wa=noise(r,d.shape,.010,.010); st=st*side_*np.clip(1+.24*wa,.45,1.5); lim_=float(r.uniform(.0075,.0110)); z=-lim_*np.tanh(d*st/lim_); old=Z[y0:y1,x0:x1]; new=z<old-1e-6; Z[y0:y1,x0:x1]=np.minimum(old,z); K[y0:y1,x0:x1]=np.where(new&(d>0),i+1,K[y0:y1,x0:x1]); A4=ANG.setdefault('a',np.zeros(Z.shape,'f4')); cv=np.cov((q-q.mean(0)).T); ev,evv=np.linalg.eigh(cv); A4[y0:y1,x0:x1]=np.where(new&(d>0),math.atan2(evv[1,1],evv[0,1]),A4[y0:y1,x0:x1])
 def noise(R,shape,sx,sy):
     """soft noise of unit spread; sx, sy in metres"""
     f=max(1,int(min(sx,sy)/PX/3)); a=R.normal(0,1,(shape[0]//f+3,shape[1]//f+3)).astype('f4'); a=gaussian_filter(a,(sy/PX/f,sx/PX/f),mode='reflect'); a=zoom(a,f,order=1)[:shape[0],:shape[1]].astype('f4'); return a/np.float32(a.std())
@@ -47,7 +47,7 @@ F4=lambda x:np.array(x,'f4')
 def finish(name,Z,K,origin,seed,age=0.,lap=None,crack=None,base=(.70,.122,.014),chips=(),patchy=1.):
     R=np.random.default_rng(seed); sh=Z.shape; N=lambda a,b=None:noise(R,sh,a,b or a); cut=Z<-1e-5; d_in=(edt(cut)*PX).astype('f4'); d_out=(edt(~cut)*PX).astype('f4'); yy=(origin[1]-np.arange(sh[0])*PX).astype('f4')
     # the wood was planed round and painted five times: runs of the brush up and down, orange peel, dust under the last coat
-    grain=N(.0009,.10); brush=N(.0035,.16); peel=N(.0035,.006); hz=5e-6*grain+6e-6*N(.0013,.08)+1.7e-5*N(.0013,.0016)+2.7e-5*N(.0024,.0031)+1.9e-5*N(.0043,.0056)
+    grain=N(.0009,.10); brush=N(.0035,.16); peel=N(.0035,.006); hz=5e-6*grain+6e-6*N(.0013,.08)+0.8e-5*N(.0013,.0016)+1.1e-5*N(.0024,.0031)+1.0e-5*N(.0043,.0056)
     def along(sig,step,n_,sd_):
         """marks of the brush: noise drawn out along the stroke at each place"""
         q=np.random.default_rng(sd_).normal(0,1,sh).astype('f4'); q=gaussian_filter(q,sig/PX); o=np.zeros(len(iy),'f4')
@@ -55,10 +55,10 @@ def finish(name,Z,K,origin,seed,age=0.,lap=None,crack=None,base=(.70,.122,.014),
         v_=np.zeros(sh,'f4'); v_[iy,ix]=o/o.std(); return v_
     gy,gx=np.gradient(gaussian_filter(Z,.0004/PX)); ss=.0016/PX; J1,J2,J3=gaussian_filter(gx*gx,ss),gaussian_filter(gx*gy,ss),gaussian_filter(gy*gy,ss); iy,ix=np.nonzero(cut); ph_=.5*np.arctan2(2*J2[iy,ix],J1[iy,ix]-J3[iy,ix])+np.pi/2; tx,ty=np.cos(ph_).astype('f4'),np.sin(ph_).astype('f4'); del J1,J2,J3,ph_; iy,ix=iy.astype('f4'),ix.astype('f4').copy()
     iy,ix=iy.astype('i4'),ix.astype('i4'); streak=along(.00011,.00040,8,seed+500); streak2=along(.00032,.00080,7,seed+501); th=None
-    full=np.clip(.48+.42*N(.0125)+.20*N(.0040)+.10*N(.0018),0,1); floor_=-(.0009+.0031*(1-full)**1.15); pool=np.maximum(Z,floor_); w_=np.clip((floor_-Z)/.0006,0,1)*cut; Zl=Z*(1-w_)+(pool+.35*(Z-floor_)*(1-full))*w_; Zl=np.where(cut,gaussian_filter(Zl,.00042/PX),Z)      # the lacquer has run together at the bottom, deep in one place and thin in the next: the ridge line comes and goes
+    full=np.clip(.10+.40*N(.0125)+.20*N(.0040)+.10*N(.0018),0,1); floor_=-(.0012+.0058*(1-full)**1.15); pool=np.maximum(Z,floor_); w_=np.clip((floor_-Z)/.0006,0,1)*cut; Zl=Z*(1-w_)+(pool+.35*(Z-floor_)*(1-full))*w_; Zl=np.where(cut,gaussian_filter(Zl,.00018/PX),Z)      # the lacquer has run together at the bottom, deep in one place and thin in the next: the ridge line comes and goes
     wr=N(.0011,.0009); wrinkle=-np.abs(wr)*np.clip(N(.011)-.15,0,1.3); dustb=((N(.00035)+.55*N(.012))>3.9)*F4(1.)
-    lacq=streak*1.15e-5+streak2*3.0e-5*np.clip(.6+.5*N(.02),0,1.5)+N(.0016,.0019)*2.6e-5+wrinkle*4.5e-5+N(.0045,.005)*3.2e-5+gaussian_filter(dustb.astype('f4'),1.)*3.0e-5
-    z=np.where(cut,Zl,Z); z=gaussian_filter(z,.00034/PX); zz=z+np.where(cut,lacq*(1. if name=='p1' else 2.2),hz)
+    lacq=streak*.9e-5+streak2*.9e-5*np.clip(.6+.5*N(.02),0,1.5)+N(.0016,.0019)*2.8e-5+N(.0007,.0008)*.9e-5+wrinkle*5.0e-5+N(.0045,.005)*1.6e-5+gaussian_filter(dustb.astype('f4'),1.)*3.0e-5
+    z=np.where(cut,Zl,Z); z=gaussian_filter(z,.00020/PX); zz=z+np.where(cut,lacq*(1. if name=='p1' else 2.2),hz)
     lip=np.exp(-(d_out/.0011)**2)*~cut*2.4e-5*np.clip(.6+.7*N(.006),0,1.6); zz=zz+lip      # paint and lacquer make a soft lip round every cut
     c=np.empty(sh+(3,),'f4'); c[:]=base; v=1+.006*brush+.016*grain+.012*N(.0016,.09)+.016*N(.05,.07)*patchy+.012*N(.018,.03)*patchy; c*=v[...,None]; h_=.012*N(.06,.10)*patchy+.012*N(.003,.07); c[...,1]*=1+h_; c[...,2]*=1+1.5*h_
     if lap:      # where a later coat ends: brushed out upwards, every bristle stops somewhere else
@@ -73,19 +73,22 @@ def finish(name,Z,K,origin,seed,age=0.,lap=None,crack=None,base=(.70,.122,.014),
         X=(origin[0]+np.arange(sh[1])*PX-uc)[None]; Y=(yy-zc)[:,None]; A_,B_=X*math.cos(a_)+Y*math.sin(a_),-X*math.sin(a_)+Y*math.cos(a_); s=(A_/wu)**2+(B_/hz_)**2; near=s<9; t=np.zeros(sh,'f4'); t[near]=np.clip((.9-(s+.45*N(.0016))[near])*3,0,1); t=t*~cut; c=c*(1-t[...,None])+F4([.72,.36,.14])*t[...,None]; zz-=t*.00015; ro=ro*(1-t)+.65*t
     if lap:      # years of bags and sleeves: fine scratches, specks of dust and paint, more of them low down
         R2=np.random.default_rng(seed+900); H_,W_=sh; U,V_=int(.15*W_),int(.85*W_)
-        for _ in range(620):
-            y=int(H_*(1-R2.beta(1.1,1.7))); x=int(R2.integers(U,V_)); q=max(1,int(R2.uniform(.00008,.00030)/PX*(2.0 if R2.random()<.06 else 1)+.5)); w_=np.s_[max(y-q,0):y+q,max(x-q,0):x+q]; a_=R2.uniform(.12,.55); k_=F4([.80,.40,.17]) if R2.random()<.6 else F4([.30,.06,.015]); m_=(~cut[w_])[...,None]*a_; c[w_]=c[w_]*(1-m_)+k_*m_
+        NEAR=np.exp(-d_out/.0032)+(.55*np.exp(-np.abs((origin[0]+np.arange(W_)*PX)[None]-crack[0][0])/.0045) if crack else 0.)+.05      # dirt and flecks sit where brush and wind left them: at the lips of the cuts and along the crack
+        for _ in range(5200):
+            y=int(H_*(1-R2.beta(1.1,1.7))); x=int(R2.integers(U,V_))
+            if R2.random()>NEAR[y,x]: continue
+            q=max(1,int(R2.uniform(.00008,.00030)/PX*(2.0 if R2.random()<.06 else 1)+.5)); w_=np.s_[max(y-q,0):y+q,max(x-q,0):x+q]; a_=R2.uniform(.12,.55); k_=F4([.80,.40,.17]) if R2.random()<.6 else F4([.30,.06,.015]); m_=(~cut[w_])[...,None]*a_; c[w_]=c[w_]*(1-m_)+k_*m_
         for _ in range(70):
             y=H_*(1-R2.beta(1.1,1.6)); x=R2.uniform(U,V_); an=R2.normal(np.pi/2,.55); l_=R2.uniform(.003,.026)/PX; n_=int(l_*1.6); t_=np.linspace(0,1,n_); bend=R2.normal(0,.05)*l_; yy_=(y+np.sin(an)*l_*t_).astype(int); xx_=(x+np.cos(an)*l_*t_+bend*t_*(1-t_)*4).astype(int); ok=(yy_>=0)&(yy_<H_)&(xx_>=0)&(xx_<W_); yy_,xx_=yy_[ok],xx_[ok]; a_=(R2.uniform(.08,.42)*np.sin(np.pi*t_[ok])*np.clip(.6+.6*gaussian_filter(R2.normal(0,1,len(yy_)),6)*4,0,1))[:,None]*(~cut[yy_,xx_])[:,None]; c[yy_,xx_]=c[yy_,xx_]*(1-a_)+F4([.80,.38,.15])*a_
     if age:      # an older post: paint gone chalky, flaked along the grain, grey wood
         f=.9*N(.0014,.030)+.8*N(.0009,.010)+.8*N(.03,.10); t=np.clip((f-(3.3-1.5*age))*3.5,0,1)*~cut; c=c*(1-t[...,None])+F4([.20,.185,.16])*(1+.18*grain)[...,None]*t[...,None]; zz-=t*.00025; ro=ro*(1-t)+.8*t; w=np.clip(.5+.5*N(.012,.12),0,1)*.35*age; c=c*(1-w[...,None])+F4([.70,.25,.11])*w[...,None]
     # lacquer: black with a brown breath, rubbed thin on the rims and where the two slopes meet
-    gy,gx=np.gradient(gaussian_filter(Z,2.),PX); lap_=gaussian_filter(np.gradient(gx,PX,axis=1)+np.gradient(gy,PX,axis=0),1.); valley=np.clip((lap_-420)/600,0,1)*cut; thin=np.clip(.35+.55*N(.006,.012)+.3*N(.0012),0,1); blk=F4([.0036,.0031,.0030])*(1+.5*np.clip(N(.01),-1,2))[...,None]*(1+1.2*age)
-    rim=np.exp(-(d_in/.00045)**2)*cut*np.clip(.15+.55*N(.007,.007)+.35*N(.0013),0,1)*(.6+.6*age); col=blk*(1-.42*(valley*thin*(1-.8*full))[...,None])+F4([.085,.060,.042])*.42*(valley*thin*(1-.8*full))[...,None]; col=col*(1-.7*rim[...,None])+F4([.25,.085,.03])*.7*rim[...,None]; spot=np.clip((N(.0011)+.5*N(.01)-(4.1-1.3*age))*3,0,1)*cut; col=col*(1-spot[...,None])+F4([.34,.17,.08])*spot[...,None]
-    film=np.clip(.35+.5*N(.010)+.35*streak2,0,1.2)*.0035; col=col+film[...,None]*F4([1.,.82,.66]); col=col*(1-.8*dustb[...,None]*cut[...,None])+F4([.16,.12,.09])*.8*(dustb*cut)[...,None]
+    gy,gx=np.gradient(gaussian_filter(Z,2.),PX); lap_=gaussian_filter(np.gradient(gx,PX,axis=1)+np.gradient(gy,PX,axis=0),1.); valley=np.clip((lap_-950)/600,0,1)*cut; thin=np.clip(.16+.60*N(.007,.011)+.38*N(.0013),0,1); blk=F4([.0036,.0031,.0030])*(1+.5*np.clip(N(.01),-1,2))[...,None]*(1+1.2*age)
+    rim=np.exp(-(d_in/.00045)**2)*cut*np.clip(.15+.55*N(.007,.007)+.35*N(.0013),0,1)*(.6+.6*age); col=blk*(1-.62*(valley*thin*(1-.8*full))[...,None])+F4([.19,.135,.095])*.62*(valley*thin*(1-.8*full))[...,None]; col=col*(1-.7*rim[...,None])+F4([.25,.085,.03])*.7*rim[...,None]; spot=np.clip((N(.0011)+.5*N(.01)-(4.1-1.3*age))*3,0,1)*cut; col=col*(1-spot[...,None])+F4([.34,.17,.08])*spot[...,None]
+    film=np.clip(.35+.5*N(.010)+.10*streak2,0,1.2)*.0034; col=col+film[...,None]*F4([1.,.93,.86]); col=col*(1-.8*dustb[...,None]*cut[...,None])+F4([.16,.12,.09])*.8*(dustb*cut)[...,None]
     if crack: col=col*(1-.55*crk_in[...,None])+F4([.20,.085,.035])*.55*crk_in[...,None]
-    gl=np.where(cut,np.clip(.42+.55*N(.0085)+.32*N(.0028)+.16*streak2-.5*dustb,0,1)**1.5,np.clip(.86+.10*N(.012,.02)+.07*N(.0012,.02),.45,1)).astype('f4')      # where the top coat still shines
-    edge=gaussian_filter(cut.astype('f4'),.8)[...,None]; c=c*(1-edge)+col.astype('f4')*edge; del col; ro=np.where(cut,np.clip(.40+.14*N(.0045)+.10*streak+.15*age+.3*spot+.3*dustb,.15,.85),ro)
+    gl=np.where(cut,np.maximum(np.clip(.42+.55*N(.0085)+.36*N(.0028)+.20*N(.0011)-.5*dustb,0,1)**1.5,np.exp(-(d_in/.00055)**2)*np.clip(.45+.65*N(.0052)+.3*N(.0014),0,1)),np.clip(.86+.10*N(.012,.02)+.07*N(.0012,.02),.45,1)).astype('f4')      # where the top coat still shines
+    edge=gaussian_filter(cut.astype('f4'),.8)[...,None]; c=c*(1-edge)+col.astype('f4')*edge; del col; ro=np.where(cut,np.clip(.52+.10*N(.0045)+.04*streak+.15*age+.3*spot+.3*dustb,.15,.85),ro)
     zz=zz.astype('f4'); ro=ro.astype('f4'); deep_=Z.min(); blk=film=rim=spot=valley=thin=lap_=streak=streak2=full=wrinkle=wr=lacq=hz=grain=brush=peel=d_in=d_out=gx=gy=edge=pool=Zl=th=None
     gy,gx=np.gradient(gaussian_filter(zz,.7),PX); n=np.dstack([-gx,gy,np.ones_like(gx)]).astype('f4'); n/=np.linalg.norm(n,axis=2,keepdims=True); u=lambda x:(np.clip(x,0,1)*255+.5).astype('u1'); c=np.clip(c,0,1); s=np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055)
     png16(TEX+'/n18_%s_n.png'%name,n*.5+.5)
@@ -112,7 +115,7 @@ def png16(f,a):
     import zlib,struct; h,w=a.shape[:2]; q=(np.clip(a,0,1)*65535+.5).astype('>u2'); d=q.view('u1').reshape(h,-1); e=d.copy(); e[:,6:]=d[:,6:]-d[:,:-6]; raw=np.empty((h,d.shape[1]+1),'u1'); raw[:,0]=1; raw[:,1:]=e; c=lambda t,b:struct.pack('>I',len(b))+t+b+struct.pack('>I',zlib.crc32(t+b)); open(f,'wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,16,2,0,0,0))+c(b'IDAT',zlib.compress(raw.tobytes(),4))+c(b'IEND',b''))
 def materials():
     """the painted faces as surfaces of the shared list (render/mats.py carved())"""
-    from night_own import entries; w=2*R0*math.radians(97); entries('materials.json',{'n18_'+k:dict(tile=[w,a-b],a='n18_%s_a.png'%k,n='n18_%s_n.png'%k,r='n18_%s_r.png'%k,carved=dict(coat=.72*(.35 if k=='p3' else 1.)),note='one thick post of photograph 18, front half; u round the post, v upwards') for k,(a,b,_) in TOP.items()})
+    from night_own import entries; w=2*R0*math.radians(97); entries('materials.json',{'n18_'+k:dict(tile=[w,a-b],a='n18_%s_a.png'%k,n='n18_%s_n.png'%k,r='n18_%s_r.png'%k,carved=dict(coat=.72*(.35 if k=='p3' else 1.),ink=.80,ink_rough=.060,ink_base=.03),note='one thick post of photograph 18, front half; u round the post, v upwards') for k,(a,b,_) in TOP.items()})
 def p2():
     """its right-hand column of large signs looks out from behind the first post"""
     org,Z,K=blank('p2'); r=np.random.default_rng(1819); a0=math.radians(14); zz=.80
