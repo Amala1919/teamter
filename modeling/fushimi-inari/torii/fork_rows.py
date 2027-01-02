@@ -51,7 +51,7 @@ def sleeve(K,side,w,r,row):
     X,Yb=yb(row); z=np.linspace(.36,.70,69); px=np.array([tangent(CAM,K.post(side,t),r,-side) for t in z]); y=np.interp(px[:,0],X,Yb,left=np.nan,right=np.nan); d=px[:,1]-y
     if np.isnan(d).any() or d[0]<0 or d[-1]>0: return None
     return float(np.interp(0,-d,z))
-BEAMS=dict(L=[(2.132,'q7_beam_2'),(2.140,'q7_beam_r'),(2.200,'q7_beam_r'),(2.235,'q7_beam_r'),(2.173,'q7_beam_r'),(2.156,'q7_beam_r'),(2.17,'q7_beam_o')],R=[(2.182,'q7_beam_o'),(2.181,'q7_beam_o'),(2.198,'q7_beam_o'),(2.202,'q7_beam_2'),(2.192,'q7_beam_o'),(2.193,'q7_beam_r'),(2.196,'q7_beam_o')])      # height of the lintels (read between the front beams) and their surface
+BEAMS=dict(L=[(2.132,'shu_faded'),(2.140,'q7_beam_r'),(2.200,'q7_beam_r'),(2.235,'q7_beam_r'),(2.173,'q7_beam_r'),(2.156,'q7_beam_r'),(2.17,'q7_beam_o')],R=[(2.182,'q7_beam_o'),(2.181,'q7_beam_o'),(2.198,'q7_beam_o'),(2.202,'shu_faded'),(2.192,'q7_beam_o'),(2.193,'q7_beam_r'),(2.196,'q7_beam_o')])      # height of the lintels (read between the front beams) and their surface
 TONE=dict(orange=(1.,1.08,1.05),deep=(.98,.98,.90),pink=(.98,1.25,1.55),pale=(1.02,1.10,1.15),olive=(.80,1.02,.95))
 PL=[]
 def rows():
@@ -68,7 +68,7 @@ def rows():
         while s<send: ds=R.choice([R.uniform(.165,.235),R.uniform(.235,.30)],p=(.9,.1)); s+=ds if key=='R' or s<7.5 else .152+(ds-.165)*.28; Q.append((s,m0*max(0,1-(s-Q[len(q['q'])-1][0])/4)+R.normal(0,.010),R.normal(0,.02),R.normal(f[3]*.6,.012),1.82+R.normal(0,.022)))
         for i,(s,mm,yaw,roll,hn) in enumerate(Q):
             K=Torii(Y,s,mm,yaw,roll,w=q['w'] if i<len(q['q']) else q['w']+(.90-q['w'])*min(1,(s-Q[len(q['q'])-1][0])/3)-.08*float(SF.soft((s-send+4.)/4.))); rs=(1.27 if (key,i)==('L',4) else 1.,1.27 if (key,i)==('R',8) else 1.) if i<14 else ((1.24,1.24) if R.random()<.06 else (1,1)); a,b=(sleeve(K,sd,K.w,.0715*rs[j],(rl,rr)[j]) for j,sd in enumerate((-1,1))); g=.51+R.normal(0,.018); a,b=[v if v is None or i<12 or abs(v-.47)<.07 else None for v in (a,b)]; c=CH[int(R.integers(len(CH)))]; c=CH[(CH.index(c)+1)%8] if c==last else c; last=c; be='shu_beam' if R.random()<.72 else c[0]; bt=TONE['pink'] if R.random()<.18 else TONE[c[1]]
-            be=str(R.choice(['q7_beam_r','shu_beam','q7_beam_o','q7_beam_2'],p=(.34,.32,.24,.10))); bt=TONE[c[1]] if be!='q7_beam_2' else (1,1,1); hs=hn+(.318 if key=='L' else .345)+R.normal(0,.008); fx=BEAMS[key]
+            be=str(R.choice(['q7_beam_r','shu_beam','q7_beam_o','q7_beam_2'],p=(.34,.32,.24,.10))); be='shu_faded' if be=='q7_beam_2' else be; bt=TONE[c[1]] if be!='q7_beam_2' else (1,1,1); hs=hn+(.318 if key=='L' else .345)+R.normal(0,.008); fx=BEAMS[key]
             pp=(c[0],)*2
             if i>=8:      # further back every board and every post from another year; down the left way the order that a photograph from s 11.9 shows
                 wb=np.random.default_rng(7000+n); be=str(wb.choice(['shu_brown','shu_beam','shu_dark','shu_faded'],p=(.40,.26,.22,.12))); be='shu_dark' if be=='shu_brown' and key!='L' else be; q_=wb.uniform(.66,.98); bt=(q_,q_*wb.uniform(.92,1.10),q_*wb.uniform(.85,1.2)); pp=tuple(str(x) for x in wb.choice(['shu_new','shu_mid','shu_rose','shu_old','shu_worn'],2,p=(.30,.26,.14,.14,.16))); near=sum(1 for t in Q if s<t[0]<11.45)

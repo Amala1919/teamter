@@ -1,13 +1,16 @@
 """Floor of the way from the stairs behind the main hall to the inner square. hill_way(): wear on the stones that paths.py has laid; square(): slabs round the inner hall and the slab way in front of it, in the axes of the hall (refs/arch/okusha01: two rows along the front, a way as wide as the front posts, one warm light grey granite, the stones differ only in lightness). Called by paths.py"""
 from slabs import *; from plan import *; import joints,shapely
+def top(xy):
+    """height of the stones of the hill way: a good two centimetres out of the earth (so that no earth lies on their edges), level with the steps where stairs begin and end, and level with the paving of the fork at its end"""
+    import fork_stone as F; xy=np.asarray(xy,float).reshape(-1,2); g=ground(xy); s=HILL.sd(xy)[0]; ends=[HILL.sd([(x,y)])[0][0] for x,y in ((72.40,33.2),(83.93,33.3),(87.99,33.3),(92.19,33.4),(102.58,22.1),(114.80,21.5))]; k=np.min([np.clip(np.abs(s-e)/.9,0,1) for e in ends],0); z=g+.004+.020*k*k*(3-2*k); w=np.clip((s-(HILL.len-9.))/5.2,0,1); w=w*w*(3-2*w); f=np.linalg.inv(F.W)[:2]; p=np.c_[xy,np.zeros(len(xy)),np.ones(len(xy))]@f.T; return z*(1-w)+w*(float(F.W[2,3])+F.zz(p[:,0],p[:,1]))
 LAY=dict(mat='slab_hill',tint=(.76,1.16),hue=.018)
-def filling(name,P,nx,ny,low=-.013,amp=.007,seed=0):
+def filling(name,P,nx,ny,low=-.019,amp=.005,seed=0):
     """earth in the joints: one uneven sheet a good centimetre below the stones. P(a,b) = place on the ground for a, b in 0..1"""
-    from scipy.ndimage import gaussian_filter as gf; R=np.random.default_rng(seed); a,b=np.meshgrid(np.linspace(0,1,nx),np.linspace(0,1,ny)); q=P(a.ravel(),b.ravel()); n=gf(R.normal(0,1,(ny,nx)),1.2); n/=n.std(); z=(q[:,2] if q.shape[1]>2 else ground(q))+low+amp*n.ravel().clip(-1.6,1.1); p=np.c_[q[:,:2],z].reshape(ny,nx,3); m=Mesh.load(GEO+'/stone/%s.npz'%name); t=grid_tri(ny,nx); v=p.reshape(-1,3); f=np.cross(v[t[0,1]]-v[t[0,0]],v[t[0,2]]-v[t[0,0]])[2]<0; k=np.exp(.16*n.ravel())[:,None]*np.array([.80,.74,.66]); m.add('solid',v,t[:,::-1] if f else t,v[:,:2],'soil',nrm=(0,0,1),tint=k); save('stone/'+name,m)
+    from scipy.ndimage import gaussian_filter as gf; R=np.random.default_rng(seed); a,b=np.meshgrid(np.linspace(0,1,nx),np.linspace(0,1,ny)); q=P(a.ravel(),b.ravel()); n=gf(R.normal(0,1,(ny,nx)),1.2); n/=n.std(); z=(q[:,2] if q.shape[1]>2 else top(q))+low+amp*n.ravel().clip(-1.6,1.1); p=np.c_[q[:,:2],z].reshape(ny,nx,3); m=Mesh.load(GEO+'/stone/%s.npz'%name); t=grid_tri(ny,nx); v=p.reshape(-1,3); f=np.cross(v[t[0,1]]-v[t[0,0]],v[t[0,2]]-v[t[0,0]])[2]<0; k=np.exp(.16*n.ravel())[:,None]*np.array([.80,.74,.66]); m.add('solid',v,t[:,::-1] if f else t,v[:,:2],'soil',nrm=(0,0,1),tint=k); save('stone/'+name,m)
 def along(line,s0,s1,half): return lambda a,b:line.at(s0+(s1-s0)*b,(2*a-1)*half)[0]
 def hill_way(spans=()):
     for i,(n,s0,s1,h) in enumerate(spans): filling(n,along(HILL,s0,s1,h-.015),max(int(h*2/.22),6),max(int((s1-s0)/.22),4),seed=80+i)
-    for n,l,h,s in (('hill0',HILL,2.5,71),('hill01',HILL,3.2,72),('hill1',HILL,2.3,73),('hill2',HILL,.82,74)): joints.worn(n,l,0.,seed=s,half=h,warm=(.93,.895,.83))
+    for n,l,h,s in (('hill0',HILL,2.5,71),('hill01',HILL,3.2,72),('hill1',HILL,2.3,73),('hill2',HILL,.82,74)): joints.worn(n,l,0.,seed=s,half=h,warm=(.78,.735,.655))
 def covers():
     """small drain covers in the pebble ground (okusha01, naihaiden04): a pale frame, flush, and a dark grate of bars"""
     m=Mesh(); R=np.random.default_rng(150)

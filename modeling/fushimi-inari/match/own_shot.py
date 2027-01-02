@@ -2,9 +2,10 @@
 import sys,os; from seat import seat
 k=dict(spp=16,w=640,thr=.03,threads=2,tl=2048,gb=4.5,box=None); 
 for x in sys.argv[3:]: a,b=x.split('='); k[a]=tuple(map(float,b.split(','))) if ',' in b else float(b)
-PEAK=dict(qt_31=(7.95,8.3),qt_03=(7.75,8.2),qt_15=(9.27,9.8),qt_04=(8.32,8.7),m_qt_15=(9.10,9.6),m_qt_31=(7.16,7.9),m_qt_03=(7.06,7.9),**{n:(5.73,6.3) for n in ('hill_up','hill_out','hill_down','hill_foot','sq_front','sq_side','tun_old','tun_new','tun_slot','hill_near')})      # GB: highest measured at w=1600 with the full pictures (1 January 2027), and what is asked for. With tl=2800 less; see own_peak.json. The everyday views hill_* and sq_*: 5.73 measured on tun_old at w=780 with the small pictures, only for that size. Never ask for less than was measured: others share the machine
+PEAK=dict(qt_31=(7.95,8.3),qt_03=(7.75,8.2),qt_15=(9.27,9.8),qt_04=(8.32,8.7),m_qt_15=(9.10,9.6),m_qt_31=(7.16,7.9),m_qt_03=(7.06,7.9),**{n:(5.73,6.3) for n in ('hill_up','hill_out','hill_down','hill_foot','sq_front','sq_side','tun_old','tun_new','tun_slot','hill_near','c_v04','c_v06','c_v09','c_v11','c_v14','c_v16')})      # GB: highest measured at w=1600 with the full pictures (1 January 2027), and what is asked for. With tl=2800 less; see own_peak.json. The everyday views hill_* and sq_*: 5.73 measured on tun_old at w=780 with the small pictures, only for that size. Never ask for less than was measured: others share the machine
 PJ=os.path.dirname(os.path.abspath(__file__))+'/own_peak.json'; import json; PK=json.load(open(PJ)) if os.path.exists(PJ) else {}; KEY='%s w=%d tl=%d'%(sys.argv[1],k['w'],k['tl'])
 k['gb']=max(k['gb'],PK[KEY]+.5) if KEY in PK else max(k['gb'],8.6 if KEY=='qt_15 w=1500 tl=2800' else PEAK.get(sys.argv[1],(0,9.))[1])      # qt_15 with tl=2800 took 7.31 at w=720; the larger picture adds about .5 (as in qt_31: 6.28 to 6.76), and a margin
+k['gb']=max(k['gb'],9.1) if k['tl']==2048 and k['w']<1000 and KEY not in PK else k['gb']      # small pictures with surfaces of 2048 points: 8.55 measured on c_v11
 seat(k['gb'],'qt '+sys.argv[1]); import time,resource; T0=time.time()
 from shots import *; import own_rows as rows,shots
 def own(s,k):
@@ -28,7 +29,7 @@ def small(tl):
         if f<1: im.scale(max(1,round(w_*f)),max(1,round(h_*f)))
 name,out=sys.argv[1:3]; s=rows.SHOT[name]; import mats; mats.SIGNS['donor']=mats.SIGNS.get(s.get('sheet','donor'),mats.SIGNS['donor']); W,H_=s['size']; up=H_>W; w=int(k['w']); w,h=(round(w*W/H_),w) if up else (w,round(w*H_/W)); WET['v']=s.get('wet',0.); FLOOR.update(s.get('floor',{})); GLOSS.update(s.get('gloss',{}))
 
-if k['w']<1000: mats.SMALL.update(tl=1024,sign=.5); k['tl']=0      # small test pictures: shrunken copies from disk
+if k['w']<1000: mats.SMALL.update(tl=int(k['tl']) if k['tl'] in(1024,2048) else 1024,sign=.5); k['tl']=0      # small test pictures: shrunken copies from disk
 if k['tl']==2800: import own_tex; own_tex.main(); mats.TEX=own_tex.OUT_; k['tl']=0      # smaller copies from disk: nothing large is ever loaded
 S=start(int(k['spp']),k['thr'],int(k['threads']),w,h); S.cycles.diffuse_bounces=int(s.get('bounce',8)); S.cycles.max_bounces=12; own(s,dict(k,w=w if not up else w)); small(int(k['tl']))
 for key,val in s.get('cycles',{}).items(): setattr(S.cycles,key,val)

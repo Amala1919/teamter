@@ -4,29 +4,41 @@ from fi import *; from PIL import Image,ImageDraw,ImageFont; from scipy.ndimage 
 FONTS=[WORK+'/font/%s-Regular.ttf'%n for n in ('YujiBoku','YujiSyuku','YujiMai')]; FONT=next(p for p in (WORK+'/font/YujiBoku-Regular.ttf',HERE+'/../work/rolling-houses/font/YujiBoku-Regular.ttf') if os.path.exists(p)); R=np.random.default_rng(11)
 K=3      # letters are drawn K times larger, then brought down
 def _down(a): h,w=a.shape[:2]; return a.reshape(h//K,K,w//K,K,*a.shape[2:]).mean((1,3))
-def carve(im,px,seed,size,grow=.016,age=0.):
-    """a printed letter becomes one cut by hand: strokes full and smooth with soft ends, cut to a V whose two slopes meet in a clean line, lacquered black.
-    im K times larger than the result, px = metres per pixel of the result, size = height of a letter (m), age 0..1 = lacquer gone. Returns colour and edge distance (RGBA), normal, roughness"""
+def carve(im,px,seed,size,grow=.0,age=0.,ghost=None):
+    """a printed letter becomes one cut with the chisel (photographs 08, 15): every stroke is a V of two flat facets that meet in a crisp line, the edge a steep narrow rim that catches the light of the sky on its lower side; satin black, never wet.
+    im K times larger than the result, px = metres per pixel of the result, size = height of a letter (m), age 0..1 = lacquer faded and gone, ghost = an older text that shows through the paint as outlines of grey filler. Returns colour and edge distance (RGBA), normal, roughness"""
     from scipy.ndimage import distance_transform_edt as edt
-    p=px/K; r=np.random.default_rng(seed); a=np.asarray(im,'f4')/255; h,w=a.shape; n=lambda m:(lambda q:q/q.std())(gaussian_filter(r.normal(0,1,(h//4+1,w//4+1)).astype('f4'),m/p/4))
+    p=px/K; r=np.random.default_rng(seed); a=np.asarray(im,'f4')/255; h,w=a.shape; n=lambda m:(lambda q:q/q.std())(gaussian_filter(r.normal(0,1,(h//4+1,w//4+1)).astype('f4'),max(m/p/4,.3)))
     from scipy.ndimage import zoom; N=lambda m:zoom(n(m),4,order=1)[:h,:w]
-    Y,X=np.mgrid[0:h,0:w].astype('f4'); a=map_coordinates(a,[Y+N(size*.22)*size*.006/p,X+N(size*.22)*size*.006/p],order=1); sd=edt(a>.5)-edt(a<=.5); sd=gaussian_filter(sd.astype('f4'),size*.010/p)+size*grow/p; m=sd>0; d=(edt(m)-edt(~m)).astype('f4')*p      # metres to the edge, inside positive
-    steep=.78+.10*N(size*.5); z=-np.maximum(d,0)*steep; z=-.0075*np.tanh(-z/.0075); z=gaussian_filter(z,.9)+.00004*N(.0013)*m      # knife marks
-    gy,gx=np.gradient(z,p); nn=np.dstack([-gx,gy,np.ones_like(z)]); nn/=np.linalg.norm(nn,axis=2,keepdims=True)
-    chip=N(.0028)+.65*N(.0012)+.45*N(.014)+.9*N(.09); lost=np.clip((chip+.5*N(.004)-(4.3-1.35*age))*3.5,0,1)*m; wear=np.clip((N(.0022)+.6*N(.02)-(1.9-1.0*age))*2.5,0,1); rim=np.clip(1-np.abs(d+.00035)/.00055,0,1)*wear*(~m); top=np.clip(1-d/.0008,0,1)*wear*m
-    c=np.empty((h,w,3),'f4'); c[:]=np.array([.0062,.0058,.0060],'f4')*(1+.25*age*(2+N(.03)))[...,None]; c+=np.array([.030,.027,.023],'f4')*(age*np.clip(.5+.5*N(.008),0,1)*.55)[...,None]
-    for q,k in ((top*.75,(.52,.17,.055)),(lost*.72,(.105,.040,.018))): c=c*(1-q[...,None])+np.array(k,'f4')*q[...,None]
-    c=np.where(m[...,None],c,np.array([.74,.27,.085],'f4')); al=np.maximum(d,np.where(rim>.35,.0004-np.abs(d+.0004),-1)); al=np.clip(.5+al/px/8,0,1); ro=np.clip(.135+.035*N(.006)+.18*age+.35*np.maximum(lost,top*.6),.1,.9)
-    c=_down(c); c=np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055); nn=_down(nn); nn/=np.linalg.norm(nn,axis=2,keepdims=True); u=lambda x:(np.clip(x,0,1)*255+.5).astype('u1'); return np.dstack([u(c),u(_down(al))]),u(nn*.5+.5),u(_down(ro))
+    Y,X=np.mgrid[0:h,0:w].astype('f4'); a=map_coordinates(a,[Y+N(size*.22)*size*.005/p,X+N(size*.22)*size*.005/p],order=1); sd=edt(a>.5)-edt(a<=.5); sd=gaussian_filter(sd.astype('f4'),size*.006/p)+grow/p; m=sd>0; d=(edt(m)-edt(~m)).astype('f4')*p      # metres to the edge, inside positive
+    rim=max(.0009,1.2*px); di=np.maximum(d,0); z=-1.55*np.minimum(di,rim)-(.46+.05*N(size*.5))*np.maximum(di-rim,0)+.000025*N(.0016)*m; z=gaussian_filter(z,.6); gy,gx=np.gradient(z,p); nn=np.dstack([-gx,gy,np.ones_like(z)]); nn/=np.linalg.norm(nn,axis=2,keepdims=True)
+    fl=.55*N(.0030)+.40*N(.0013)+.55*N(.014)+.75*N(.055); lost=np.clip((fl-(3.6-2.3*age))*3.5,0,1); half=np.clip((N(.10)+.30*N(.012)-(2.6-1.5*age))*3.,0,1)*(age>.55); pale=np.clip(age*1.25-.35+.25*N(.05),0,1)      # flakes, parts of letters gone, black bleached to brown-grey
+    c=np.empty((h,w,3),'f4'); c[:]=np.array([.0068,.0066,.0070],'f4'); c=c*(1+.20*N(.006))[...,None].clip(.5,1.8); c=c*(1-pale[...,None]*.85)+np.array([.066,.052,.041],'f4')*(pale*.85)[...,None]; q=np.maximum(lost*.85,half*.92)[...,None]; c=c*(1-q)+np.array([.150,.062,.030],'f4')*q; ro=.42+.05*N(.008)+.20*pale+.18*q[...,0]
+    al=d.copy(); nz=m
+    if ghost is not None:      # filler of an older inscription: a broken grey line along its strokes, flush with the paint
+        g=np.asarray(ghost,'f4')/255; g=g[:h,:w] if g.shape[0]>=h else np.pad(g,((0,h-g.shape[0]),(0,0))); gd=gaussian_filter((edt(g>.5)-edt(g<=.5)).astype('f4'),size*.02/p)*p; ln=.00085*(.7+.5*N(.006))-np.abs(gd+.0006*N(.008)); on=(N(.016)>-.35)&(d<-.0015); ln=np.where(on,ln,-1.); k=ln>-.0006; c=np.where(k[...,None],np.array([.235,.195,.155],'f4')*(1+.14*N(.0016))[...,None],c); ro=np.where(k,.66,ro); al=np.maximum(al,ln); nn=np.where(k[...,None],np.array([0,0,1],'f4'),nn)
+    al=np.clip(.5+al/px/8,0,1); c=np.clip(c,0,1); c=_down(c); c=np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055); nn=_down(nn); nn/=np.linalg.norm(nn,axis=2,keepdims=True); u=lambda x:(np.clip(x,0,1)*255+.5).astype('u1'); return np.dstack([u(c),u(_down(al))]),u(nn*.5+.5),u(_down(np.clip(ro,.25,.92)))
+ERA={'昭和':1925,'平成':1988,'令和':2018}; NUM={c:i for i,c in enumerate('〇一二三四五六七八九')}
+def year(d):
+    """western year of a date, None when there is none"""
+    if not d: return None
+    y=d[2:d.index('年')]; n=1 if y=='元' else (NUM[y[0]] if y[0]!='十' else 1)*10+(NUM[y[-1]] if y[-1]!='十' else 0) if '十' in y else NUM[y]; return ERA[d[:2]]+n
+def aged(d,r):
+    """how worn the black is: it goes with the date, give or take a repainting"""
+    y=year(d); a=.35 if y is None else np.clip((2024-y)/46,0,1); return float(np.clip(a**1.1*r.uniform(.55,1.15)+r.normal(0,.04),0,1))
+def holes(c,_c={}):
+    """how narrow the white inside a character is: share of its box that a fine brush would already close (0 open .. 1 dense)"""
+    if (c,FONT) not in _c: from scipy.ndimage import grey_closing; g=np.asarray(glyph(c,96,.9),'f4')/255; _c[c,FONT]=float((grey_closing(g,(7,7))-g).mean()/max(g.mean(),.02))
+    return _c[c,FONT]
 def glyph(c,px,size=.9):
     f=ImageFont.truetype(FONT,int(px*size)); im=Image.new('L',(px,px)); d=ImageDraw.Draw(im); b=d.textbbox((0,0),c,font=f); d.text(((px-b[0]-b[2])/2,(px-b[1]-b[3])/2),c,font=f,fill=255); return im
 HAND=dict(skew=0.,wide=0.,gap=1.)      # the writer of one column: leans his letters, writes them wide or narrow, close or far apart
 def writer(r): HAND.update(skew=float(r.normal(0,.055)),wide=float(r.normal(0,.055)),gap=float(r.uniform(.98,1.20)))
-def hand(g,r,weight=0.):
+def hand(g,r,weight=0.,dense=.15):
     """no sign is cut twice alike: a little wider or taller, tilted, its strokes drawn out or squeezed, fuller or thinner"""
     a=np.asarray(g,'f4')/255; h,w=a.shape; Y,X=np.mgrid[0:h,0:w].astype('f4'); y,x=(Y-h/2)/h,(X-w/2)/w; n=lambda m:(lambda q:q/max(q.std(),1e-6))(gaussian_filter(r.normal(0,1,(h//6+2,w//6+2)).astype('f4'),m/6,mode='reflect')); from scipy.ndimage import zoom; N=lambda m:zoom(n(m),(h/(h//6+2),w/(w//6+2)),order=1)[:h,:w]
     sx,sy=1+HAND['wide']+r.normal(0,.045),1-.5*HAND['wide']+r.normal(0,.045); t=np.radians(r.normal(0,1.5)); k=HAND['skew']+r.normal(-.02,.03); l=r.normal(0,.05); U=(x*(1+l*y*2)*sx+np.sin(t)*y)*w+w/2+N(w*.16)*w*.011+r.normal(0,.010)*w; V=(y*sy-np.sin(t)*x+k*x)*h+h/2+N(w*.16)*w*.011
-    a=map_coordinates(a,[V,U],order=1); q=.57+np.clip(r.normal(-weight,.05),-.16,.16); return Image.fromarray((np.clip((gaussian_filter(a,w*.014)-q)*5+.5,0,1)*255).astype('u1'))
+    a=map_coordinates(a,[V,U],order=1); ink=float(a.mean()); q=.50+np.clip(r.normal(-weight,.04),-.12,.12)-np.clip((.34-ink)*1.15,-.10,.26)+np.clip((dense-.15)*.62,-.05,.17); return Image.fromarray((np.clip((gaussian_filter(a,w*max(.0055,.0205-.047*dense))-q)*5+.5,0,1)*255).astype('u1'))      # open characters get the fuller brush, dense ones the finer
 def column(s,w,h,top=0.,size=None,bottom=None,seed=0):
     """letters one under the other, as wide as the column allows; '|' makes a small gap, lower case marks small letters: {..}"""
     h,w,top=int(h)*K,w*K,top*K; size=size and size*K; im=Image.new('L',(w,h)); items=[]; small=False
@@ -42,10 +54,10 @@ def column(s,w,h,top=0.,size=None,bottom=None,seed=0):
             n_=max(len(c[0]),len(c[1])); hh=two(c)*px
             for side,t in ((1,c[0]),(-1,c[1])):
                 st=(hh-px*.10)/max(len(t),1) if len(t)>n_*.6 else px*.56
-                for j,q in enumerate(t): g=hand(glyph(q,int(px*.63),.90),r,wg); im.paste(255,(int(w/2+side*px*.275-g.width/2+r.normal(0,px*.010)),int(y+j*st-px*.03)),g)
+                for j,q in enumerate(t): g=hand(glyph(q,int(px*.63),.90),r,wg,holes(q)+.12); im.paste(255,(int(w/2+side*px*.275-g.width/2+r.normal(0,px*.010)),int(y+j*st-px*.03)),g)
             y+=hh; continue
         if c=='|': y+=px*.35*r.uniform(.8,1.2); continue
-        k=.70 if sm else 1.; g=hand(glyph(c,int(px*k*1.12),.88),r,wg); im.paste(255,(int((w-g.width)/2+r.normal(0,px*.022)+drift*px*(y/h-.5)),int(y-px*k*.06+r.normal(0,px*.018))),g); y+=px*k*HAND['gap']*(1+r.normal(0,.018))
+        k=.70 if sm else 1.; g=hand(glyph(c,int(px*k*1.12),.88),r,wg,holes(c)+(.10 if sm else 0.)); im.paste(255,(int((w-g.width)/2+r.normal(0,px*.022)+drift*px*(y/h-.5)),int(y-px*k*.06+r.normal(0,px*.018))),g); y+=px*k*HAND['gap']*(1+r.normal(0,.018))
     return im,px/K
 MON='一月 二月 三月 四月 五月 六月 七月 八月 九月 十月 十一月 十二月 初午'.split(); YEAR=[('平成',y) for y in '四 七 九 十一 十三 十五 十六 十七 十八 十九 二十 二十一 二十二 二十三 二十四 二十五 二十六 二十七 二十八 二十九 三十 三十一'.split()]+[('令和',y) for y in '元 二 三 四 五 六 七 八'.split()]+[('昭和',y) for y in '五十三 五十八 六十二 六十三'.split()]
 def dates(n,seed,last,used):
@@ -118,30 +130,30 @@ def compose(cols,w,h,seed):
 if __name__=='__main__':
     def sheet(name,S,NM,RO):
         for x,e in ((S,''),(NM,'_n'),(RO,'_r')): f=TEX+'/sign_%s%s'%(name,e); Image.fromarray(x).save(f+'.tmp.png',compress_level=4); os.replace(f+'.tmp.png',f+'.png')
-    blank=lambda h,w:(np.zeros((h,w,4),'u1'),np.full((h,w,3),(128,128,255),'u1'),np.full((h,w),50,'u1')); N=512; it={}; nc,nr=12,5; w,h=192,1344; want=sys.argv[1:] or ['honou',*SHEETS,'donor_big']; U1,U2=set(),set(); TEXT={n:(dates(nc*nr,90+a,b,U1),givers(nc*nr,500+a,U2)) for n,(a,b) in SHEETS.items()}
+    blank=lambda h,w:(np.zeros((h,w,4),'u1'),np.full((h,w,3),(128,128,255),'u1'),np.full((h,w),50,'u1')); N=512; it={}; nc,nr=12,5; w,h=192,1344; want=sys.argv[1:] or ['honou',*SHEETS,'donor_big']; U1,U2=set(),set(); YR={n:[] for n in [*SHEETS,'donor_big']}; TEXT={n:(dates(nc*nr,90+a,b,U1),givers(nc*nr,500+a,U2)) for n,(a,b) in SHEETS.items()}
     S,NM,RO=blank(2*N,4*N)
     for j,(c,k) in enumerate((('奉','ho'),('納','no'))):
         for i in range(4):
             it['%s_%d'%(k,i)]=dict(uv=[i/4,1-(j+1)/2,(i+1)/4,1-j/2],w=.2,h=.2); q=np.s_[j*N:(j+1)*N,i*N:(i+1)*N]
-            if 'honou' in want: S[q],NM[q],RO[q]=carve(glyph(c,N*K,.90),.2/N,j*10+i,.18,.008,(0,.2,.1,.6)[i])
+            if 'honou' in want: S[q],NM[q],RO[q]=carve(glyph(c,N*K,.90),.2/N,j*10+i,.18,.0016,(.0,.18,.35,.62)[i])
     if 'honou' in want: sheet('honou',S,NM,RO)
     for name,(sd,_) in SHEETS.items():
         if name not in want: continue
         D_,G_=TEXT[name]; S,NM,RO=blank(nr*h,nc*2*w); r=np.random.default_rng(60+sd)
         for k in range(nc*nr):
             c,rw=k%nc,k//nc; y=(nr-1-rw)*h; F_=lambda:globals().__setitem__('FONT',FONTS[int(r.choice(3,p=(.38,.31,.31)))]); F_(); writer(r); tx=date_line(D_[k],r); sz=w*r.uniform(.40,.68); n_=max(len(re.sub(r'[{}|\[\]/]','',tx)),1)*sz*HAND['gap']*1.03+20; tp=12+r.uniform(0,1)*max(0.,min(.25/.98*h,h-n_-12)); a,pa=column(tx,w,h,tp,sz,seed=3000+k+100*sd)      # 5.6 to 9.5 cm high, beginning up to 25 cm lower
-            F_(); writer(r); b,pb=column(G_[k],w,h,12+r.uniform(0,.05)*h*(len(G_[k])<20),w*r.uniform(.54,.92),seed=4000+k+100*sd); age=float(.90*r.beta(.75,1.4))
+            F_(); writer(r); b,pb=column(G_[k],w,h,12+r.uniform(0,.05)*h*(len(G_[k])<20),w*r.uniform(.54,.92),seed=4000+k+100*sd); age=aged(D_[k],r); YR[name].append(year(D_[k]) if tx else None); gh=r.random()<.07 and column(G_[(k+17)%(nc*nr)],w,h,30,w*.60,seed=5000+k+100*sd)[0]
             for x,(im,p) in enumerate(((a,pa),(b,pb))):
                 if np.asarray(im).max()<128: continue
-                C,M_,Q=carve(im,.14/w,100+2*k+x+1000*sd,p*.14/w,.009,age); v=np.s_[y:y+C.shape[0],(2*c+x)*w:(2*c+x+1)*w]; S[v],NM[v],RO[v]=C,M_,Q
+                C,M_,Q=carve(im,.14/w,100+2*k+x+1000*sd,p*.14/w,.00045,age,gh if gh is not False and x==0 else None); v=np.s_[y:y+C.shape[0],(2*c+x)*w:(2*c+x+1)*w]; S[v],NM[v],RO[v]=C,M_,Q
         sheet(name,S,NM,RO); print(name,G_[:4],D_[:4],flush=True)
     if 'donor_big' in want:
         nb,rb=BIG; wb=384; U3=set(); D_=dates(nb*rb,190,8,U3); G_=big_text(nb*rb,650); S,NM,RO=blank(rb*h,nb*2*wb); r=np.random.default_rng(68); m_=.41/wb
         for k in range(nb*rb):
-            q,rw=k%nb,k//nb; y=(rb-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.40,.30,.30)))]; age=float(.85*r.beta(.75,1.5))
-            writer(r); da=compose([(date_line(D_[k],r),.5,r.uniform(.36,.48),r.uniform(0,.16),r.uniform(.20,.36))],wb,h,7000+9*k); globals()['FONT']=FONTS[int(r.integers(3))]; writer(r)
+            q,rw=k%nb,k//nb; y=(rb-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.60,.20,.20)))]; age=aged(D_[k],r)
+            writer(r); tx=date_line(D_[k],r); YR['donor_big'].append(year(D_[k]) if tx else None); da=compose([(tx,.5,r.uniform(.36,.48),r.uniform(0,.16),r.uniform(.20,.36))],wb,h,7000+9*k); gh=r.random()<.10 and compose(G_[(k+11)%(nb*rb)],wb,h,8600+k)[0]; globals()['FONT']=FONTS[int(r.choice(3,p=(.60,.20,.20)))]; writer(r)
             for x,(im,p) in enumerate((da,compose(G_[k],wb,h,8000+9*k))):
                 if np.asarray(im).max()<128: continue
-                C,M_,Q=carve(im,m_,9000+2*k+x,p*m_*.5,.004,age); v=np.s_[y:y+C.shape[0],(2*q+x)*wb:(2*q+x+1)*wb]; S[v],NM[v],RO[v]=C,M_,Q
+                C,M_,Q=carve(im,m_,9000+2*k+x,p*m_*.5,.0006,age,gh if gh is not False and x==0 else None); v=np.s_[y:y+C.shape[0],(2*q+x)*wb:(2*q+x+1)*wb]; S[v],NM[v],RO[v]=C,M_,Q
         sheet('donor_big',S,NM,RO); print('donor_big',G_[:3],D_[:3],flush=True)
-    f=TEX+'/signs.json'; J=json.load(open(f)) if os.path.exists(f) else {}; J['honou']=dict(file='sign_honou.png',n='sign_honou_n.png',r='sign_honou_r.png',sdf=1,px=[4*N,2*N],items=it,alpha=True,rough=.2); J.update({d:dict(file='sign_%s.png'%d,n='sign_%s_n.png'%d,r='sign_%s_r.png'%d,sdf=1,px=[nc*2*w,nr*h],items={'date':dict(uv=[0,0,.5,1],w=.14,h=.98),'giver':dict(uv=[.5,0,1,1],w=.14,h=.98)},alpha=True,strips=[nc,nr],rough=.2) for d in SHEETS}); J['donor_big']=dict(file='sign_donor_big.png',n='sign_donor_big_n.png',r='sign_donor_big_r.png',sdf=1,px=[BIG[0]*768,BIG[1]*h],items={'date':dict(uv=[0,0,.5,1],w=.41,h=1.44),'giver':dict(uv=[.5,0,1,1],w=.41,h=1.44)},alpha=True,strips=list(BIG),rough=.2); json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f)
+    f=TEX+'/signs.json'; J=json.load(open(f)) if os.path.exists(f) else {}; YR={n:y or J.get(n,{}).get('years',[]) for n,y in YR.items()}; J['honou']=dict(file='sign_honou.png',n='sign_honou_n.png',r='sign_honou_r.png',sdf=1,px=[4*N,2*N],items=it,alpha=True,rough=.2); J.update({d:dict(file='sign_%s.png'%d,n='sign_%s_n.png'%d,r='sign_%s_r.png'%d,sdf=1,px=[nc*2*w,nr*h],items={'date':dict(uv=[0,0,.5,1],w=.14,h=.98),'giver':dict(uv=[.5,0,1,1],w=.14,h=.98)},alpha=True,strips=[nc,nr],rough=.2) for d in SHEETS}); J['donor_big']=dict(file='sign_donor_big.png',n='sign_donor_big_n.png',r='sign_donor_big_r.png',sdf=1,px=[BIG[0]*768,BIG[1]*h],items={'date':dict(uv=[0,0,.5,1],w=.41,h=1.44),'giver':dict(uv=[.5,0,1,1],w=.41,h=1.44)},alpha=True,strips=list(BIG),rough=.2); [J[n].__setitem__('years',y) for n,y in YR.items() if y]; json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f)

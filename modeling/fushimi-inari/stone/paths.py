@@ -19,13 +19,13 @@ def scallop(m,line,s0,s1,seed):
             if R.random()<.06: continue
             p,d=line.at(s,side*(.735+R.normal(0,.006))); a=math.atan2(d[0,1],d[0,0])+R.normal(0,.03); x=np.linspace(-w/2,w/2,9); y=.016*np.cos(x/w*2*np.pi); P=np.c_[x,y,np.zeros(9)]; z=ground(p)[0]+R.normal(0,.004)-.012; sweep(m,[(-.008,-.05),(.008,-.05),(.008,.036),(.005,.041),(-.005,.041),(-.008,.036)],P,(0,0,1),'sumi_foot',M=place((*p[0],z),a)@turn('x',R.normal(0,3)),size=(1.6,1))
 def way(name,line,s0,s1,w,n,seed,rows=(.40,.60),edge=.22,**k):
-    m=Mesh(); strip(m,line,s0,s1,bond(w,n),H,rows=rows,seed=seed,**k)
-    if edge: [edging(m,line,s0,s1,a,b,H,(.7,1.2),seed+3+i,**k) for i,(a,b) in enumerate(((-w/2-edge,-w/2),(w/2,w/2+edge)))]
+    from hill import top; m=Mesh(); strip(m,line,s0,s1,bond(w,n),top,rows=rows,seed=seed,**k)
+    if edge: [edging(m,line,s0,s1,a,b,top,(.7,1.2),seed+3+i,**k) for i,(a,b) in enumerate(((-w/2-edge,-w/2),(w/2,w/2+edge)))]
     heal(m); check(m,name); save('stone/'+name,m)
 def long_way(name,line,s0,s1,w,n,seed,**k):
     """rows of long stones that run with the path: the long joints go through, the short ones are out of step"""
-    m=Mesh(); R=np.random.default_rng(seed); e=np.linspace(-w/2,w/2,n+1)+np.r_[0,R.normal(0,.012,n-1),0]
-    for i in range(n): edging(m,line,s0+(R.uniform(0,.5) if i else 0)*0,s1,e[i],e[i+1],H,(.34,.95),seed*10+i,joint=.010,bump=.0022,step=.0030,tilt=.004,round_=.009,moss=(.35,2.6),**k)
+    from hill import top; m=Mesh(); R=np.random.default_rng(seed); e=np.linspace(-w/2,w/2,n+1)+np.r_[0,R.normal(0,.012,n-1),0]
+    for i in range(n): edging(m,line,s0+(R.uniform(0,.5) if i else 0)*0,s1,e[i],e[i+1],top,(.34,.95),seed*10+i,joint=.010,bump=.0022,step=.0030,tilt=.004,round_=.009,moss=(.35,2.6),**k)
     heal(m); check(m,name); save('stone/'+name,m)
 def clear_way(name,line):
     """takes the stones of a place away where a tunnel runs on over them"""

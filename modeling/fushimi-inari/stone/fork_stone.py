@@ -1,7 +1,7 @@
 """Where the two tunnels begin: front paving, kerbs, drain with its bend, the first metres of both ways, laid out from a photograph stone by stone; and the two columns of the stone torii. Called by paths.py and props/torii_stone.py."""
 import sys,os; H_=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]=[H_,H_+'/site',H_+'/match',H_+'/stone',H_+'/props',H_+'/halls']
 from kit import *; import p07; from p07_posts import tangent; from p07_rows import Torii,yb; import importlib.util as _u; _s=_u.spec_from_file_location('sitefork',H_+'/site/fork.py'); SF=_u.module_from_spec(_s); _s.loader.exec_module(SF)
-from shapely.geometry import Polygon,Point,box; from shapely.ops import unary_union; import shapely
+from shapely.geometry import Polygon,Point,box,LineString; from plan import HILL; from shapely.ops import unary_union; import shapely
 V=np.array(json.load(open(H_+'/match/fork.json'))['v']); ROWS=json.load(open(H_+'/match/fork_rows.json')); CAM=p07.parts(V)[0]; zz=SF.plane; G=SF.G; W=SF.W; LW,RW=SF.way('LEFT'),SF.way('RIGHT')
 on=lambda x,y,z=None:CAM.on(x,y,z if z is not None else (lambda a,b:float(zz(a,b))))      # the point of the ground that stands at a pixel of the photograph
 have=lambda a,b:a if os.path.exists(TEX+'/%s_a.jpg'%a) else b
@@ -13,7 +13,7 @@ def collar_tint(pr,tt,r,Rr,t,R):
 def soil():
     """trodden earth beside the front paving and round the columns: uneven, pebbles sunk into it"""
     from scipy.ndimage import gaussian_filter as gf
-    m=Mesh(); R=np.random.default_rng(5); st=.02; X,Y=np.meshgrid(np.arange(-3.1,3.11,st),np.arange(-1.1,3.56,st)); nz=lambda a:(lambda n:n/n.std())(gf(R.normal(0,1,X.shape),a)); pv=Polygon(SF.J['paved']); q=shapely.points(X,Y); d=shapely.distance(q,pv); ins=shapely.contains_xy(pv.buffer(-.05),X,Y); E=-.026-.010*np.clip(d/.5,0,1)+.0042*nz(.7)+.0050*nz(2.)+.0055*nz(6)+.006*nz(14); Z=G(X,Y,False)+np.where(ins,-.13,E)
+    m=Mesh(); R=np.random.default_rng(5); st=.02; neck_=unary_union([neck()[1],Polygon([SF.to_frame(HILL.at(s_,d_)[0][0]) for s_,d_ in [(HILL.len-3.5,.84),(HILL.len-6.4,.84),(HILL.len-6.4,-.84),(HILL.len-3.5,-.84)]])]).buffer(.03); X,Y=np.meshgrid(np.arange(-3.1,3.11,st),np.arange(-1.1,3.56,st)); nz=lambda a:(lambda n:n/n.std())(gf(R.normal(0,1,X.shape),a)); pv=unary_union([Polygon(SF.J['paved']),neck_]).buffer(.04).buffer(-.04); q=shapely.points(X,Y); d=shapely.distance(q,pv); ins=shapely.contains_xy(pv.buffer(-.05),X,Y); E=-.026-.010*np.clip(d/.5,0,1)+.0042*nz(.7)+.0050*nz(2.)+.0055*nz(6)+.006*nz(14); Z=G(X,Y,False)+np.where(ins,-.13,E)
     w=nz(7); W=np.stack([np.clip(.42+.30*w,0,1),np.full(X.shape,.72),np.clip(.02+.05*nz(9),0,1)],-1); skin(m,np.stack([X,Y,Z],-1),'mix:litter+soil+moss',uv=np.stack([X,Y],-1),tint=W.reshape(-1,3))
     h=lambda x,y:float(Z[int(round((y+1.1)/st)),int(round((x+3.1)/st))]); cl=[(ROWS['stone_'+k][0],ROWS['stone_'+k][1],ROWS['stone_'+k][4]) for k in 'ab']
     def spot(near,far=.9):
@@ -84,6 +84,24 @@ class Lay:
     def __init__(s,Y): s.Y=Y
     def at(s,S,D=0.): S=np.atleast_1d(np.asarray(S,float)); D=np.broadcast_to(np.asarray(D,float),S.shape); P=s.Y.at(S,0.); h=np.interp(S,s.Y.S,s.Y.h); return np.stack([P[:,0]-D*np.cos(h),P[:,1]-D*np.sin(h)],-1),np.stack([-np.sin(h),np.cos(h)],-1)
 LL,RL=Lay(LW),Lay(RW)
+def neck(done=None):
+    """the paving between the front rows and the way that comes up the hill, laid like the rest of it (photographs 43, 16, 07): border stones along straight edges, two rows in the flare, a joint across at the waist, three lanes with cross joints out of step. Returns stones, outline"""
+    from shapely.ops import polygonize; e1,e0=[tuple(SF.to_frame(HILL.at(HILL.len-3.6,d)[0][0])) for d in (.82,-.82)]; oL=[(-1.41,2.71),(-1.04,1.48),(-.845,.78),e1]; oR=[(1.37,2.73),(1.09,1.50),(.885,.70),e0]
+    def inner(P,w):      # a line beside the edge, w further in
+        P=np.array(P); d=np.diff(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); n=np.c_[-d[:,1],d[:,0]]; n*=np.sign((n*(-P[:-1]+A(0,1.)))[:,0:1]*1.); m=np.r_[n[:1],(n[1:]+n[:-1])/2,n[-1:]]; return [tuple(q) for q in P+m*w]
+    iL,iR=inner(oL,.150),inner(oR,.150); xL=lambda y:float(np.interp(y,[q[1] for q in iL][::-1],[q[0] for q in iL][::-1])); xR=lambda y:float(np.interp(y,[q[1] for q in iR][::-1],[q[0] for q in iR][::-1])); r3=[(-1.25,1.52),(-.93,1.57),(-.42,1.62),(.13,1.71),(.57,1.78),(1.02,1.74),(1.3,1.73)]; yr=lambda x:float(np.interp(x,[q[0] for q in r3],[q[1] for q in r3]))
+    a=lambda x:1.17+.045*x; b=lambda x:.74-.045*x; jx=lambda x:float(np.interp(x,[e1[0],e0[0]],[e1[1],e0[1]])); W_=1.6; L=[LineString(oL+oR[::-1]+oL[:1]),LineString(iL),LineString(iR),LineString(r3),LineString([(-W_,a(-W_)),(W_,a(W_))]),LineString([(-W_,b(-W_)),(W_,b(W_))])]
+    up=lambda x0,f,x1,g:L.append(LineString([(x0,f(x0)-.02),(x1,g(x1)+.02)])); up(-.20,a,-.26,yr); up(.30,a,.36,yr); up(-.42,b,-.48,a); up(.10,b,.10,a); up(.52,b,.58,a)
+    lx=[(-.245,-.235),(.215,.200)]; [up(x1,jx,x0,b) for x0,x1 in lx]; cross=lambda x0,x1,y,t=.01:L.append(LineString([(x0-.02,y-t),(x1+.02,y+t)])); cross(xL(.45),lx[0][0],.44); cross(lx[0][0],lx[1][0],.16,-.01); cross(lx[1][0],xR(.5),.40); cross(lx[0][0],lx[1][0],.60)
+    cross(-1.05,xL(.3),.27); cross(xR(.1),1.05,.13); cross(-1.15,xL(1.0),.95); cross(xR(1.15),1.2,1.02); out=Polygon(oL+oR[::-1]); S_=[p for p in polygonize(unary_union(L)) if out.buffer(.001).contains(p.representative_point()) and p.representative_point().y<yr(p.representative_point().x)]
+    if done is not None: S_=[q for p in S_ for q in getattr(p.difference(done),'geoms',[p.difference(done)]) if q.area>.004]
+    return S_,unary_union(S_)
+def dirty(m,seed=7,k=.45):
+    """trodden in and never washed: darker than fresh granite, brown stains that do not care for the joints, paler where everybody walks"""
+    R=np.random.default_rng(seed); W_=[(R.uniform(0,6.28),np.exp(R.uniform(np.log(.08),np.log(1.2))),R.uniform(0,6.28)) for _ in range(70)]
+    for B in m.b.values():
+        for j,p in enumerate(B['pos']): x,y=np.asarray(p,float)[:,0],np.asarray(p,float)[:,1]; n=sum(l**.5*np.sin((x*np.cos(a)+y*np.sin(a))*6.28/l+f) for a,l,f in W_)/3.1; st=np.clip((n+.25)/2.0,0,1)[:,None]; mid=.10*np.exp(-(x/.45)**2)[:,None]; B['tint'][j]=(np.asarray(B['tint'][j])*k*A(1.07,1.,.85)*(1+mid)*(1-st*A(.26,.31,.40))*(1+.05*np.clip(-n,-1,1.5))[:,None]).astype('f4')
+    return m
 def paving():
     near_=[(-700,1500),(2000,1500)]; L0=lambda x:(line_at(KF,x)); J1=[(250,725.9),(248,740),(208,853),(150,1020)]; Le=[(207,729),(153,853),(70,1040)]; J9=[(1010,723.5),(1040,787),(1072,853),(1165,1040)]; Re=[(1057,731),(1127,853),(1235,1040)]
     r1=[(237,789),(404,773.5),(538,757.5),(664,752),(783,738.5),(855,731.5),(1016,733)]; r2=[(206,860),(425,843),(550,832),(668,820.5),(698,817.5),(842,805.5),(1041,789)]; r3=[(155,1005),(425,985),(700,955),(900,930),(1120,945)]
@@ -97,14 +115,11 @@ def paving():
         tl,tr,bl,br=corner(a,ft),corner(b,ft),corner(a,fb),corner(b,fb); top=[(u,ft(u)) for u in np.linspace(tl[0],tr[0],n)]; bot=[(u,fb(u)) for u in np.linspace(br[0],bl[0],n)]; return poly(top+bot)
     ln=lambda *p:list(p); J4=ln((520,690),(538,757)); J6=ln((742,690),(783,738.5),(800,760)); J3=ln((407,765),(393,850)); J5=ln((660,745),(700,818)); J8=ln((842,805),(857,827),(905,910),(925,945)); J8b=ln((550,832),(556,870),(566,985))
     P=[poly(Le[:1]+[(u,L0(u)) for u in (222,236,250)]+J1[1:]+Le[::-1][:2])]; P+=[quad(J1,J4,L0,y1),quad(J4,J6,L0,y1),quad(J6,J9,L0,y1),quad(J1,J3,y1,y2),quad(J3,J5,y1,y2),quad(J5,J9,y1,y2),quad(J1,J8b,y2,y3),quad(J8b,J8,y2,y3),quad(J8,J9,y2,y3)]
-    P+=[poly([(1010,723.5),(1035,727.5),(1057,731)]+Re[1:]+J9[::-1][:3])]; # further back, where nobody sees it in the photograph: the front narrows to the path that arrives
-    xl,xr=(lambda y:-max(.82,.82+.296*(y-.74))),(lambda y:max(.82,.82+.228*(y-.32))); B=px_([(u,y3(u)) for u in np.linspace(155,1120,13)]); cx=lambda P,f:B[int(round(f*12))]
-    for a,(y0,y1) in enumerate(((.95,None),(.35,.95),(-.27,.35))):
-        f=(0,.42,1) if a%2 else (0,.58,1); far=(lambda k:np.array([xl(y1)+(xr(y1)-xl(y1))*k,y1])) if y1 else (lambda k:np.array([np.interp(k,np.linspace(0,1,13),B[:,0]),np.interp(k,np.linspace(0,1,13),B[:,1])]))
-        for p,q in zip(f[:-1],f[1:]): P.append(Polygon([(xl(y0)+(xr(y0)-xl(y0))*k,y0) for k in (p,q)]+[far(k) for k in np.linspace(q,p,7)]).buffer(0))
-    keep('fork',stones(P,have('q7_front','granite_pave'),'front',seed=3,joint=.006,tint=(.80,1.10),rnd=.004))
+    P+=[poly([(1010,723.5),(1035,727.5),(1057,731)]+Re[1:]+J9[::-1][:3])]; 
+    done=unary_union(P); P+=neck(done)[0]
+    keep('fork',dirty(stones(P,have('q7_front','granite_pave'),'front',seed=3,joint=.010,tint=(.78,1.16),rnd=.005,mortar=.0055,mtint=(.62,.52,.44))))
     # kerbs: the strip before and behind the grating
-    def strip(far,nearl,xs,mat,name,seed): keep(name,stones([poly([(u,line_at(far,u)) for u in np.linspace(a,b,5)]+[(u,line_at(nearl,u)) for u in np.linspace(b,a,5)]) for a,b in zip(xs[:-1],xs[1:])],mat,name,joint=.006,seed=seed,rnd=.005,mortar=.004,mtint=(.75,.72,.70)))
+    def strip(far,nearl,xs,mat,name,seed): keep(name,dirty(stones([poly([(u,line_at(far,u)) for u in np.linspace(a,b,5)]+[(u,line_at(nearl,u)) for u in np.linspace(b,a,5)]) for a,b in zip(xs[:-1],xs[1:])],mat,name,joint=.006,seed=seed,rnd=.005,mortar=.004,mtint=(.75,.72,.70)),9,.54))
     gf=GF+GF2[1:]; gb=GB+GB2[1:]; strip(gf,KF,[60,262,470,725,905,1052,1240],have('q7_kerb','granite_pave'),'fork_kerb_front',11); strip(KB,gb,[60,245,420,620,725,860,1020,1130,1240],have('q7_kerb','granite_pave'),'fork_kerb_back',17)
     # the two ways into the tunnels: one wide stone across, long ones on both sides
     for n,Y,lay,S,first in (('left',LW,LL,SF.OWN['LEFT'],LC),('right',RW,RL,SF.OWN['RIGHT'],RC)):

@@ -1,7 +1,7 @@
 """All torii of the way: shapes -> geo/torii/, places -> out/place_torii.json. python3 tunnels.py"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from torii import *; from plan import *; import wear
-PAINT=(('shu_new',.28),('shu_mid',.28),('shu_rose',.13),('shu_old',.13),('shu_pink',.06),('shu_worn',.12))
+PAINT=(('shu_new',.30),('shu_mid',.30),('shu_rose',.12),('shu_old',.15),('shu_pink',.02),('shu_worn',.11))
 def shapes(name,n,seed,**k):
     R=np.random.default_rng(seed); L=[]
     for i in range(n):
@@ -33,4 +33,4 @@ if __name__=='__main__':
     sys.path.insert(0,HERE+'/match'); import own; own.build(O_); json.dump([[e['m'][3],e['m'][7]] for e in O_],open(OUT+'/rows_plain.json','w')); import night_stretch; night_stretch.torii(O_)      # the torii of photographs 31, 03, 33 and 18, each with a shape of its own; the left row ends where photograph 03 was taken, the paving runs on
     for n,s,g in (('one',SANDO.sd([(-139,-9.6)])[0][0],None),('two',SANDO.sd([(-31.7,-2.9)])[0][0],None)):      # the two great torii of the approach
         m=torii(r=.53,W=8.34,H=8.45,lean=.041,sleeve=1.07,ring=0.,nuki=1.55,taper=.01,size=(.66,.44,.40,.52),bow=4.,can=1.36,reach=6.88,band=.73,paint='shu_new' if n=='two' else 'shu_mid',top='sumi_old',rise=.24,over=2.88,seed=5,front=False,plaque=True,big=True,moss=.5,hand=0.,slots=False); check(m,n); save('torii/great_'+n,m); p,d=SANDO.at(s); O_.append(dict(geo='torii/great_'+n,m=place((*p[0],float(ground(p)[0])-.03),math.atan2(d[0,1],d[0,0])-math.pi/2)[:3].round(5).ravel().tolist(),line='sando',s=float(s)))
-    json.dump(O_,open(OUT+'/place_torii.json','w')); print(len(O_))
+    import ages; ages.match(O_); json.dump(O_,open(OUT+'/place_torii.json','w')); print(len(O_))

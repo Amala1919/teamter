@@ -5,7 +5,7 @@ import bpy; from fi import *
 def js(f): return json.load(open(f)) if os.path.exists(f) else {}
 MAT,SIGNS,LEAVES=js(TEX+'/materials.json'),js(TEX+'/signs.json'),js(TEX+'/leaves.json')
 FALL=dict(shu=(.60,.070,.016),black=(.018,.018,.02),granite=(.27,.255,.235),wood=(.20,.13,.08),moss=(.05,.07,.016),soil=(.05,.034,.02),hiwada=(.10,.075,.055),copper=(.16,.34,.28),plaster=(.75,.73,.68),gold=(.9,.6,.22),bark=(.12,.09,.065),leaf=(.045,.09,.02))
-GLOSS=dict(coat=None,rough=.14,ink=.38,inkspec=.32,inkn=1.)      # fresh varnish on all posts of a picture
+GLOSS=dict(coat=None,rough=.14,ink=.62,inkspec=.11,inkn=.85)      # fresh varnish on all posts of a picture
 FLOOR=dict(tint=1.,relief=1.,dry=1)      # the paving of the tunnels: dry and pale; dry=0 gives the damp dark stone, set per picture
 WET=dict(v=0.)      # how wet the world is, 0..1; set before the materials are made
 SMALL=dict(tl=0,sign=0)      # tests: pictures shrunk on disk before they are loaded (wood, paint and stone to tl, the rest to half of it, sheets with lettering to `sign` = part of their size, but never the outlines of the letters: thin strokes would vanish); 0 = whole

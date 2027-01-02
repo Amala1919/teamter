@@ -14,7 +14,7 @@ def _net(R,na,nz,sd):
 S_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def wear(m,paint,R,level=1.,hue=1.,tall=1.):
     """tints per point; hue = how far the colours may drift apart, tall = height against the small torii"""
-    B=m.b['solid']; ip=m.names.index(paint); posts=[]
+    from torii import PAINT_; pc=np.array(PAINT_.get(paint,(.60,.13,.05))); B=m.b['solid']; ip=m.names.index(paint); posts=[]      # dust and bare wood have colours of their own, reckoned from the paint they lie on
     for j in range(len(B['pos'])):
         P=B['pos'][j]
         if int(B['mat'][j].ravel()[0])!=ip or len(P)<150 or np.ptp(P[:,2])<1.2 or np.ptp(P[:,0])>.4: continue
@@ -24,9 +24,11 @@ def wear(m,paint,R,level=1.,hue=1.,tall=1.):
         a0=R.uniform(-np.pi,np.pi); d=np.abs((a-a0+np.pi)%(2*np.pi)-np.pi); w=R.beta(1.,1.8)*.62*level*S_(R.uniform(.9,1.5),.35,d+_net(R,9,18,.28)(a,z))*(.55+.45*S_(-.2,.5,_net(R,6,9,.5)(a,z))); T*=1-w[:,None]*np.array([.42,.52,.45])      # rain side: dirt and algae
         T*=1-((.10+.15*(float(own)*977%1))*min(level,1.1))*(np.abs(np.sin(a))**3)[:,None]*np.array([.85,1.,1.])      # grime on the sides where posts stand close together: this is what makes them look round under a grey sky (no number drawn for it: the places that follow must not move)
         c=R.uniform(.95,1.3); h=R.beta(1.,2.)*.42*level*np.exp(-((z-c)/.24)**2)*(.6+.4*np.cos(a-(np.pi if s>0 else 0)+R.uniform(-.7,.7))); T*=1-h[:,None]*np.array([.50,.66,.75])      # hands, shoulders, bags
-        if paint in('shu_old','shu_pink','shu_worn','shu_rose') and R.random()<.34: lo_=float(z.min()); q=np.clip(S_(.16,.02,z-lo_-.05+_net(R,9,26,.055)(a,z)),0,1)*R.uniform(.55,.9); T*=1-q[:,None]+q[:,None]*np.array([.36,1.15,1.75])      # the paint has gone just above the sleeve, grey-brown wood shows
-        f=R.uniform(.2,.9)*level*S_(.26,.0,z-.50+_net(R,11,20,.05)(a,z)); T*=1-f[:,None]*np.array([.30,.28,.22]); T*=np.exp(_net(R,8,24,.060*level)(a,z)+_net(R,5,11,.085*level)(a,z))[:,None]; hg=_net(R,5,13,.085*level*hue)(a,z)+_net(R,9,26,.045*level*hue)(a,z); T[:,1]*=np.exp(hg-.05*hue); T[:,2]*=np.exp(1.0*hg-.05*hue); g_=T[:,1]/T[:,0]; T[:,1]*=np.where(g_>1.,1+.09*np.tanh((g_-1)/.09),g_)/g_      # hand-sized clouds of brightness and hue: measured, photographs have most of their variation at 3 to 20 cm; lacquer ages towards red and pink, never towards yellow
-        B['tint'][j]=(B['tint'][j]*np.clip(T,.28,2.2)).astype('f4'); posts.append((s,own))
+        if paint in('shu_old','shu_pink','shu_worn','shu_rose') and R.random()<.34: lo_=float(z.min()); q=np.clip(S_(.16,.02,z-lo_-.05+_net(R,9,26,.055)(a,z)),0,1)*R.uniform(.55,.9); T*=1-q[:,None]+q[:,None]*np.clip(np.array([.225,.168,.112])/pc,0,5.)      # the paint has gone just above the sleeve, grey-brown wood shows
+        R9=np.random.default_rng(int(float(own)*1e7)%2**31); q=np.clip(S_(.42,.03,z-float(z.min())-.05+_net(R9,10,30,.06)(a,z)),0,1)*R9.uniform(.14,.52); T*=1-q[:,None]+q[:,None]*np.clip(np.array([.395,.212,.122])/pc,0,5.)      # dust and dried splashes on the lowest 40 cm (numbers of its own: the places that follow must not move)
+        f=R.uniform(.2,.9)*level*S_(.26,.0,z-.50+_net(R,11,20,.05)(a,z)); T*=1-f[:,None]*np.array([.30,.28,.22]); T*=np.exp(_net(R,16,12,.060*level)(a,z)+_net(R,11,5,.080*level)(a,z))[:,None]; hg=_net(R,13,5,.080*level*hue)(a,z)+_net(R,18,13,.042*level*hue)(a,z); T[:,1]*=np.exp(hg-.05*hue); T[:,2]*=np.exp(1.0*hg-.05*hue); g_=T[:,1]/T[:,0]; T[:,1]*=np.where(g_>1.,1+.09*np.tanh((g_-1)/.09),g_)/g_      # streaks of brightness and hue that run down the post, 3 to 8 cm wide and 20 to 50 long: measured, photographs have most of their variation at 3 to 20 cm; lacquer ages towards red and pink, never towards yellow
+        T[:,2]=np.minimum(T[:,2],.60*T[:,1]*pc[1]/pc[2])      # old red goes to salmon and brown, never to lilac
+        B['tint'][j]=(B['tint'][j]*np.clip(T,.28,(2.2,2.6,5.))).astype('f4'); posts.append((s,own))
     sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../halls'); import wood; wood.heal(m); return m
 def gaussian(R,n,sd): x=R.normal(0,1,n+4); x=np.convolve(x,[.25,.5,.25],'same')[2:-2]; return x*sd
 BOARDS=('shu_beam','shu_faded','shu_dark','shu_flame','shu_brown')
