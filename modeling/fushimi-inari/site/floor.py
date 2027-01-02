@@ -78,7 +78,7 @@ def land(Z):
     def weight(kind):
         if kind=='soil' : return w_soil
         d=inner.get(kind,path); edge=np.exp(-d/.55); tread=np.clip(.45+.30*n3+.20*n2,0,1)      # earth washed in along the edges; the middle walked finer
-        if kind=='gravel': return np.stack([np.clip(.80-.45*tread-.3*edge,0,1),np.clip(.20+.75*tread,0,1),np.clip(.55*edge*(.6+.5*n2)+.08*(n3>1.4),0,1)],-1)
+        if kind=='gravel': return np.stack([np.clip(.95-.40*tread-.3*edge,0,1),np.clip(.02+.62*tread,0,1),np.clip(.55*edge*(.6+.5*n2)+.08*(n3>1.4),0,1)],-1)
         if kind=='sand':      # the pebbles are worn and full of earth where people walk round the hall, along the eaves where the water drops, and along the kerb
             from shapely.geometry import LineString as LS; M=at('okusha'); W=lambda q:[tuple((M@np.array([a,b,0,1]))[:2]) for a,b in q]; k=(XX>244)&(XX<282)&(YY>-94)&(YY<-54); pt=shapely.points(XX[k],YY[k]); way=np.zeros(XX.shape); drop=np.zeros(XX.shape); far_=lambda l:shapely.distance(LS(l),pt)
             way[k]=np.max([np.exp(-(far_(l)/w)**2) for l,w in (([(253.0,-67.6),(256.2,-65.0),(263.,-63.6),(270.,-65.),(276.,-69.)],1.0),([(252.,-77.),(255.6,-81.2),(265.,-81.6),(271.5,-77.5),(276.,-69.)],.9),([(253.,-67.),(251.8,-61.)],.7),([(255.2,-61.5),(255.8,-66.6)],.8),([(262.,-80.6),(267.5,-82.2),(273.5,-82.6)],.7))],0); drop[k]=np.exp(-(far_(W([(-5.05,-3.9),(-5.05,4.0),(5.05,4.0),(5.05,-3.9)]))/.16)**2); lane=np.clip(way*(.85+.30*n2),0,1); pud=np.zeros(XX.shape)

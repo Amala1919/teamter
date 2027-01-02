@@ -13,7 +13,7 @@ def shrunk(f):
     """a smaller copy of a picture, made once, in tex_small/"""
     n=os.path.basename(f); tl=SMALL['tl']
     if not tl or os.path.dirname(f)!=TEX: return f
-    from PIL import Image as I; I.MAX_IMAGE_PIXELS=None; q=I.open(f); w,h=q.size; k=((SMALL['sign'] or 1.) if n[-6:-4] in('_n','_r') or not SIGNS.get(n[5:-4],{}).get('sdf') else 1.) if n[:5]=='sign_' else (tl if n[:4] in('shu_','sumi','gran','pebb','soil','slab','grav','eart') else tl//2)/max(w,h)
+    from PIL import Image as I; I.MAX_IMAGE_PIXELS=None; q=I.open(f); w,h=q.size; k=((SMALL['sign'] or 1.) if n[-6:-4] in('_n','_r') or not SIGNS.get(n[5:-4],{}).get('sdf') else 1.) if n[:5]=='sign_' else (tl if n[:4] in('shu_','sumi','gran','pebb','soil','slab','grav','eart','bark','litt','humu','moss') else tl//2)/max(w,h)
     if k>=1: return f
     d=WORK+'/tex_small/%g_%g'%(tl,SMALL['sign']); g=d+'/'+n; os.makedirs(d,exist_ok=True)
     if not os.path.exists(g) or os.path.getmtime(g)<os.path.getmtime(f): t='%s/%d_%s'%(d,os.getpid(),n); q.resize((max(1,round(w*k)),max(1,round(h*k))),I.BOX if k<.5 else I.LANCZOS).save(t,**(dict(quality=95) if n.endswith('.jpg') else {})); os.replace(t,g)
@@ -64,6 +64,7 @@ def surface(name,glow=False):
     col=g.mix(1.,col,g.attr('tint'),'MULTIPLY')
     if name[:5]=='bark_': col=g.mix(1.,col,BARK,'MULTIPLY')
     if name in GAIN: col=g.scale(col,GAIN[name])
+    if name[:5]=='bark_': p.inputs['Specular IOR Level'].default_value=.15      # rough bark swallows the mirror light of the sky; without this trunks turn blue in the shade
     if FLOOR.get('paint') and name[:4]=='shu_' or FLOOR.get('paint') and name in('q7_post_w1','q7_post_w2','q7_beam_2','q7_beam_o'): col=g.mix(1.,col,(*FLOOR['paint'],1),'MULTIPLY')      # duller pigment: less red light thrown about between the beams
     if name in('pebble','soil') and FLOOR.get('strip'): col=g.mix(1.,col,(*FLOOR['strip'],1),'MULTIPLY')      # pebbles and earth beside the paving: drier or damper on the day of the picture
     if name=='q7_mortar' and FLOOR.get('mortar'): col=g.mix(1.,col,(*FLOOR['mortar'],1),'MULTIPLY')      # earth in the long joints: another year, drier or darker

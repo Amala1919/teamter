@@ -49,19 +49,31 @@ def cobbles(m,path,top,base=lambda s:0*s,size=(.30,.215),seed=0,batter=.10,nr=7,
     s=np.linspace(0,smax,max(3,int(smax/.25))); p,d,nn=path.at(s); rows=[]
     for v in np.linspace(0,1,9): zz=base(s)-.25+(top(s)-.03-base(s)+.25)*v; rows.append(np.c_[p-nn*(batter*zz)[:,None]+nn*(.012+.012*R.normal(0,1,len(s)))[:,None],zz+z0]-O)
     P=np.stack(rows); e=(unit(np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0)))[4,len(s)//2]@np.r_[nn[len(s)//2],0])<0; skin(m,P,'soil',flip=bool(e),tint=(.30,.33,.26),size=(2.4,1)); return n
+_mg=[]
+def made(q):
+    """does the point lie on gravel or on the floor of a court? There the loose earth ends"""
+    import shapely
+    if not _mg: import zones; Z=zones.zones(); _mg.append(shapely.union_all([Z['gravel'],Z['sand'],Z['hill'],Z['stairs']]).buffer(.05))
+    return shapely.contains_xy(_mg[0],*np.asarray(q)[:,:2].T)
 def bank(m,path,top,far=5.,z0=60.,step=.17,seed=1):
     """earth behind a wall: from its upper edge back to the slope of the hill, without a gap; uneven ground, moss near the stones, bare soil where water runs, leaves in the hollows"""
     from scipy.ndimage import gaussian_filter as G
     s=np.arange(0,path.len+step,step).clip(0,path.len); p,d,nn=path.at(s); R=np.random.default_rng(seed); K=np.r_[0,.10,np.arange(.25,far-.15,.19),far]; n=lambda a:(lambda q:q/max(q.std(),1e-9))(G(R.normal(0,1,(len(K),len(s))),a)); hu=.050*n(3.2)+.016*n(1.); rows=[]; zt=top(s)+z0
     for i,k in enumerate(K): q=p-nn*(.28+k); g=ground(q); w=np.clip(k/far,0,1); w=w*w*(3-2*w); z=np.maximum(g,zt-.10)*(1-w)+g*w+(hu[i]*min(1,k/.5)+.045 if 0<k<far else -.02 if k==0 else -.06); rows.append(np.c_[q,z]-O)
-    P=np.stack(rows); al=np.r_[[np.zeros(len(s))],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=2),0)]; uv=np.stack([np.broadcast_to(s+O[0],al.shape),al],-1)      # the picture runs along the slope, so it keeps its size where the earth is steep
+    P=np.stack(rows); on=np.stack([made(r+O) for r in P])
+    for j in np.flatnonzero(on.any(0)):      # where a made floor begins behind the wall the earth fills up to it evenly and ends just below it
+        i=int(np.argmax(on[:,j])); gz_=float(ground([(P[i,j]+O)[:2]])[0])-O[2]; f=K[:i]/max(K[i],.1); f=f*f*(3-2*f); P[:i,j,2]=(zt[j]-O[2]-.10)*(1-f)+(gz_+.015)*f+.35*hu[:i,j]*np.minimum(1,K[:i]/.5)*(1-f); P[i:,j,2]=np.array([float(v) for v in ground((P[i:,j]+O)[:,:2])])-O[2]-.05
+    al=np.r_[[np.zeros(len(s))],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=2),0)]; uv=np.stack([np.broadcast_to(s+O[0],al.shape),al],-1)      # the picture runs along the slope, so it keeps its size where the earth is steep
     up=unit(np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0)))[...,2].mean()<0; e=np.exp(-K/.7)[:,None]; mo=np.clip(.22+.28*n(2.2)+.45*e,.03,1); li=np.clip(.38+.28*n(1.6)-.16*hu/.05-.15*e,.03,.8); so=np.clip(.40+.30*n(2.8),.05,1); W=np.stack([li,so,mo],-1); W/=W.sum(-1,keepdims=True); skin(m,P,'mix:litter+soil+moss',uv=uv,flip=bool(up),tint=W.reshape(-1,3))
 def ferns(geo,org,K,seed=1,s=(.35,.8),near=99.):
     """ferns on a piece of earth: stand on its own points, upright, more of them close to the wall"""
     f=GEO+'/%s.npz'%geo
     if not os.path.exists(f): return
     m=Mesh.load(f); P=np.concatenate([B['pos'][0] for B in m.b.values() if B['n'] and B['n'][0]]); R=np.random.default_rng(seed)
-    for i in R.choice(len(P),K,replace=False): q=P[i]+A(*org); put('plants/fern_%s'%'abcd'[int(R.integers(4))],place((q[0],q[1],q[2]-.03),R.uniform(0,6.28),R.uniform(*s)))
+    for i in R.choice(len(P),K,replace=False):
+        q=P[i]+A(*org)
+        if made(q[None]+A(.35,0,0))[0] or made(q[None]-A(.35,0,0))[0] or made(q[None]+A(0,.35,0))[0] or made(q[None]-A(0,.35,0))[0]: continue      # not in the gravel
+        put('plants/fern_%s'%'abcd'[int(R.integers(4))],place((q[0],q[1],q[2]-.03),R.uniform(0,6.28),R.uniform(*s)))
 def pickets(m,path,top,s0,s1,h=1.15,pitch=.115,a=.062,z0=60.,back=.16,mat=RED,cap_=True,run=1.82):
     """red fence on a wall: uprights close together between posts, two rails behind, follows the top in steps of one field"""
     R=np.random.default_rng(int(s0*7)+3); n=max(1,int(round((s1-s0)/run))); E=np.linspace(s0,s1,n+1); stick=Mesh(); block(stick,(-a/2,-.018,.07),(a/2,.018,h),mat,.003,1,tint=(1,1,1)); 
