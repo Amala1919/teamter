@@ -53,6 +53,11 @@ def kerbs(m,Z):
                 if n<.5: continue
                 line=Line(q,.25); cx=line.at(line.len/2,.3)[0][0]; out=1 if soft.contains(shapely.Point(cx)) else -1; edging(m,line,.0,line.len,*sorted((0.,out*w)),lambda x:H(x)+up,(.75,1.1) if kind!='asphalt' else (.95,1.02),seed=int(7000+cnt),mat=mat,joint=.008,round_=.012,deep=.22,bump=.0012,step=.0022,moss=(.5,2.2),inner=0); cnt+=1
     print('kerb lines',cnt)
+def boxed(out,P,T,mat,nrm,tint,lim=.74):
+    """ground with its picture laid on from above; steep faces get it from the side, so that it is not drawn out into streaks"""
+    P=np.asarray(P,float); f=P[T]; n=np.cross(f[:,1]-f[:,0],f[:,2]-f[:,0]); n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12); steep=np.abs(n[:,2])<lim; side=np.abs(n[:,0])>np.abs(n[:,1]); nrm=np.broadcast_to(np.asarray(nrm,float),P.shape); tint=np.broadcast_to(np.asarray(tint,float),P.shape)
+    for k,uv in ((~steep,lambda p:p[:,:2]),(steep&side,lambda p:p[:,[1,2]]+(3.1,7.7)),(steep&~side,lambda p:p[:,[0,2]]+(5.3,1.9))):
+        if k.any(): t=T[k]; u=np.unique(t); re=np.zeros(len(P),int); re[u]=np.arange(len(u)); out.add('solid',P[u],re[t],uv(P[u]),mat,nrm=nrm[u],tint=tint[u])
 def land(Z):
     g=np.load(OUT+'/ground.npz'); G=g['z'].astype(float); x0,y0,st=float(g['x0']),float(g['y0']),float(g['step']); ny,nx=G.shape; X=x0+np.arange(nx)*st; Y=y0+np.arange(ny)*st; XX,YY=np.meshgrid(X,Y); R=np.random.default_rng(5)
     noise=lambda s:(lambda a:a/a.std())(gaussian_filter(R.normal(0,1,G.shape),s)); n1,n2,n3=noise(1.2),noise(5),noise(22); near_lines=cKDTree(np.concatenate([l.p for l in (SANDO,HILL,RIGHT,LEFT,END)]+[np.array([hall(u,v) for u in np.arange(-6,78,4.) for v in np.arange(-26,30,4.)])]))
@@ -97,9 +102,9 @@ def land(Z):
                     gt=g_.intersection(tile); bx=shapely.box(X[II[:-1,:-1]],Y[JJ[:-1,:-1]],X[II[1:,1:]],Y[JJ[1:,1:]]).ravel(); shapely.prepare(gt); ins=shapely.covers(gt,bx); e=np.flatnonzero(~ins&shapely.intersects(gt,bx)); tri=[t for q in shapely.intersection(bx[e],gt) for p in polys(q) for t in (shapely.constrained_delaunay_triangles(p).geoms)]
                 P=np.stack([X[II],Y[JJ],h[JJ,II]],-1).reshape(-1,3); N=unit(np.c_[-gx_[JJ,II].ravel(),-gy_[JJ,II].ravel(),np.ones(r*c)]); Wt=w3[JJ,II].reshape(-1,3); out=near if k==1 else far
                 T=grid_tri(r,c)[np.tile(ins,2)]
-                if len(T): u=np.unique(T); re=np.zeros(r*c,int); re[u]=np.arange(len(u)); out.add('solid',P[u],re[T],P[u][:,:2],mat,nrm=N[u],tint=Wt[u]); cnt+=len(T)
+                if len(T): boxed(out,P,T,mat,N,Wt); cnt+=len(T)
                 if tri:
-                    V=np.array([np.array(t.exterior.coords)[:3] for t in tri]).reshape(-1,2); a=V.reshape(-1,3,2); s=(a[:,1,0]-a[:,0,0])*(a[:,2,1]-a[:,0,1])-(a[:,1,1]-a[:,0,1])*(a[:,2,0]-a[:,0,0]); V=np.where((s<0)[:,None,None],a[:,::-1],a).reshape(-1,2); u,inv=np.unique(V.round(5),axis=0,return_inverse=True); out.add('solid',np.c_[u,bil(h,u)],inv.reshape(-1,3),u,mat,nrm=unit(np.c_[-bil(gx_,u),-bil(gy_,u),np.ones(len(u))]),tint=np.stack([bil(w3[...,q],u) for q in range(3)],-1)); cnt+=len(tri)
+                    V=np.array([np.array(t.exterior.coords)[:3] for t in tri]).reshape(-1,2); a=V.reshape(-1,3,2); s=(a[:,1,0]-a[:,0,0])*(a[:,2,1]-a[:,0,1])-(a[:,1,1]-a[:,0,1])*(a[:,2,0]-a[:,0,0]); V=np.where((s<0)[:,None,None],a[:,::-1],a).reshape(-1,2); u,inv=np.unique(V.round(5),axis=0,return_inverse=True); boxed(out,np.c_[u,bil(h,u)],inv.reshape(-1,3),mat,unit(np.c_[-bil(gx_,u),-bil(gy_,u),np.ones(len(u))]),np.stack([bil(w3[...,q],u) for q in range(3)],-1)); cnt+=len(tri)
     # walls where ground at full height meets ground that lies lower under stones
     top=unary_union([g for k,g in Z.items() if k not in LOW and not g.is_empty]); edge=top.boundary.intersection(lows.buffer(.004)); nw=0
     for l in getattr(edge,'geoms',[edge]):

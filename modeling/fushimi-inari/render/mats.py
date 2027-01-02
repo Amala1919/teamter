@@ -45,6 +45,7 @@ class Net:
     def sep(s,v): x=s.n('SeparateXYZ'); s.put(v,x.inputs[0]); return x.outputs
     def scale(s,col,v): x=s.n('VectorMath',operation='SCALE'); s.put(col,x.inputs[0]); s.put(v,x.inputs['Scale']); return x.outputs[0]
     def tex(s,f,co,data=False): x=s.n('TexImage'); x.image=image(f,data); x.interpolation='Cubic' if data else 'Linear'; s.put(co,x.inputs[0]); return x
+GAIN=dict(slab_lane=1.30,slab_hill=1.25)      # granite slabs are two to three times as bright as the dark gravel beside them (photographs of the courts and the terrace)
 def surface(name,glow=False):
     if MAT.get(name,{}).get('carved'): return carved(name,MAT[name])
     q=MAT.get('granite_dry' if name=='granite_pave' and FLOOR.get('dry',1) else name,{}); m=bpy.data.materials.new('solid:'+name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); m.cycles.emission_sampling='FRONT' if glow else 'NONE'
@@ -62,6 +63,7 @@ def surface(name,glow=False):
     else: key=name.split('_')[0]; col=g.mix(1.,(*FALL.get(key,(.3,.3,.3)),1),(1,1,1,1),'MULTIPLY'); rough=q.get('rough',.55); hgt=fine; nmap=None
     col=g.mix(1.,col,g.attr('tint'),'MULTIPLY')
     if name[:5]=='bark_': col=g.mix(1.,col,BARK,'MULTIPLY')
+    if name in GAIN: col=g.scale(col,GAIN[name])
     if FLOOR.get('paint') and name[:4]=='shu_' or FLOOR.get('paint') and name in('q7_post_w1','q7_post_w2','q7_beam_2','q7_beam_o'): col=g.mix(1.,col,(*FLOOR['paint'],1),'MULTIPLY')      # duller pigment: less red light thrown about between the beams
     if name in('pebble','soil') and FLOOR.get('strip'): col=g.mix(1.,col,(*FLOOR['strip'],1),'MULTIPLY')      # pebbles and earth beside the paving: drier or damper on the day of the picture
     if name=='q7_mortar' and FLOOR.get('mortar'): col=g.mix(1.,col,(*FLOOR['mortar'],1),'MULTIPLY')      # earth in the long joints: another year, drier or darker
@@ -137,7 +139,7 @@ def material(bucket,name,glow=False):
     if k not in _mt: _mt[k]=picture(name,glow) if bucket=='sign' else foliage(name) if bucket=='leaf' else surface(name,glow)
     return _mt[k]
 BARK=(.145,.155,.115)      # trunks beside photograph 07: darker, a little green
-EARTH=dict(litter=(.45,.45,.45),humus=(.30,.30,.30),soil=(.30,.30,.32),moss=(.62,.62,.62))      # the pictures are stored brighter than the ground is (8 bits); measured beside photograph 07
+EARTH=dict(litter=(.45,.45,.45),humus=(.30,.30,.30),soil=(.30,.30,.32),moss=(.62,.62,.62),gravel_court=(.58,.58,.59),gravel_walked=(.60,.60,.62))      # the pictures are stored brighter than the ground is (8 bits); measured beside photograph 07
 def earth(layers):
     """forest floor: 'mix:litter+soil+moss'. tint = weights of the first three (r, g, b), a fourth layer gets what is left to 1; the heights of the pictures decide who wins at the border"""
     m=bpy.data.materials.new('mix'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); uv=g.n('UVMap',uv_map='UVMap').outputs[0]; pos=g.n('NewGeometry').outputs['Position']; W=list(g.sep(g.attr('tint'))); W.append(g.math('SUBTRACT',1.,g.math('ADD',g.math('ADD',W[0],W[1]),W[2]),clamp=True)); mid=g.noise(pos,2.2,5,.62); big=g.noise(pos,.35,3); C=R=N_=H=None; best=None
@@ -152,7 +154,7 @@ def earth(layers):
         else: k=g.ramp(g.math('SUBTRACT',v,best),-.07,.07); C=g.mix(k,C,c); R=g.lerp(k,R,r); N_=g.mix(k,N_,n); best=g.math('MAXIMUM',best,v)
     hs=g.n('HueSaturation'); g.put(C,hs.inputs['Color']); g.put(g.ramp(big,.3,.7,.78,1.18,False),hs.inputs['Value']); C=hs.outputs[0]
     if WET['v']>0: d=g.n('HueSaturation'); g.put(C,d.inputs['Color']); d.inputs['Value'].default_value=1-.40*WET['v']; d.inputs['Saturation'].default_value=1+.12*WET['v']; C=d.outputs[0]; R=g.math('MULTIPLY',R,1-.45*WET['v'])
-    x=g.n('NormalMap',uv_map='UVMap'); g.put(N_,x.inputs['Color']); g.put(C,p.inputs['Base Color']); g.put(R,p.inputs['Roughness']); g.put(x.outputs[0],p.inputs['Normal']); return m
+    x=g.n('NormalMap',uv_map='UVMap'); g.put(N_,x.inputs['Color']); g.put(C,p.inputs['Base Color']); g.put(R,p.inputs['Roughness']); p.inputs['Specular IOR Level'].default_value=.12; g.put(x.outputs[0],p.inputs['Normal']); return m
 SKY={}      # what rk.sky() was asked for: the haze of far things takes its colour from the same sky
 AIR=(1.25e-4,1.6e-4,2.3e-4)      # light lost per metre, red green blue: about 25 km of sight
 def distant(kind):

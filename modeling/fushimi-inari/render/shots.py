@@ -37,14 +37,14 @@ def scene(s,k):
     LIT['ahead']=s.get('ahead'); layout(['torii'],near,R); layout(['stone'],near,s.get('stone',26))
     LIT['v']='_on' if s['light']=='yoi' else '_off'; LIT['near']=s.get('near',45.); LIT['swap']=s.get('swap',{}); LIT['skip']=s.get('skip'); LIT['clear']=LIT['clear'][:2]+[(float(x),float(y),1.25) for l in (RIGHT,LEFT) for x,y in l.p[::6]]; LIT['sun']=s['sunny']() if s.get('sunny') else None
     for n in ('strip','props','extra','approach','gateside','precinct','halls','trees','under','leaves'):
-        if os.path.exists(OUT+'/place_%s.json'%n) and k.get('plants',1): layout([n],near,dict(strip=s.get('strip',24),extra=70,trees=170,under=45,leaves=22,props=70,approach=140,gateside=140,precinct=110,halls=70)[n])
+        if os.path.exists(OUT+'/place_%s.json'%n) and k.get('plants',1): layout([n],near,dict(strip=s.get('strip',24),extra=70,trees=170,under=45,leaves=22,props=70,approach=140 if near[0]<60 else 75,gateside=140 if near[0]<60 else 75,precinct=110,halls=70)[n])
     for h in HALLS:
         if os.path.exists(GEO+'/halls/%s.npz'%h) and h in s.get('halls',HALLS) and np.hypot(*(HALLS[h]['at']-near))<130: put('halls/'+h,at(h)); [put('halls/'+x,at(h)) for x in ((('gate_wing',)+(('gate_lamps',) if s['light']=='yoi' else ())) if h=='gate' else ()) if os.path.exists(GEO+'/halls/%s.npz'%x)]
     if s.get('mist'): mist(**s['mist'])
     if s.get('more'): s['more']()
     LAMP.clear(); LAMP.update(s.get('lamp',{}))
     if s['light']=='yoi': lanterns(near)
-    print('triangles %.2f M'%(sum(len(m.polygons) for m in bpy.data.meshes)/1e6),flush=True); camera(c,s['look'](),s['mm'],s.get('f'),s.get('focus'),s.get('roll',0),s.get('shift',(0,0)))
+    print('triangles %.2f M'%(sum(len(m.polygons) for m in bpy.data.meshes)/1e6),'most:',', '.join('%s %.2f'%(m.name,len(m.polygons)/1e6) for m in sorted(bpy.data.meshes,key=lambda m:-len(m.polygons))[:28]),flush=True); camera(c,s['look'](),s['mm'],s.get('f'),s.get('focus'),s.get('roll',0),s.get('shift',(0,0)))
 LAMP={}
 def lanterns(near,R=60):
     """light of its own in every lantern that is switched on"""

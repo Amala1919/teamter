@@ -103,6 +103,7 @@ def put_json(name,q):
     f=OUT+'/materials.json'; d=json.load(open(f)) if os.path.exists(f) else {}; d[name]=q; open(f+'.tmp','w').write('{\n'+',\n'.join('%s: %s'%(json.dumps(k),json.dumps(d[k])) for k in sorted(d))+'\n}\n'); os.replace(f+'.tmp',f)
 def save(name,t,d,**q):
     """writes the four pictures and the entry of materials.json. d = dict(col, h (mm), rough[, hn = height for the normal alone])"""
+    global _r; _r=np.random.default_rng(zlib.crc32(name.encode()))      # the dither of a picture must not depend on which surfaces were made before it
     R=t.R; f=lambda x:np.broadcast_to(np.asarray(x,f4),(R,R)); col=np.broadcast_to(np.asarray(d['col'],f4),(R,R,3))
     if d.get('even'): b=t.fblur(col@A(.2126,.7152,.0722),d.get('reach',.16)); col=col*(b.mean()/np.maximum(b,.15*b.mean()))[...,None]**d['even']      # no bright or dark spot that the eye finds again in the next tile
     h=f(d['h']); n=normal(t,f(d.get('hn',h))); r=np.clip(f(d['rough']),.04,1); lo,hi=np.quantile(h[::4,::4],[.001,.999]); hi=max(hi,lo+1e-4)
@@ -114,5 +115,7 @@ L={}
 def layer(name,w,h=None,R=2048,**q):
     def deco(fn): L[name]=(fn,w,h or w,R,q); return fn
     return deco
+BAKED=('litter','humus','soil','moss')      # baked by nature/ground_tiles.py from real leaves, stones and earth; the painted versions in s_ground.py must never overwrite them
 def make(name,R=None):
+    if name in BAKED: print(name,'is baked by nature/ground_tiles.py: left alone'); return None
     fn,w,h,R0,q=L[name]; t=T(w,h,R or R0,zlib.crc32(name.encode())%9973); return save(name,t,fn(t),**q)

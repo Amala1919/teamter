@@ -75,7 +75,10 @@ def layout(names,near=None,far=1e9):
     """objects listed in out/place_<name>.json: [{geo, m (12 numbers, rows), ...props}]; near=(x,y): only what stands within `far` metres"""
     k=0; L=[]
     for n in names:
-        for e in json.load(open(OUT+'/place_%s.json'%n)):
+        E_=json.load(open(OUT+'/place_%s.json'%n)); f=OUT+'/place_%s_lod.json'%n
+        if near is not None and os.path.exists(f):      # trees far off in one piece instead of bough by bough (same id, same place)
+            F_=json.load(open(f)); far_={e['id'] for e in F_ if np.hypot(e['m'][3]-near[0],e['m'][7]-near[1])>LIT.get('whole',32.)}; E_=[e for e in E_ if e.get('id') not in far_]+[e for e in F_ if e['id'] in far_]
+        for e in E_:
             M=np.r_[np.array(e['m'],float).reshape(3,4),[[0,0,0,1]]]; d=0. if near is None else np.hypot(M[0,3]-near[0],M[1,3]-near[1])
             if d>far: continue
             if LIT.get('ahead') and VIEW['on'] and (M[:3,3]-VIEW['cam'])@VIEW['dir']<-LIT['ahead']: continue
@@ -85,7 +88,7 @@ def layout(names,near=None,far=1e9):
             g=e['geo']; g=g[:-4]+LIT['v'] if g.endswith('_off') else g[:-3]+LIT['v'] if g.endswith('_on') else g
             if g.endswith('_near') and d>LIT['near'] and os.path.exists(GEO+'/%s_mid.npz'%g[:-5]): g=g[:-5]+'_mid'
             for a_,b_ in LIT.get('swap',{}).items(): g=g.replace(a_,b_)      # another year: a picture may ask for other pieces in the same places
-            r=M[:3,3]-VIEW['cam'] if VIEW['on'] else None; dd=None if r is None else max(.3,np.linalg.norm(r)-1.)*(4. if np.linalg.norm(r)>6 and r@VIEW['dir']<np.cos(VIEW['half'])*np.linalg.norm(r)-3 else 1.); L.append((g,M,dd,{a:b for a,b in e.items() if a not in('geo','m')})); k+=1
+            r=M[:3,3]-VIEW['cam'] if VIEW['on'] else None; dd=None if r is None else max(.3,np.linalg.norm(r)-1.)*(4. if np.linalg.norm(r)>6 and r@VIEW['dir']<np.cos(VIEW['half'])*np.linalg.norm(r)-3 else 1.); L.append((g,M,dd,{a:b for a,b in e.items() if a not in('geo','m','id','by')})); k+=1
     import collections; N=collections.Counter(g for g,*_ in L); D={}
     for g,M,dd,_ in L: D[g]=min(D.get(g,1e9),dd if dd is not None else 0)
     for g,M,dd,p in L: put(g,M,dist=None if dd is None or N[g]==1 else D[g],**p)

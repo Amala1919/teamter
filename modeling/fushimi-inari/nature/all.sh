@@ -8,3 +8,6 @@ python3 small.py
 python3 strips.py make
 python3 trees.py young_a young_b
 python3 conifers.py sugi_a sugi_b sugi_c hinoki_a hinoki_b hinoki_c bamboo_a bamboo_b bamboo_c
+# trees from shared parts, their light versions, the floor in kinds; then the places (place.py needs forest.json)
+python3 forest.py && python3 forest.py far && python3 litter.py && python3 place.py && python3 forest.py parts
+# the four pictures of the ground: ground_tiles.py build|shoot|finish|install <litter|humus|soil|moss> <folder> (about 7 minutes each, 4 GB)

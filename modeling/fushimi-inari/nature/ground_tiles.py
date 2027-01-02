@@ -5,8 +5,8 @@ ground_tiles.py finish <name> <folder> [out=folder]                 -> <name>_a.
 ground_tiles.py install <name> <folder>                             puts them into work/fushimi-inari/tex"""
 import sys,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H,H+'/..',H+'/../render',H+'/../match']; import numpy as np
 SIDE=2.4; RES=.004; N=int(round(SIDE/RES))
-# mean colour (linear) that the floor has in the end, measured beside photograph 07, and the factor by which render/mats.py (EARTH) darkens the picture: the picture is stored brighter, so that eight bits are enough and everything else that uses the same picture stays as it is
-MEAN=dict(litter=((.0589,.0439,.0342),.45),humus=((.0310,.0225,.0165),.30),soil=((.0368,.0263,.0190),.30),moss=((.0434,.0516,.0160),.62)); AOPART=.72
+# mean colour (linear) that the floor has in the end: as bright as measured beside photograph 07, but browner. The photograph was 1 : .74 : .60 in the blue light under the trees; with that as the colour of the thing itself the floor turned lilac in every shade; and the factor by which render/mats.py (EARTH) darkens the picture: the picture is stored brighter, so that eight bits are enough and everything else that uses the same picture stays as it is
+MEAN=dict(litter=((.0660,.0440,.0270),.45),humus=((.0330,.0222,.0142),.30),soil=((.0385,.0268,.0175),.30),moss=((.0434,.0516,.0160),.62)); AOPART=.72
 def build(name,out):
     import strips; from strips import Bed,dry,ST,leaf_kinds,Foliage,rods,tone,ball,unit,blade,tpl,Mesh,A,UP,RNG; from litter import acorns; from scipy.ndimage import gaussian_filter,map_coordinates
     strips.GX0=strips.GY0=0.; strips.GX1=strips.GY1=SIDE; strips.NX=strips.NY=N; strips.cell=lambda x,y:(np.floor(np.asarray(y)/RES).astype(int)%N,np.floor(np.asarray(x)/RES).astype(int)%N); import litter; litter.cell=strips.cell; cell=strips.cell
