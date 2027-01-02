@@ -52,7 +52,7 @@ def show(f,o,ev=None):
 if __name__=='__main__':
     if sys.argv[1]=='show': show(*sys.argv[2:4],*(map(float,sys.argv[4:5]))); sys.exit()
     k=dict(spp=16.,w=1280.,gb=dict(f07=5.2,b31=4.6,n18=4.6).get(sys.argv[1],8.2),trees=95.,threads=3.,crop=None,cloud=14000.,tl=1024.); k.update({a:tuple(map(float,b.split(','))) if ',' in b else float(b) for a,b in (x.split('=') for x in sys.argv[3:])}); n=sys.argv[1]; V.setdefault(n,None); V[n]=V[n] or survey(n); v=V[n]
-    from seat import seat; seat(k['gb'],'wood '+n); import time,resource; t=time.time(); from rk import *; from plan import *; from mats import WET,FLOOR; W_,H_=v['size']; w=int(k['w']); h=round(w*H_/W_); S=start(int(k['spp']),.05,int(k['threads']),w,h); S.render.use_simplify=True; S.cycles.texture_limit_render=str(int(k['tl'])); WET['v']=0.; FLOOR.update(leaf_vary=float(k.get('vary',0.)))
+    from seat import seat; seat(k['gb'],'wood '+n); import time,resource; t=time.time(); from rk import *; from plan import *; from mats import WET,FLOOR; import mats; mats.BARK=tuple(np.array((1.,1.,.97))*float(k['bark'])) if 'bark' in k else mats.BARK; W_,H_=v['size']; w=int(k['w']); h=round(w*H_/W_); S=start(int(k['spp']),.05,int(k['threads']),w,h); S.render.use_simplify=True; S.cycles.texture_limit_render=str(int(k['tl'])); WET['v']=0.; FLOOR.update(leaf_vary=float(k.get('vary',0.)))
     c,lk,mm,roll,sh=camera_of(n); c=np.asarray(c); view(c,lk,mm,w if W_>H_ else w*H_/W_); lz=k['cloud']/683/(7*np.pi/9); [put('land/'+t_) for t_ in ('near','far','hills','town') if os.path.exists(GEO+'/land/%s.npz'%t_)]
     if v.get('sun'): sky(*v['sun'],dust=.8)
     else: sky(0,40,cloud=k['cloud'],tint=(.97,1.,1.03))

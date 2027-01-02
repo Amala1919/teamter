@@ -8,10 +8,24 @@ SX=[blade(w,[(y,1.)],stalk=.06,droop=d,fold=f,twist=t) for w,y,d,f,t in ((.33,.4
 KX=[blade(w,[(y,1.)],stalk=.16,droop=d,fold=f,twist=t) for w,y,d,f,t in ((.48,.40,.3,.16,.2),(.44,.44,.6,.10,-.3),(.50,.38,.1,.22,.1))]
 FULL=lambda y:[(.10,.42),(y*.55,.84),(y,1.),(y+(1-y)*.42,.80),(y+(1-y)*.74,.36)]
 def near_(L): return [blade(w,FULL(y),stalk=s,droop=d*1.15,fold=f*1.2,twist=t) for w,y,d,f,t,s in L]
-NEAR=dict(kashi=near_([(.36,.52,.25,.16,.2,.06),(.33,.55,.6,.10,-.3,.06),(.38,.48,.08,.22,.1,.06),(.34,.56,.9,.12,.3,.06)]),shii=near_([(.33,.42,.3,.14,.2,.06),(.30,.46,.7,.10,-.3,.06),(.35,.40,.1,.2,.1,.06)]),kusu=near_([(.48,.40,.3,.16,.2,.16),(.44,.44,.6,.10,-.3,.16),(.50,.38,.1,.22,.1,.16)])); NEAR['young']=NEAR['fresh']=NEAR['kashi']
+NEAR=dict(kashi=near_([(.36,.52,.25,.16,.2,.06),(.33,.55,.6,.10,-.3,.06),(.38,.48,.08,.22,.1,.06),(.34,.56,.9,.12,.3,.06)]),shii=near_([(.33,.42,.3,.14,.2,.06),(.30,.46,.7,.10,-.3,.06),(.35,.40,.1,.2,.1,.06)]),kusu=near_([(.48,.40,.3,.16,.2,.16),(.44,.44,.6,.10,-.3,.16),(.50,.38,.1,.22,.1,.16)])); NEAR['hisa']=near_([(.42,.56,.2,.10,.2,.05),(.38,.60,.4,.08,-.3,.05),(.44,.52,.1,.16,.1,.05)]); NEAR['tsubaki']=near_([(.56,.46,.25,.20,.2,.08),(.52,.50,.5,.14,-.2,.08),(.58,.44,.1,.26,.1,.08)]); NEAR['shiro']=near_([(.36,.50,.5,.14,.2,.12),(.33,.54,.9,.10,-.3,.12),(.38,.46,.3,.20,.1,.12)])
+def bitten(t,j,k):
+    """a leaf that a caterpillar has been at: a bay in one side, or the tip gone"""
+    t={a:np.array(b) for a,b in t.items()}; V=t['V']; e=max(i for i in range(len(V)) if V[i,1]>.97) if (V[:,1]>.97).any() else len(V)-1
+    if k=='side': V[1+3*j+(0 if j%2 else 2)]=V[2+3*j]+.16*(V[1+3*j+(0 if j%2 else 2)]-V[2+3*j])
+    else: V[e]=V[e]*.0+(V[e-3]+V[e-1])/2+(V[e-2]-(V[e-3]+V[e-1])/2)*.4
+    return t
+for k_ in NEAR: NEAR[k_]=NEAR[k_]*2+[bitten(NEAR[k_][0],2,'side'),bitten(NEAR[k_][1],3,'side'),bitten(NEAR[k_][2],0,'tip')]
+NEAR['young']=NEAR['fresh']=NEAR['kashi']
+HX=[blade(w,[(y,1.)],stalk=.05,droop=d,fold=f,twist=t) for w,y,d,f,t in ((.42,.56,.2,.10,.2),(.38,.60,.4,.08,-.3),(.44,.52,.1,.16,.1))]
+CX=[blade(w,[(y,1.)],stalk=.08,droop=d,fold=f,twist=t) for w,y,d,f,t in ((.56,.46,.25,.20,.2),(.52,.50,.5,.14,-.2),(.58,.44,.1,.26,.1))]
+OX=[blade(w,[(y,1.)],stalk=.12,droop=d,fold=f,twist=t) for w,y,d,f,t in ((.36,.50,.5,.14,.2),(.33,.54,.9,.10,-.3),(.38,.46,.3,.20,.1))]
 BOUGH=dict(      # shapes, length, laterals, leaves a shoot, leaf shapes and size, sag, how level, materials (share: shoots that are young, leaves that are old)
  kashi=dict(n=12,L=(1.5,2.3),lat=13,num=8,T=LX,size=.092,sag=.16,flat=.35,mat='kashi',new=.16,old=.005,bark='bark_shii',tint=(.42,.38,.30)),
  fresh=dict(n=6,L=(1.0,1.7),lat=12,num=7,T=LX,size=.074,sag=.12,flat=.5,mat='ever_new',new=.0,old=.01,bark='bark_shii',tint=(.44,.44,.32)),
+ hisa=dict(n=6,L=(.8,1.4),lat=13,num=11,T=HX,size=.046,sag=.10,flat=.80,mat='hisa',new=.10,old=.006,bark='bark_shii',tint=(.42,.36,.28)),
+ tsubaki=dict(n=6,L=(.8,1.4),lat=9,num=7,T=CX,size=.086,sag=.12,flat=.45,mat='tsubaki',new=.07,old=.008,bark='bark_shii',tint=(.55,.52,.44)),
+ shiro=dict(n=6,L=(1.0,1.7),lat=9,num=7,T=OX,size=.128,sag=.16,flat=.30,mat='shiro',new=.10,old=.010,bark='bark_shii',tint=(.46,.48,.34)),
  shii=dict(n=12,L=(1.4,2.2),lat=14,num=9,T=SX,size=.078,sag=.12,flat=.25,mat='shii',new=.13,old=.008,bark='bark_shii',tint=(.46,.42,.34)),
  young=dict(n=10,L=(.8,1.4),lat=9,num=7,T=LX,size=.096,sag=.14,flat=.60,mat='kashi',new=.20,old=.005,bark='bark_shii',tint=(.42,.44,.30)),
  kusu=dict(n=10,L=(1.5,2.4),lat=14,num=8,T=KX,size=.082,sag=.18,flat=.15,mat='kusu',new=.14,old=.02,bark='bark_kusu',tint=(.46,.48,.32)),
@@ -68,9 +82,9 @@ def bunch(kind,v,only=False):
     """several boughs in one part, so that fewer things have to be placed. youngbush: a bush from one foot; kashiclump: a short limb with five to seven boughs; returns what it was made from, for the light version"""
     rs=RNG((8300 if kind=='youngbush' else 8400)+v); E=[]
     if kind=='youngbush':
-        for k in range(int(rs.integers(6,11))): a=k*2.39996+rs.uniform(-.5,.5); e=rs.uniform(.30,1.25); t=(0,1,2)[v%3]; j=int(rs.integers(6)) if t==0 else int(rs.integers(6,8)) if t==1 else int(rs.integers(8,10)); E.append(('young_bough%d'%j,stand(A(math.cos(a)*.06,math.sin(a)*.06,0),(math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e)),rs.uniform(.75,1.15),rs.normal(0,.3))))
+        for k in range(int(rs.integers(6,11))): a=k*2.39996+rs.uniform(-.5,.5); e=rs.uniform(.30,1.25); t=(0,1,2)[v%3]; oth={9:'hisa',10:'hisa',11:'tsubaki',12:'tsubaki',13:'shiro'}.get(v); j=int(rs.integers(6)) if t==0 else int(rs.integers(6,8)) if t==1 else int(rs.integers(8,10)); E.append(('%s_bough%d'%((oth,rs.integers(6)) if oth else ('young',j)),stand(A(math.cos(a)*.06,math.sin(a)*.06,0),(math.cos(a)*math.cos(e),math.sin(a)*math.cos(e),math.sin(e)),rs.uniform(.75,1.15),rs.normal(0,.3))))
     else:
-        sp='shii' if v in(2,5,7) else 'kashi'; t={0:(0,6),1:(6,9),2:(0,6),3:(9,12),4:(0,6),5:(6,9),6:(6,9),7:(9,12)}[v]; L=1.3; P=spine(rs,(0,0,0),(0,1,rs.uniform(-.02,.15)),L,7,.12,.10); E.append((None,P))
+        sp='shii' if v in(2,5,7) else 'kashi' if v<8 else ('hisa','tsubaki','shiro')[(v-8)//2]; t=(0,6) if v>7 else {0:(0,6),1:(6,9),2:(0,6),3:(9,12),4:(0,6),5:(6,9),6:(6,9),7:(9,12)}[v]; L=1.3; P=spine(rs,(0,0,0),(0,1,rs.uniform(-.02,.15)),L,7,.12,.10); E.append((None,P))
         for k in range(int(rs.integers(5,8))): u=1. if k==0 else rs.uniform(.15,.95); p,d=at(P,u); x=unit(np.cross(d,UP)); E.append(('%s_bough%d'%(sp,rs.integers(*t)),stand(p,d*(1. if k==0 else .7)+(0 if k==0 else x*rs.choice([-1,1])*rs.uniform(.4,1.2))+UP*rs.normal(-.05,.28),rs.uniform(.62,.95),rs.normal(0,.35))))
     if only: return E
     m=Mesh()
@@ -87,34 +101,40 @@ def roots(v):
         P=np.array(P); t=np.linspace(0,1,len(P)); r=.040*rs.uniform(.45,1.25)*(1-t)**1.35+.0035; wave=np.cumsum(rs.normal(0,1,len(P))); wave=np.interp(t,np.linspace(0,1,7),rs.normal(0,1,7)); P[:,2]=r*(.10-.85*t+.55*wave)-.010*t+.05*(1-t)**5      # most of it lies in the earth, only the back shows, and it dives again and again; W.append((P,r))
         if rs.random()<.7: j=rs.integers(3,max(4,len(P)//2)); d=unit(P[j+1]-P[j]); x=A(-d[1],d[0],0)*rs.choice([-1,1]); Q=[P[j]]; e=unit(d+x*.7); [Q.append(Q[-1]+(unit(e+A(*rs.normal(0,.2,2),0)))*.09) for _ in range(int(rs.integers(5,12)))]; Q=np.array(Q); u=np.linspace(0,1,len(Q)); q=r[j]*.7*(1-u)+.005; Q[:,2]=q*(.0-1.1*u)-.006*u; W.append((Q,q))
     rods(m,W,'bark_shii',7,(.60,.57,.47)); keep('root_%s'%'abcdef'[v],m)
-BUNCH=dict(youngbush=9,kashiclump=8)
+BUNCH=dict(youngbush=14,kashiclump=14)
 # ---------------------------------------------------------------- trees
 TREE=dict(      # height, first limb, reach of the crown, limbs, radius of the trunk (as the older trees had it, so places can stay), sway
- kashi=dict(H=(14.6,12.6,16.2,13.6),h0=(.36,.42,.33,.46),W=(3.5,3.0,4.0,3.2),n=(11,9,13,9),r=.20,sway=.5,bark='bark_shii',rel='shii',tint=(.58,.60,.44),flare=(.6,.35,5)),
- shii=dict(H=(15.4,13.4,17.0,14.2),h0=(.34,.40,.30,.44),W=(3.9,3.3,4.4,3.5),n=(12,10,14,10),r=.24,sway=.7,bark='bark_shii',rel='shii',tint=(.62,.62,.47),flare=(.6,.35,5)),
- young=dict(H=(8.4,6.0,7.2,5.0),h0=(.26,.22,.34,.20),W=(1.9,1.5,1.7,1.3),n=(10,8,8,7),r=.055,sway=.35,bark='bark_shii',rel='shii',tint=(.48,.46,.35),flare=(.4,.2,4)),
+ kashi=dict(H=(14.6,12.6,16.2,13.6),h0=(.36,.42,.33,.46),W=(3.5,3.0,4.0,3.2),n=(11,9,13,9),r=.20,sway=.5,bark='bark_kashi',rel='shii',tint=(.58,.58,.56),flare=(.6,.35,5)),
+ shii=dict(H=(15.4,13.4,17.0,14.2),h0=(.34,.40,.30,.44),W=(3.9,3.3,4.4,3.5),n=(12,10,14,10),r=.24,sway=.7,bark='bark_shii',rel='shii',tint=(.58,.57,.55),flare=(.6,.35,5)),
+ young=dict(H=(8.4,6.0,7.2,5.0),h0=(.26,.22,.34,.20),W=(1.9,1.5,1.7,1.3),n=(10,8,8,7),r=.055,sway=.35,bark='bark_kashi',rel='shii',tint=(.52,.50,.47),flare=(.9,.14,5)),
  dead=dict(H=(11.0,9.0,12.5,7.5),h0=(.42,.50,.38,.45),W=(2.0,1.6,2.3,1.4),n=(7,6,8,5),r=.13,sway=.5,bark='bark_shii',rel='shii',tint=(1.30,1.34,1.24),flare=(.5,.3,5)),
- youngrim=dict(H=(8.5,6.6,10.,5.4),h0=(.07,.06,.10,.05),W=(2.5,2.1,2.9,1.9),n=(15,13,17,12),r=.095,sway=.5,bark='bark_shii',rel='shii',tint=(.56,.58,.43),flare=(.4,.2,4)),
- kusu=dict(H=(18.0,16.0,19.5,17.0),h0=(.26,.34,.24,.30),W=(6.4,5.4,7.2,5.8),n=(13,11,15,12),r=.48,sway=.9,bark='bark_kusu',rel='kusu',tint=(.60,.56,.45),flare=(1.2,.45,6)),
+ youngrim=dict(H=(8.5,6.6,10.,5.4),h0=(.07,.06,.10,.05),W=(2.5,2.1,2.9,1.9),n=(15,13,17,12),r=.095,sway=.5,bark='bark_kashi',rel='shii',tint=(.55,.54,.51),flare=(.8,.16,5)),
+ kusu=dict(H=(18.0,16.0,19.5,17.0),h0=(.26,.34,.24,.30),W=(6.4,5.4,7.2,5.8),n=(13,11,15,12),r=.48,sway=.9,bark='bark_kusu',rel='kusu',tint=(.62,.60,.57),flare=(1.2,.45,6)),
  momiji=dict(H=(7.0,5.8,8.4,6.4),h0=(.20,.18,.22,.16),W=(3.6,3.1,4.2,3.3),n=(9,8,11,9),r=.14,sway=.45,bark='bark_momiji',rel='momiji',tint=(.52,.47,.40),flare=(.55,.22,5)))
 CONE=dict(sugi=dict(H=(23.,20.5,25.,21.5),h0=(.50,.44,.56,.40),W=(2.4,2.0,2.7,2.2),n=(74,64,82,70),r=.30,bark='bark_sugi',rel='sugi',flare=(.55,.45,6)),hinoki=dict(H=(18.,16.,20.,17.),h0=(.56,.50,.60,.52),W=(2.2,1.9,2.4,2.0),n=(66,58,74,62),r=.20,bark='bark_hinoki',rel='hinoki',flare=(.5,.4,5)))
 def weathered(m,seed,rel):
     """trunks are not one colour: pale lichen in blotches, dark upright furrows, green moss low down on one side"""
     from scipy.ndimage import map_coordinates as mc; rs=RNG(seed); g=[rs.normal(0,1,(32,32,32)) for _ in range(4)]; nz=lambda i,q:mc(g[i],np.mod(q,32).T,order=1,mode='grid-wrap')
     for k,P in enumerate(m.b['solid']['pos']):
-        P=np.asarray(P,float); a=nz(0,P/A(.16,.16,.22)+5)+.6*nz(1,P/A(.07,.07,.09)); f_=nz(2,P/A(.030,.030,.75)+9)+.7*nz(3,P/A(.055,.055,.40)); w=dict(shii=(.55,.42),kusu=(.35,.55),sugi=(.15,.50),hinoki=(.15,.45),momiji=(.60,.25)).get(rel,(.4,.4)); li=np.clip((a-.55)*1.6,0,1)*w[0]; fu=np.clip((f_-.35)*1.1,0,1)*w[1]; gr=np.clip(1-P[:,2]/2.2,0,1)*np.clip(.5+.9*nz(1,P/A(.5,.5,.9)+3),0,1)*.45
-        T=np.asarray(m.b['solid']['tint'][k],float)*(1+li[:,None]*A(1.05,1.12,.95))*(1-fu)[:,None]; T=T*(1-gr[:,None])+T*A(.80,1.18,.55)*gr[:,None]; m.b['solid']['tint'][k]=np.clip(T,.03,1.9).astype('f4')
-FOOT=dict(      # bark that one can see into: spacing of the furrows, their length, depth (m), width of a mesh column, share of moss, how far the roots run out
- shii=(.040,.42,.0125,.0085,.55,.78),kusu=(.034,.24,.0165,.0110,.50,.80),sugi=(.036,1.10,.0085,.0090,.40,.62),hinoki=(.055,.90,.0070,.0090,.35,.58),momiji=(.050,.30,.0030,.0100,.60,.65),kashi=(.045,.30,.0040,.0095,.50,.68))
+        P=np.asarray(P,float); a=nz(0,P/A(.35,.35,.8)+5)+.6*nz(1,P/A(.12,.12,.2)); gr=np.clip(1-P[:,2]/2.2,0,1)*np.clip(.5+.9*nz(1,P/A(.5,.5,.9)+3),0,1)*.45; T=np.asarray(m.b['solid']['tint'][k],float)*np.exp(.12*a)[:,None]; T=T*(1-gr[:,None])+T*A(.80,1.18,.55)*gr[:,None]; m.b['solid']['tint'][k]=np.clip(T,.03,1.9).astype('f4')
+FOOT=dict(      # width of a mesh column (m), share of moss, how far the roots run out (times the radius), swellings where branches have been, flutes
+ shii=(.0105,.55,.78,5,.030),kusu=(.0165,.50,.80,6,.040),sugi=(.0100,.40,.62,2,.035),hinoki=(.0100,.35,.58,2,.030),momiji=(.0100,.60,.65,4,.030),kashi=(.0100,.50,.68,7,.045),young=(.0080,.45,.95,4,.040))
+_hp={}
+def barkheight(bark,u,v):
+    """height 0..1 and depth in metres of the bark picture at places u, v (metres), softened to what the mesh can show"""
+    from PIL import Image; from scipy.ndimage import map_coordinates,gaussian_filter as gf
+    if bark not in _hp: q=json.load(open(TEX+'/materials.json'))[bark]; _hp[bark]=(gf(np.asarray(Image.open(TEX+'/'+q['h']).convert('L').resize((512,512),Image.LANCZOS),float)/255,1.1,mode='wrap'),q['tile'],q['height_mm']/1000)
+    h,t,d=_hp[bark]; return map_coordinates(h,[(1-v/t[1]%1.)*512-.5,(u/t[0]%1.)*512-.5],order=1,mode='grid-wrap'),d
 def foot(nm,m,P,R,bark,rel,tint,seed,top=6.):
-    """sleeve for the lowest metres of a trunk: root flare that runs out into the ground, furrows or strips of bark in real relief, moss low down. Placed with the same frame as the trunk, for trees near the ways"""
-    from scipy.ndimage import gaussian_filter as gf,maximum_filter,gaussian_filter1d as g1; sp,ln,dp,w,mo,out=FOOT[rel]; rs=RNG(seed); k=P[:,2]<top+.8; P,R=P[k],R[k]; ax=lambda z:np.stack([np.interp(z,P[:,2],P[:,0]),np.interp(z,P[:,2],P[:,1])],-1); z=np.r_[np.arange(-.42,.45,.022),np.arange(.45,2.4,.032),np.arange(2.4,top+.001,.055)]; nz_=len(z); rm=np.interp(1.2,P[:,2],R); nc=int(np.clip(2*np.pi*rm/w,72,260)); th=np.linspace(0,2*np.pi,nc,endpoint=False)
-    V=np.concatenate([np.asarray(p,float) for p in m.b['solid']['pos']]); K_=np.nonzero((V[:,2]>-.5)&(V[:,2]<top+.3))[0]; V=V[K_]; zc=np.linspace(-.3,top,26); d=V[:,:2]-ax(V[:,2]); r=np.hypot(*d.T); k=r<np.interp(V[:,2],[.3,.9],[1.9,1.16])*np.interp(V[:,2],P[:,2],R)+.05*(V[:,2]<.5)+.006; V,d,r,K_=V[k],d[k],r[k],K_[k]; B=np.full((nz_,48),0.); i=np.clip(np.searchsorted(z,V[:,2]),0,nz_-1); j=((np.arctan2(d[:,1],d[:,0])/(2*np.pi)*48)%48).astype(int); np.maximum.at(B,(i,j),r); B=np.maximum(maximum_filter(B,(15,3),mode=('nearest','wrap')),np.interp(z,P[:,2],R)[:,None]); B=gf(B,(3,1),mode=('nearest','wrap')); T=np.arange(nc)/nc*48; a=np.floor(T).astype(int)%48; u=T-np.floor(T); B=B[:,a]*(1-u)+B[:,(a+1)%48]*u
-    n=lambda sx,sz:(lambda q:q/q.std())(gf(rs.normal(0,1,(nz_,nc)),(sz/.034,sx/w),mode=('nearest','wrap'))); nb=int(rs.integers(5,8)); lob=sum(np.clip(np.cos(th-c),0,1)**rs.uniform(12,30)*rs.uniform(.6,1.9) for c in np.arange(nb)*2*np.pi/nb+rs.uniform(-.3,.3,nb)+rs.uniform(0,6)); low=np.exp(-np.clip(z,0,None)/(.16+.35*rm)); sink=np.clip(-z/.25,0,1); flare=rm*out*(lob[None]*.95+.12)*(low**1.15)[:,None]*(1+.45*sink[:,None])
-    if rel in('sugi','hinoki'): q=n(sp*.33,ln*.30); q2=n(sp*.16,ln*.16); h=np.clip(.55-.55*np.abs(q)**.7*np.sign(q)+.20*q2,-.2,1.1)
-    elif rel in('kashi','momiji'): h=.5+.28*n(sp*.5,ln*.10)+.16*n(.008,.03)
-    else: q=n(sp*.36,ln*.30); q2=n(sp*.24,ln*.15); h=np.clip(1.05-np.exp(-(q/.34)**2)*.95-.5*np.exp(-(q2/.26)**2)+.10*n(.010,.04),-.1,1.15)
-    fade=np.clip((top-z)/3.4,0,1)[:,None]**.8; moss=np.clip(n(.10,.16)*.5+.55*np.cos(th-rs.uniform(0,6.28))[None]+1.1*np.exp(-np.clip(z,0,None)/.45)[:,None]-.35,0,1)*mo*fade; lump=.012*n(.12,.30)*rm/.25; X=B*1.006+.0015+dp*(h*fade+(1-fade)*.1)+flare+np.clip(lump,-.004,.05)*fade+.004*moss; c=ax(z); Q=np.stack([c[:,:1]+X*np.cos(th),c[:,1:]+X*np.sin(th),np.broadcast_to(z[:,None],X.shape)],-1); Q=np.concatenate([Q,Q[:,:1]],1); dark=np.clip(.42+.66*h,.25,1.15)*np.exp(.10*n(.05,.12)); li=np.clip(n(.055,.07)*.8-.55,0,1)*dict(kashi=.55,shii=.45,momiji=.6).get(rel,.2)*(h>.35); TV=np.concatenate([np.asarray(p,float) for p in m.b['solid']['tint']])[K_]; bz=np.stack([g1(np.interp(z,zc,[np.average(TV[:,c_],weights=np.exp(-((V[:,2]-a_)/.45)**2)+1e-9) for a_ in zc]),3) for c_ in range(3)],-1); x_=dark[...,None]*(1+li[...,None]*A(1.,1.06,.90)); x_=(x_/x_.mean(1,keepdims=True))**1.35; x_=x_/x_.mean(1,keepdims=True); t=bz[:,None]*(1+(x_-1)*(.12+.88*fade[...,None])); t=t*(1-moss[...,None])+moss[...,None]*A(.42,.56,.15)*(.7+.5*np.clip(h,0,1))[...,None]; t=t*(1-.45*np.exp(-np.clip(z,0,None)/.05))[:,None,None]; t=np.concatenate([t,t[:,:1]],1); f=Mesh(); skin(f,Q,bark,uv=np.stack([np.broadcast_to(np.r_[th,2*np.pi]*rm,Q.shape[:2]),np.broadcast_to(z[:,None],Q.shape[:2])],-1),tint=np.clip(t,.02,1.9).reshape(-1,3),size=(rm,1.)); keep(nm,f)
+    """the stem of a tree once more in fine mesh, put over the plain one for trees near the ways: the relief of the bark picture stands out in the outline, root flare that runs out into the ground, scars, flutes, moss low down"""
+    from scipy.ndimage import gaussian_filter as gf,maximum_filter; w,mo,out,nk,fl=FOOT[rel]; rs=RNG(seed); top=min(top,P[-1,2]-.05); ax=lambda z:np.stack([np.interp(z,P[:,2],P[:,0]),np.interp(z,P[:,2],P[:,1])],-1); z=np.r_[np.arange(-.42,.45,.022),np.arange(.45,3.,.042),np.arange(3.,7.,.085),np.arange(7.,99.,.20)]; z=np.r_[z[z<top-.03],top]; nz_=len(z); rm=float(R[:max(2,len(R)//3+1)].mean()); nc=int(np.clip(2*np.pi*rm/w,30,250)); th=np.linspace(0,2*np.pi,nc,endpoint=False)
+    V=np.concatenate([np.asarray(p,float) for p in m.b['solid']['pos']]); V=V[(V[:,2]>-.5)&(V[:,2]<top+.3)]; d=V[:,:2]-ax(V[:,2]); r=np.hypot(*d.T); k=r<np.interp(V[:,2],[.3,.9],[1.9,1.10])*np.interp(V[:,2],P[:,2],R)+.05*(V[:,2]<.5)+.004; V,d,r=V[k],d[k],r[k]; B=np.zeros((nz_,48)); i=np.clip(np.searchsorted(z,V[:,2]),0,nz_-1); j=((np.arctan2(d[:,1],d[:,0])/(2*np.pi)*48)%48).astype(int); np.maximum.at(B,(i,j),r); B=np.maximum(maximum_filter(B,(13,3),mode=('nearest','wrap'))*(z<1.)[:,None],np.interp(z,P[:,2],R)[:,None]*1.03); B=gf(B,(2.5,1),mode=('nearest','wrap')); T=np.arange(nc)/nc*48; a=np.floor(T).astype(int)%48; u=T-np.floor(T); B=B[:,a]*(1-u)+B[:,(a+1)%48]*u
+    n=lambda sx,sz:(lambda q:q/q.std())(gf(rs.normal(0,1,(nz_,nc)),(max(sz/.05,.6),max(sx/max(w,2*np.pi*rm/nc),.6)),mode=('nearest','wrap'))); TH,Z=np.meshgrid(th,z); Rz=np.interp(z,P[:,2],R)[:,None]; hp,dp=barkheight(bark,TH*rm,Z); dp=dp*np.clip(Rz/.12,.25,1.); kn=np.zeros((nz_,nc)); pit=kn.copy()
+    for _ in range(nk):      # scars of fallen branches: a swollen ring with a hollow
+        z0=rs.uniform(.5,min(top,7.)); t0=rs.uniform(0,2*np.pi); s_=np.clip(rs.uniform(.035,.085)*(rm/.2)**.6,.012,.13); dx=(np.angle(np.exp(1j*(TH-t0))))*Rz; dy=(Z-z0)*.72; q=np.hypot(dx,dy)/s_; kn+=s_*rs.uniform(.22,.48)*np.exp(-(np.maximum(q-.35,0)/.75)**2); pit=np.maximum(pit,np.exp(-(q/.34)**2)*(rs.random()<.75))
+    flute=sum(np.sin(c*TH+rs.uniform(0,6.28)+np.interp(z,np.linspace(-.5,top,7),np.cumsum(rs.normal(0,.55,7)))[:,None])*rs.uniform(.4,1.) for c in (2,3,5)); nb=int(rs.integers(5,8)); lob=sum(np.clip(np.cos(th-c),0,1)**rs.uniform(12,30)*rs.uniform(.6,1.9) for c in np.arange(nb)*2*np.pi/nb+rs.uniform(-.3,.3,nb)+rs.uniform(0,6)); low=np.exp(-np.clip(z,0,None)/(.16+.35*rm) if rm>.1 else -np.clip(z,0,None)/.085); sink=np.clip(-z/.25,0,1); flare=rm*out*(lob[None]*.95+.12)*(low**1.15)[:,None]*(1+.45*sink[:,None])
+    moss=np.clip(n(.10,.16)*.5+.75*np.cos(TH-rs.uniform(0,6.28))+1.1*np.exp(-np.clip(z,0,None)/.45)[:,None]-.55-.10*np.clip(Z,0,6),0,1)*mo*np.clip(1.25-hp*.6,0,1); X=B+.0015+dp*(hp-.15)+flare+Rz*fl*flute*.5+kn-.55*pit*np.clip(Rz*.25,.004,.035)+.004*moss; c=ax(z); Q=np.stack([c[:,:1]+X*np.cos(th),c[:,1:]+X*np.sin(th),np.broadcast_to(z[:,None],X.shape)],-1); Q=np.concatenate([Q,Q[:,:1]],1)
+    t=np.exp(.10*n(.20,.5)+.05*n(.04,.1))*(.80+.36*hp)*(1-.72*pit); t=t[...,None]*np.array(tint); t=t*(1-moss[...,None])+moss[...,None]*A(.42,.62,.17)*(.75+.4*hp)[...,None]*np.mean(tint)/.55; t=t*(1-.45*np.exp(-np.clip(z,0,None)/.05))[:,None,None]; t=np.concatenate([t,t[:,:1]],1); g=Mesh(); skin(g,Q,bark,uv=np.stack([np.broadcast_to(np.r_[th,2*np.pi]*rm,Q.shape[:2]),np.broadcast_to(z[:,None],Q.shape[:2])],-1),tint=np.clip(t,.02,1.9).reshape(-1,3),size=(rm,1.)); keep(nm,g)
 def thin_wood(nm,s,bark,tint,least=.016):
     """light version of the wood of a tree: tubes of three to six sides along the same trunk and limbs, every second or third point"""
     m=Mesh(); by={}
@@ -128,18 +148,28 @@ def thin_wood(nm,s,bark,tint,least=.016):
     keep(nm+'_far',m)
 def grow(kind,v):
     """trunk that leans and wanders, limbs that rise and fork; boughs stand on the outer two thirds of limbs and forks, in groups"""
-    q=TREE[kind]; rs=RNG(7000+zlib.crc32(kind.encode())%1000*10+v); H,h0,W=q['H'][v],q['h0'][v],q['W'][v]; yg=kind in('young','momiji'); s=Skel(); st=.30 if yg else .45; n=int(H*.94/st)+2; z=np.linspace(-.35,H*.94,n); w=np.cumsum(np.cumsum(rs.normal(0,1,(n,2)),0),0); w-=w[2]; u=np.linspace(0,1,n)[:,None]; w=w-u*w[-1]*.7; w*=q['sway']/np.abs(w).max(); w[:3]*=.3; tr=s.path(np.c_[w,z]); X=np.array(s.p); B=[]
+    q=TREE[kind]; rs=RNG(7000+zlib.crc32(kind.encode())%1000*10+v); H,h0,W=q['H'][v],q['h0'][v],q['W'][v]; yg=kind in('young','momiji'); s=Skel(); st=.30 if yg else .45; n=int(H*.94/st)+2; z=np.linspace(-.35,H*.94,n); w=np.cumsum(np.cumsum(rs.normal(0,1,(n,2)),0),0); w-=w[2]; u=np.linspace(0,1,n)[:,None]; w=w-u*w[-1]*.7; w*=q['sway']/np.abs(w).max(); w[:3]*=.3; STUB=set()
+    for i in range(q['n'][v]):      # the stem too gives way to the other side above every limb
+        t=np.clip((i+.5)/q['n'][v],0,1)**.85; h=H*(h0+(.93-h0)*t); a=i*2.39996; g_=np.tan(np.radians(rs.uniform(1.5,5.) if yg else rs.uniform(.8,2.6))); w=w-A(np.cos(a),np.sin(a))*(np.clip(z-h,0,None)*g_)[:,None]
+    w=w-np.clip(u*1.0,0,1)*w[-1]*.6; tr=s.path(np.c_[w,z]); X=np.array(s.p); B=[]
+    for _ in range(int(rs.integers(3,8))):      # dead stubs on the stem
+        h=rs.uniform(.10*H,max(h0*1.15,.3)*H); j=int(np.argmin(np.abs(z-h))); a=rs.uniform(0,6.28); l=rs.uniform(.05,.38)*(.5 if yg else 1.); e=unit(A(np.cos(a),np.sin(a),rs.uniform(-.1,.6))); q0=len(s.p); s.path([X[j]+e*(l*.5+q['r']*.6),X[j]+e*(l+q['r']*.6)+ball(rs,1)[0]*.03],tr[j]); STUB.update(range(q0,len(s.p)))
     for i in range(q['n'][v]):
-        t=((i+rs.uniform(-.35,.35))/q['n'][v]); t=np.clip(t,0,1)**.85; h=H*(h0+(.93-h0)*t); j=int(np.argmin(np.abs(z-h))); a=i*2.39996+rs.uniform(-.6,.6); L=W*(.95-.55*t**1.6)*rs.uniform(.55,1.20); el=np.radians(rs.uniform(18,48)+24*t); d=A(np.cos(a)*np.cos(el),np.sin(a)*np.cos(el),np.sin(el)); k=max(5,int(L/.17)+1); P=spine(rs,X[j],d,L,k,.50,.095); I=s.path(P[1:],tr[j]); nf=rs.integers(1,3) if yg else rs.integers(2,5); E=[(P,1.)]
-        for f in range(nf): c=rs.integers(max(1,int(k*.3)),k-1); dd=unit(P[c+1]-P[c]); x=unit(np.cross(dd,UP)); l=L*rs.uniform(.30,.58); kk=max(4,int(l/.16)+1); Q=spine(rs,P[c],dd*.8+x*rs.choice([-1,1])*rs.uniform(.5,1.1)+UP*rs.normal(.12,.28),l,kk,.3,.10); s.path(Q[1:],I[c-1]); E.append((Q,.85))
+        t=((i+rs.uniform(-.35,.35))/q['n'][v]); t=np.clip(t,0,1)**.85; h=H*(h0+(.93-h0)*t); j=int(np.argmin(np.abs(z-h))); a=i*2.39996+rs.uniform(-.6,.6); L=W*(.95-.55*t**1.6)*rs.uniform(.55,1.20); el=np.radians(rs.uniform(18,48)+24*t); d=A(np.cos(a)*np.cos(el),np.sin(a)*np.cos(el),np.sin(el)); k=max(5,int(L/.17)+1); P=spine(rs,X[j],d,L,k,.50,.07); nf=int(rs.integers(1,3) if yg else rs.integers(2,5)); CS=np.sort(rs.integers(max(1,int(k*.3)),k-1,nf)); SD=[]
+        for c in CS:      # the limb turns away a little where a branch leaves it
+            dd=unit(P[c+1]-P[c]); x=unit(np.cross(dd,UP)); sg=rs.choice([-1,1]); SD.append((c,sg)); an=-sg*np.radians(rs.uniform(7,19)); ud=UP*np.radians(rs.normal(0,7)); tail=P[c+1:]-P[c]; P[c+1:]=P[c]+tail*np.cos(an)+x*(tail@dd)[:,None]*np.sin(an)+ud*(tail@dd)[:,None]
+        I=s.path(P[1:],tr[j]); E=[(P,1.)]
+        for c,sg in SD: dd=unit(P[c+1]-P[c]); x=unit(np.cross(dd,UP)); l=L*rs.uniform(.30,.58); kk=max(4,int(l/.16)+1); Q=spine(rs,P[c],dd*.8+x*sg*rs.uniform(.6,1.2)+UP*rs.normal(.12,.28),l,kk,.3,.08); s.path(Q[1:],I[c-1]); E.append((Q,.85))
+        for _ in range(int(rs.integers(0,3))): c=int(rs.integers(1,max(2,int(k*.6)))); e=unit(ball(rs,1)[0]+UP*.2); l=rs.uniform(.05,.30)*(.6 if yg else 1.); q0=len(s.p); s.path([P[c]+e*l*.5,P[c]+e*l+ball(rs,1)[0]*.02],I[c-1]); STUB.update(range(q0,len(s.p)))
         for P_,sc in E:
             lp=np.linalg.norm(np.diff(P_,axis=0),axis=1).sum(); m=max(1,int(round(lp/(.62 if yg else .78)))) if kind!='youngrim' else int(rs.random()<.45)
             for b in range(m+1): u_=1. if b==0 else rs.uniform(.38,.95); p,dd=at(P_,u_); x=unit(np.cross(dd,UP)); dv=unit(dd*(1. if b==0 else .6)+(0 if b==0 else x*rs.choice([-1,1])*rs.uniform(.4,1.1))+UP*rs.normal(.02,.22)); B.append((p,dv,sc*rs.uniform(.75,1.12),h/H))
     for b in range(2 if yg else 4): h=rs.uniform(.90,1.)*z[-1]; j=int(np.argmin(np.abs(z-h))); a=rs.uniform(0,6.28); B.append((X[j],unit(A(np.cos(a)*.6,np.sin(a)*.6,rs.uniform(.5,1.1))),rs.uniform(.7,1.),1.))
     for b in range(rs.integers(1,4) if not yg else 1): h=H*(rs.uniform(.12,h0) if h0>.13 else rs.uniform(.03,h0)); j=int(np.argmin(np.abs(z-h))); a=rs.uniform(0,6.28); B.append((X[j],unit(A(np.cos(a),np.sin(a),rs.uniform(.1,.6))),rs.uniform(.45,.7),h/H))      # shoots from the stem
     s.finish(q['r'],.010 if not yg else .006,smooth=1); R=q['r']*np.interp(z/H,[-.05,.0,.10,.5,.94],[1.15,1.1,1.,.66,.16]); s.R[tr]=R
-    for c in s.ch[1:]: l=np.linalg.norm(np.diff(s.P[c],axis=0),axis=1).sum(); rb=min(.016+.0165*l,.55*np.interp(s.P[c[0]][2],z,R)) if not yg else min(.005+.011*l,.6*np.interp(s.P[c[0]][2],z,R)); s.R[c[1:]]=np.maximum(rb*np.linspace(1,.30,len(c)-1),.0045)
-    m=Mesh(); timber(m,s,q['bark'],RNG(77+v),q['rel'],q['tint'],q['flare'],q=.8,nmax=72,even=True); weathered(m,8800+v+zlib.crc32(kind.encode())%900,q['rel']); nm='%s_wood%d'%(kind,v); kind in('kashi','shii','kusu','momiji') and foot('%s_foot%d'%(kind,v),m,s.P[tr],s.R[tr],q['bark'],'kashi' if kind=='kashi' else q['rel'],q['tint'],9100+v+zlib.crc32(kind.encode())%700); keep(nm,m); thin_wood(nm,s,q['bark'],q['tint']); return [(p,d,sc,h) for p,d,sc,h in B],H
+    for c in s.ch[1:]: l=np.linalg.norm(np.diff(s.P[c],axis=0),axis=1).sum(); rb=min(.016+.0165*l,.55*np.interp(s.P[c[0]][2],z,R)) if not yg else min(.005+.011*l,.6*np.interp(s.P[c[0]][2],z,R)); u_=np.linspace(0,1,len(c)-1); s.R[c[1:]]=np.maximum(rb*(.14+.86*(1-u_)**.85)*(1+.22*np.exp(-u_*len(c)/1.5)),.004)
+    for i_ in STUB: s.R[i_]=(.010 if yg else .019)*(.75 if i_+1 in STUB else .6)
+    m=Mesh(); timber(m,s,q['bark'],RNG(77+v),q['rel'],q['tint'],q['flare'],q=.8,nmax=72,even=True); weathered(m,8800+v+zlib.crc32(kind.encode())%900,q['rel']); nm='%s_wood%d'%(kind,v); foot('%s_foot%d'%(kind,v),m,s.P[tr],s.R[tr],q['bark'],kind if kind in FOOT else 'young' if kind[:5]=='young' else 'shii',q['tint'],9100+v+zlib.crc32(kind.encode())%700,top=99.); keep(nm,m); thin_wood(nm,s,q['bark'],q['tint']); return [(p,d,sc,h) for p,d,sc,h in B],H
 def cone(kind,v):
     q=CONE[kind]; rs=RNG(7600+(0 if kind=='sugi' else 20)+v); H,h0,W=q['H'][v],q['h0'][v],q['W'][v]; n=int(H/.55); z=np.linspace(-.4,H,n); w=np.cumsum(rs.normal(0,.012,(n,2)),0); w-=np.linspace(0,1,n)[:,None]*w[-1]; s=Skel(); tr=s.path(np.c_[w*1.6,z]); X=np.array(s.p); B=[]; holes=rs.uniform(0,6.28,6),rs.uniform(.05,.85,6); N=q['n'][v]
     for i in range(N):
@@ -149,7 +179,7 @@ def cone(kind,v):
     for i in range(int(N*.22)): h=H*rs.uniform(h0*.45,h0*1.05); a=rs.uniform(0,6.28); j=tr[int(np.argmin(np.abs(z-h)))]; L=rs.uniform(.2,1.2); e=A(np.cos(a),np.sin(a),rs.uniform(-.35,.1)); s.path([X[j]+e*L*.5,X[j]+e*L-UP*.12*L],j)      # dead stubs
     s.finish(q['r'],.006,smooth=1); R=q['r']*np.clip((H-z)/H,0,1)**.82*.86+.012; s.R[tr]=R
     for c in s.ch[1:]: l=np.linalg.norm(s.P[c[-1]]-s.P[c[0]]); s.R[c[1:]]=(.0065+.0125*l)*np.linspace(1,.28,len(c)-1)
-    m=Mesh(); timber(m,s,q['bark'],RNG(77+v),q['rel'],(.72,.68,.62),q['flare'],q=.8,nmax=72,even=True); weathered(m,8900+v,q['rel']); foot('%s_foot%d'%(kind,v),m,s.P[tr],s.R[tr],q['bark'],q['rel'],(.80,.74,.66),9300+v+(0 if kind=='sugi' else 40)); keep('%s_wood%d'%(kind,v),m); thin_wood('%s_wood%d'%(kind,v),s,q['bark'],(.72,.68,.62),.010); return B,H
+    m=Mesh(); timber(m,s,q['bark'],RNG(77+v),q['rel'],(.72,.68,.62),q['flare'],q=.8,nmax=72,even=True); weathered(m,8900+v,q['rel']); foot('%s_foot%d'%(kind,v),m,s.P[tr],s.R[tr],q['bark'],q['rel'],(.80,.74,.66),9300+v+(0 if kind=='sugi' else 40),top=14.); keep('%s_wood%d'%(kind,v),m); thin_wood('%s_wood%d'%(kind,v),s,q['bark'],(.72,.68,.62),.010); return B,H
 def bent_tree(k):
     """the old crooked trunks of bent.py with boughs on their limbs"""
     import bent; J={}; L_=[]; lim=bent.limb
@@ -183,7 +213,8 @@ def frames(): _f or _f.update(json.load(open(FJ))); return _f
 def assemble(geo,M,seed,thin=0.,bare_=.08,leafy=1.):
     """list of entries for one tree: wood and boughs. geo = old name (kind_variant_level); M = 4x4 of the tree; thin = share of boughs that are missing, bare_ = share of leafless ones"""
     n=geo.split('/')[1]; kind=n.split('_')[0]; rs=RNG(seed%(2**31)); J=frames(); M=np.asarray(M,float); q=J[kind]; v=n.split('_')[1] if kind=='bent' else str(int(rs.integers(len(q)))); F=q[v]; r6=lambda a:[round(float(x),4) for x in a]; L=[dict(geo='plants/bent_wood_%s'%v if kind=='bent' else 'plants/%s_wood%s'%(kind,v),m=r6(M[:3].ravel()))]; R=M[:3,:3]; sc=np.linalg.norm(R[:,0]); ks=np.clip(sc**.5,.80,1.15); kb='twig' if kind=='dead' else 'kashiclump' if kind=='youngrim' else 'shii' if kind=='bent' else kind+n.split('_')[1] if kind=='momiji' else kind; N=len([k for k in J['boughs'] if k.startswith(kb+'_')]) or 8; g0=rs.uniform(0,6.28,3); pw=np.ones(N)
-    if kb=='kashiclump': pw=np.zeros(N); pw[list(((0,4),(1,6),(3,),(2,),(5,),(7,))[rs.choice(6,p=(.28,.24,.12,.14,.14,.08))])]=1.      # one tree, one green
+    if kind=='young' and rs.random()<.42: kb=('hisa','tsubaki','shiro')[int(rs.integers(3))]; N=6; pw=np.ones(N)
+    if kb=='kashiclump': pw=np.zeros(N); pw[list(((0,4),(1,6),(3,),(2,),(5,),(7,),(8,9),(10,11),(12,13))[rs.choice(9,p=(.17,.15,.08,.11,.10,.06,.11,.11,.11))])]=1.      # one tree, one green
     if kb in('kashi','shii','young'): t_=rs.choice(3,p=(.40,.38,.22)); pw=np.where(np.arange(N)<6,0,np.where(np.arange(N)<(9 if kb!='young' else 8),1,2)); pw=np.where(pw==t_,1.,.02)
     pw=pw/pw.sum(); fr=(.40 if rs.random()<.12 else .0) if kb in('kashi','shii','young') else 0.
     for p,d,s,h in F['b']:
@@ -192,7 +223,7 @@ def assemble(geo,M,seed,thin=0.,bare_=.08,leafy=1.):
         y=unit(R@np.array(d)); x=unit(np.cross(y,UP)+1e-6); z=np.cross(x,y); a=rs.normal(0,.35); x,z=x*np.cos(a)+z*np.sin(a),z*np.cos(a)-x*np.sin(a); k=s*ks*rs.uniform(.88,1.12)*leafy; b=rs.random()<bare_ or kind=='dead'; nm='plants/twig_bough%d'%rs.integers(J['bare']) if b else 'plants/fresh_bough%d'%rs.integers(6) if rs.random()<fr and h>.3 else 'plants/%s_bough%d'%(kb,rs.choice(N,p=pw)); Q=np.stack([x*(k if rs.random()<.5 else k),y*k,z*k,w],1); L.append(dict(geo=nm,m=r6(Q.ravel())))
     return L
 # ---------------------------------------------------------------- the light far version, made from the same boughs and trunks
-DIM=dict(kashi=(.74,.87,.95),shii=(.64,.68,.83),young=(.75,.74,.89),kusu=(.78,.74,.86),sugi=(.54,.48,.49),hinoki=(.63,.56,.62),fresh=(.75,.75,.90),**{'momiji'+c:(.80,.80,.90) for c in ('red','orange','gold','green')})      # measured with farcheck.py: real leaves against their picture, 40 m away
+DIM=dict(hisa=(.74,.78,.88),tsubaki=(.72,.76,.88),shiro=(.72,.76,.88),kashi=(.74,.87,.95),shii=(.64,.68,.83),young=(.75,.74,.89),kusu=(.78,.74,.86),sugi=(.54,.48,.49),hinoki=(.63,.56,.62),fresh=(.75,.75,.90),**{'momiji'+c:(.80,.80,.90) for c in ('red','orange','gold','green')})      # measured with farcheck.py: real leaves against their picture, 40 m away
 PX=320      # pixels of a picture of one bough; a bough is about 2 m long, so 6 mm a pixel
 def views(kind,names):
     """pictures of every bough from above and from the side, in one sheet; returns where they are and the bent cards: (points, triangles, uv, normals)"""
@@ -218,7 +249,7 @@ def far(kinds):
     """<kind>_bough<n>_far (14 triangles) for every bough, <kind>_wood<v>_far, and whole trees in one piece <kind>_tree<v>_far"""
     J=frames(); CA={}
     col_=['momiji'+c for c in ('red','orange','gold','green')] if 'momiji' in kinds else []
-    for k in [k for k in kinds if k not in('momiji','bent','dead','youngrim')]+col_+['fresh','twig']:
+    for k in [k for k in kinds if k not in('momiji','bent','dead','youngrim')]+col_+['fresh','hisa','tsubaki','shiro','twig']:
         nm=['twig_bough%d'%i for i in range(J['bare'])] if k=='twig' else sorted((b for b in J['boughs'] if b.startswith((k if k!='momiji' else 'momijired')+'_')),key=lambda b:int(b.split('bough')[1])); CA[k]=views(k,nm)
         for b in nm: P,T,U,N=card(CA[k][b],False); m=Mesh(); m.add('leaf',P,T,U,'far_'+k,nrm=N,tint=DIM.get(k,(1,1,1))); keep(b+'_far',m)
     for kd,n_ in BUNCH.items():
@@ -272,7 +303,7 @@ def parts():
 def main(W):
     global TREE; J=json.load(open(FJ)) if os.path.exists(FJ) else {}; B=set(J.get('boughs',[]))
     for k in W:
-        if k=='momiji': main(['momiji'+c for c in ('red','orange','gold','green')]); J=json.load(open(FJ)); B=set(J['boughs'])
+        if k=='momiji': main(['momiji'+c for c in ('red','orange','gold','green')]); B|=set(json.load(open(FJ))['boughs'])
         if k in BOUGH: [bough(k,v) for v in range(BOUGH[k]['n'])]; k in NEAR and [bough(k,v,True) for v in range(BOUGH[k]['n'])]; B|={'%s_bough%d'%(k,v) for v in range(BOUGH[k]['n'])}
         if k in CONE: [cone_bough(k,v) for v in range(9)]; B|={'%s_bough%d'%(k,v) for v in range(9)}
         if k in BUNCH: [bunch(k,v) for v in range(BUNCH[k])]; B|={'%s_bough%d'%(k,v) for v in range(BUNCH[k])}
@@ -285,4 +316,4 @@ def main(W):
     J['boughs']=sorted(B); json.dump(J,open(FJ+'.t','w')); os.replace(FJ+'.t',FJ)
 if __name__=='__main__' and sys.argv[1:2]==['parts']: parts()
 elif __name__=='__main__' and sys.argv[1:2]==['far']: far(sys.argv[2:] or ['kashi','shii','young','kusu','sugi','hinoki','momiji','bent','dead','youngrim'])
-elif __name__=='__main__': main(sys.argv[1:] or ['kashi','shii','young','fresh','youngbush','kashiclump','youngrim','root','kusu','sugi','hinoki','twig','bent','momiji','dead'])
+elif __name__=='__main__': main(sys.argv[1:] or ['kashi','shii','young','fresh','hisa','tsubaki','shiro','youngbush','kashiclump','youngrim','root','kusu','sugi','hinoki','twig','bent','momiji','dead'])

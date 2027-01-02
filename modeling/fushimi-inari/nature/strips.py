@@ -152,10 +152,11 @@ def place():
     HM=at('okusha'); r3=RNG(1860)
     for _ in range(22):      # and a few on the slabs of the inner square, most of them along its edges
         x_=r3.choice([-1,1])*r3.uniform(2.3,5.0) if r3.random()<.7 else r3.uniform(-2.6,2.6); q_=HM@np.array([x_,r3.uniform(-4.6,-3.9) if abs(x_)>3.1 else r3.uniform(-11.,-4.),.034,1]); a_=r3.uniform(0,6.283); L.append(dict(geo='plants/crumblit_'+'abc'[r3.choice(3,p=(.55,.33,.12))],m=[round(float(v),5) for v in (np.cos(a_),-np.sin(a_),0,q_[0],np.sin(a_),np.cos(a_),0,q_[1],0,0,1,q_[2])]))
+    sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/stone'); from hill import top
     r2=RNG(1850)      # leaves on the hill way: drifts along its edges and joints, whole metres without any
     for s_ in np.arange(56.,HILL.len-4.,1.):
         for d in (-.40,.40):
-            if r2.random()<.55: k=r2.uniform(.75,1.); add('crumbs_'+'abc'[r2.choice(3,p=(.50,.34,.16))],HILL,float(s_+r2.uniform(-.3,.3)),d+float(r2.normal(0,.05)),r2.random()<.5); M_=np.array(L[-1]['m']).reshape(3,4); M_[:,1]*=k; M_[2,3]=float(ground([(M_[0,3],M_[1,3])])[0])+.004; L[-1]['m']=M_.round(5).ravel().tolist()
+            if r2.random()<.55: k=r2.uniform(.75,1.); add('crumbs_'+'abc'[r2.choice(3,p=(.50,.34,.16))],HILL,float(s_+r2.uniform(-.3,.3)),d+float(r2.normal(0,.05)),r2.random()<.5); M_=np.array(L[-1]['m']).reshape(3,4); M_[:,1]*=k; M_[2,3]=float(top([(M_[0,3],M_[1,3])])[0])-.006; L[-1]['m']=M_.round(5).ravel().tolist()
     f=OUT+'/place_strip.json'; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); import collections; print('strip',len(L),collections.Counter(e['geo'].split('_')[1] for e in L))
 if __name__=='__main__':
     w=sys.argv[1] if len(sys.argv)>1 else 'all'
