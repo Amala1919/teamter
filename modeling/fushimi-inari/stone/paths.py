@@ -60,29 +60,14 @@ def field(name,poly,hallframe,w,l,seed,mat='q_pave',**k):
 def main():
     for i in range(4): save('stone/peb%d'%i,pebbles(.60,r=(.015,.030),seed=i))
     import importlib.util as iu; q=iu.spec_from_file_location('sitefork',HERE+'/site/fork.py'); SF=iu.module_from_spec(q); q.loader.exec_module(SF); __import__('joints').main()      # both tunnels, joints as photographed
-    import fork_stone; fork_stone.main(); __import__('joints').worn('fork_way_left',LEFT)      # front paving, kerbs, drain and the first metres of both ways
+    import fork_stone; fork_stone.main(); __import__('joints').worn('fork_way_left',LEFT,warm=(1.03,1.03,.84),run=(11.6,16.,__import__('joints').JOIN[1])); __import__('joints').worn('fork_way_right',RIGHT,seed=64,warm=(1.03,1.03,.84),run=(22.,30.,__import__('joints').JOIN[1]))      # front paving, kerbs, drain and the first metres of both ways
     a,b,c,d=S_(HILL,(102.3,22.2)),S_(HILL,(115.2,21.5)),S_(HILL,(72.3,33.2)),S_(HILL,(92.4,33.4)); e1,e2=S_(HILL,(84.1,33.3)),S_(HILL,(87.9,33.3))
     way('hill0',HILL,0,c,4.6,5,50); way('hill01',HILL,e1,e2,6.2,7,55); way('hill1',HILL,d,a,4.2,5,60); long_way('hill2',HILL,b,HILL.len-3.6,1.64,6,70); way('end',END,0,END.len,5.2,6,80); clear_way('end',LEFT)
     for n,s in STAIRS.items():
         if n=='gate': continue      # approach/front.py
         m=Mesh(); stairs(m,s['foot'],s['n'],s['tread'],s['z0'],s['z1'],seed=ord(n[0]),length=(.9,1.5) if n!='gate' else (1.2,2.0)); check(m,'stairs '+n); save('stone/stairs_'+n,m)
     setts(); field('podium',None,(-6.4,6.5,-7.5,7.5),.55,1.1,95); field('court_axis',None,(6.6,33.1,-3.2,3.2),.60,1.15,96); field('upper_axis',None,(36.1,42.5,-9,10),.60,1.1,97)
-    # soil and courts in squares of 16 m: fine near the walked lines
-    g=np.load(OUT+'/ground.npz'); Z,K=g['z'],g['kind']; x0,y0,st=float(g['x0']),float(g['y0']),float(g['step']); T=cKDTree(np.concatenate([l.p for l in (SANDO,HILL,RIGHT,LEFT,END)]+[np.array([hall(u,v) for u in np.arange(-6,78,4.) for v in np.arange(-18,30,4.)])])); m={}; R=np.random.default_rng(5); from scipy.ndimage import gaussian_filter,map_coordinates,distance_transform_edt
-    low=np.where((K==1)|(K==3),.085,0.); low=np.where(K==3,.16,low); dp=distance_transform_edt((K==0)|(K==6))*0; path=distance_transform_edt(~np.isin(K,(1,2,3,4)))*st; n1=gaussian_filter(R.normal(0,1,Z.shape),1.2); n1/=n1.std(); n2=gaussian_filter(R.normal(0,1,Z.shape),5); n2/=n2.std(); n3=gaussian_filter(R.normal(0,1,Z.shape),22); n3/=n3.std(); soilmask=np.isin(K,(0,5,6)); fade=np.clip(path/.8,0,1)*soilmask; ZZ=Z-low+(n1*.012+n2*.03)*fade
-    wl=np.clip(.30+.55*np.clip(path/1.6,0,1)+.18*n2,0,1); ws=np.clip(.95*np.exp(-path/1.1)+.10*n2+.10*(n3>1.1),0,1); wm=np.clip(.33+.24*n3+.16*n2+.25*np.exp(-np.abs(path-.7)/.5),0,1)
-    import fork_stone; fs=fork_stone.SF; YY,XX=np.mgrid[:Z.shape[0],:Z.shape[1]]; fq=fs.to_frame(np.stack([x0+XX*st,y0+YY*st],-1)); fm=(fq[...,1]>3.3)&(fq[...,1]<34)&(np.abs(fq[...,0])<16); fl,fr=fs.near(fs.way('LEFT'),*fq[fm].T),fs.near(fs.way('RIGHT'),*fq[fm].T); k=(np.abs(fl[1])>.45)&(np.abs(fr[1])>.45)&(fl[1]<2.6)&(fr[1]>-2.6); k=np.flatnonzero(fm)[k]; wl.ravel()[k]=1.; ws.ravel()[k]=.06; wm.ravel()[k]*=.4      # dry leaves lie closed round the marker stone and between the two rows
-    ZZ[(np.abs(fq[...,0])<3.0)&(fq[...,1]>-1.0)&(fq[...,1]<3.2)]-=.06      # there lies the trodden earth of fork_stone.py
-    C=Mesh(); nx,ny=Z.shape[1]-1,Z.shape[0]-1; B=int(16/st); far=Mesh(); cnt=0
-    for j in range(0,ny,B):
-        for i in range(0,nx,B):
-            cx,cy=x0+(i+B/2)*st,y0+(j+B/2)*st; d=T.query([cx,cy])[0]; k=1 if d<22 else 4 if d<75 else 16; I=np.arange(i,min(i+B,nx)+1,k); J=np.arange(j,min(j+B,ny)+1,k); JJ,II=np.meshgrid(J,I,indexing='ij'); P=np.stack([x0+II*st,y0+JJ*st,ZZ[JJ,II]],-1); q=K[J[:-1]+k//2][:,I[:-1]+k//2] if k>1 else np.minimum(K[JJ,II][:-1,:-1],9); N=unit(np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0))); r,c=P.shape[:2]; tri=grid_tri(r,c); cell=np.tile(q.ravel(),2); W=np.stack([wl,ws,wm],-1)[JJ,II]
-            for ks,mat in (((0,1,2,3,5,6),'mix:litter+soil+moss'),((4,),'gravel_white')):
-                w=np.isin(cell,ks)
-                if w.any(): u=np.unique(tri[w]); re=np.zeros(r*c,int); re[u]=np.arange(len(u)); (C if k==1 else far).add('solid',P.reshape(-1,3)[u],re[tri[w]],P.reshape(-1,3)[u][:,:2],mat,nrm=N.reshape(-1,3)[u],tint=W.reshape(-1,3)[u] if mat[:3]=='mix' else (1,1,1)); cnt+=int(w.sum())
-            if k>1 or d<40:      # skirts against gaps between the grids
-                for e,nn in ((P[0],(0,-1,0)),(P[-1][::-1],(0,1,0)),(P[:,0][::-1],(-1,0,0)),(P[:,-1],(1,0,0))): v=np.r_[e-(0,0,.6),e]; far.add('solid',v,grid_tri(2,len(e)),v[:,:2],'mix:litter+soil+moss',nrm=(0,0,1),tint=(.8,.2,.4))
-    save('land/near',C); save('land/far',far); print('ground triangles',cnt)
+    # the soil and every other ground surface: site/floor.py, run it after this file
     json.dump(PL,open(OUT+'/place_stone.json','w')); print('placed',len(PL))
     keep=dict(clear=[[list(map(float,p)) for p in f['poly']] for f in [*FLAT.values(),dict(poly=rect(-36,-5,-17,-4.5)),dict(poly=rect(-18,-3,4.5,27.5))]],lines=[dict(pts=l.p[::4].round(2).tolist(),half=h) for l,h in ((SANDO,7.),(HILL,2.2),(RIGHT,1.5),(LEFT0,1.5),(END,2.4))]); json.dump(keep,open(OUT+'/keep.json','w'))
 if __name__=='__main__': main()
