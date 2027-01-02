@@ -95,14 +95,14 @@ def fox_tablet(seed=0):
     ink(Point(0,-.122).buffer(.006,8)); 
     if seed%3: ink(rect(-.016,-.103,.016,-.100)); ink(rect(-.012,-.092,.014,-.0895))
     tube(q,[(-.012,-.004,-.060),(-.006,-.006,0),(.006,-.006,0),(.012,-.004,-.060)],.0022,'cloth_purple',5,ends=False,tint=(1.6,1.6,1.6)); return q
-def torii(W=1.6,H=2.0,r=.07,plaque=False,seed=0,foot=.35,words=False):
+def torii(W=1.6,H=2.0,r=.07,plaque=False,seed=0,foot=.35,words=False,paint='shu_mid'):
     """plain red torii of round posts; W between the posts at the ground, H underside of the upper beam"""
     m=Mesh(); R=np.random.default_rng(seed); ln=.045*W
     for s in (-1,1):
-        k=(s*W/2,0),(s*(W/2-ln),0); P=[(s*(W/2-ln*z/H),0,z) for z in np.linspace(foot,H+.01,5)]; tube(m,P,[r]*2+[r*.98]*2+[r*.95],RED,28,tint=tone()); tube(m,[(s*W/2,0,-.1),(s*(W/2-ln*foot/H),0,foot)],[r*1.10,r*1.06],'sumi_foot',28); tube(m,[(s*W/2,0,-.1),(s*W/2,0,.05)],[r*1.5,r*1.38],'footing',24)
-    w=W/2+.36*W**.6*.55; zt=H-.19*H**.5; bar(m,(-w*.93,0,zt-r*1.15),(w*.93,0,zt-r*1.15),r*1.05,r*1.95,RED,b=.006,tint=tone()); block(m,(-r*.5,-r*.5,zt+r*.75),(r*.5,r*.5,H+.02),RED,.004)
+        k=(s*W/2,0),(s*(W/2-ln),0); P=[(s*(W/2-ln*z/H),0,z) for z in np.linspace(foot,H+.01,5)]; tube(m,P,[r]*2+[r*.98]*2+[r*.95],paint,28,tint=tone()); tube(m,[(s*W/2,0,-.1),(s*(W/2-ln*foot/H),0,foot)],[r*1.10,r*1.06],'sumi_foot',28); tube(m,[(s*W/2,0,-.1),(s*W/2,0,.05)],[r*1.5,r*1.38],'footing',24)
+    w=W/2+.36*W**.6*.55; zt=H-.19*H**.5; bar(m,(-w*.93,0,zt-r*1.15),(w*.93,0,zt-r*1.15),r*1.05,r*1.95,paint,b=.006,tint=tone()); block(m,(-r*.5,-r*.5,zt+r*.75),(r*.5,r*.5,H+.02),paint,.004)
     x=np.linspace(-1,1,25); lift=.075*W*np.abs(x)**2.6
-    for hh,th,wd,e,mt in ((0.,r*1.35,r*1.5,1.10,RED),(r*1.33,r*1.25,r*2.1,1.20,'sumi_old')): bow(m,np.c_[x*w*e,0*x,H+hh+lift*(1.0 if mt==RED else 1.06)],wd,th,mt,b=.006)
+    for hh,th,wd,e,mt in ((0.,r*1.35,r*1.5,1.10,paint),(r*1.33,r*1.25,r*2.1,1.20,'sumi_old')): bow(m,np.c_[x*w*e,0*x,H+hh+lift*(1.0 if mt==paint else 1.06)],wd,th,mt,b=.006)
     if plaque: bar(m,(0,-r*.9,zt+r*.2),(0,-r*.9,zt+r*.2),.1,.1) if False else boardplate(m,'plaque',.30*W/2.6*1.6,.53*W/2.6*1.6,.05,move(0,-r*1.9,(zt+H)/2+r*1.1)@turn('x',-9),'gold',(.55,.50,.42),.045)
     return m
 def table(L=1.8,W=.62,H=.72,mat='wood_dark',tint=(1.2,1.,.9),leg=.07,low=True):
