@@ -64,7 +64,7 @@ def relief(c):
             n0=np.interp(DD,np.linspace(b-.01,a+.01,200),soft(200,9,sd+5))*.0024; x=SS-C[i]+n0; y=C[i+1]-SS-n0; mid=(C[i]+C[i+1])/2; ed=np.minimum(x,y); ed=np.minimum(ed,np.where(k!='r',a-DD,9.) if k!='l' else a-DD); ed=np.minimum(ed,DD-b)
             j0,j1=dict(l=(0,1),c=(1,2),r=(2,3))[k]; ed=np.minimum(ed,np.minimum(a-DD-np.interp(SS,fine,WJ[j0]+chip[j0]),DD-b-np.interp(SS,fine,WJ[j1]+chip[j1]))+.0)
             zz=np.clip(g[i,0],-1.5,1.5)*.00045+g[i,1]*.0004*(SS-mid)/.2+g[i,2]*.0005*(DD-(a+b)/2)/.2; t=.86*np.exp(.17*np.clip(g[i,3],-1.9,1.9)); M&=(SS>=CU[k][0]-1e-9)&(SS<=CU[k][-1]+1e-9); MM|=M; Z=np.where(M,zz,Z); T_=np.where(M,t,T_); E=np.where(M,ed,E); f_=np.where(g[i,4]>0,1,-1); sc_=np.exp(.24*np.clip(g[i,6],-1.6,1.6)); U=np.where(M,f_*DD*sc_+o[i,0],U); V=np.where(M,f_*SS*sc_+o[i,1],V); GP=np.where(M,.0044+.0016*np.clip(g[i,7],-1.,2.),GP); RG=np.where(M,np.exp(np.clip(.26*g[i,5],-.45,.40)),RG)
-        gap=GP; tread=np.clip(.55+.5*np.interp(SS,fine,WN[0])+.45*np.interp(SS,fine,WN[1])*np.sin(DD*9+1)-3.2*np.abs(DD+.03*np.interp(SS,fine,WN[2])),0,1); RG=RG*(1-.62*tread); T_=T_*(1+.10*tread); r_=np.clip((E-gap)/.0085,0,1); edge=-(1-np.sqrt(np.clip(1-(1-r_)**2,0,1)))*.0056; stone=Z+RG*h_at(U,V)*np.clip((E-gap)/.004,.25,1)+edge
+        gap=GP; tread=np.clip(.55+.5*np.interp(SS,fine,WN[0])+.45*np.interp(SS,fine,WN[1])*np.sin(DD*9+1)-3.2*np.abs(DD+.03*np.interp(SS,fine,WN[2])),0,1); RG=1.35*RG*(1-.38*tread); T_=T_*(1+.10*tread); r_=np.clip((E-gap)/.0085,0,1); edge=-(1-np.sqrt(np.clip(1-(1-r_)**2,0,1)))*.0056; stone=Z+RG*h_at(U,V)*np.clip((E-gap)/.004,.25,1)+edge
         lng=np.minimum(abs(DD-lim[1]),abs(DD-lim[2])); n1=np.interp(SS,fine,soft(len(fine),40,340)); n2=np.interp(SS,fine,soft(len(fine),6,341)); fill=np.where(lng<.016,-.0030+.0010*n1+.0006*n2,-.0100)+R.normal(0,.00022,SS.shape); wide=np.where(lng<.016,.0062,gap); J_=(E<wide); low=np.where(E<wide,np.minimum(fill,stone),stone); low=np.where((lng<.016)&J_,fill,low); low=np.where((E<gap)&(lng>=.016),fill,low)
         P=c.at(SS.ravel(),DD.ravel()).reshape(SS.shape+(3,)); P[...,2]+=low; du=np.gradient(P,axis=1); dv=np.gradient(P,axis=0); N=np.cross(dv,du); N*=np.sign(N[...,2:]); N=unit(N)
         for mat,sel in (('n33_stone',~J_),('soil',J_)):
@@ -81,9 +81,9 @@ def strips():
     class Bed(S.Bed): pebbles=ns['pebbles']
     for v in range(6):      # a b c: right side, heaped up to the edge; d e f: left side, a hollow along the kerb
         rs=RNG(3350+v); b=Bed(rs); LF,LC=leaf_kinds(True),leaf_kinds(False); lo=v>2; b.soil(-.040 if lo else -.030)
-        b.pebbles((9,5,14,7,12,4)[v],PAVE+.03,.15,mean=.066,level=.004); b.pebbles(470,PAVE+(.026 if lo else .012),.16,mean=.040,level=-.010 if lo else .002); b.pebbles((520,380,660,450,600,340)[v],PAVE+(.020 if lo else .010),.17,mean=.027,level=-.014 if lo else -.002); b.pebbles((330,210,420,260,380,190)[v],PAVE+.010,.17,mean=.016,level=-.022 if lo else -.010)
+        b.pebbles((6,3,9,4,8,2)[v],PAVE+.03,.15,mean=.056,level=.004); b.pebbles(620,PAVE+(.026 if lo else .012),.16,mean=.033,level=-.010 if lo else .002); b.pebbles((700,520,860,600,800,460)[v],PAVE+(.020 if lo else .010),.17,mean=.023,level=-.014 if lo else -.002); b.pebbles((430,300,520,340,480,260)[v],PAVE+.010,.17,mean=.0145,level=-.022 if lo else -.010)
         U=lambda k:np.c_[rs.uniform(-EX,EX,k),rs.uniform(PAVE,.14,k)]; b.crumbs(30,U); n=(5,2,8,3,6,2)[v]; b.leaves(n,U,LF,size=(.030,.060),press=.72,share=[('dry_pale',.25),('dry_tan',.4),('dry_grey',.35)]); b.twig((1,0,2,1,0,2)[v],U); nm=b.m.names.index('pebble'); OS.tone(b.m,nm,rs,(.42,.42,.44)); shiny(b.m,nm,rs); wood.heal(b.m); b.done('strip_t33_'+'abcdef'[v],damp=2.8,leaves=n)
-def shiny(m,nm,rs,share=.16):
+def shiny(m,nm,rs,share=.09):
     """a few stones are polished: they answer the lamp with a point of light"""
     if 'pebble_smooth' not in m.names: m.names.append('pebble_smooth')
     k=m.names.index('pebble_smooth'); B=m.b['solid']
@@ -110,13 +110,6 @@ def beds(c,qa,qb):
 def lantern(c,q=10.87,x=757.5,y=325.5,yaw=25.5):
     """place of the shared lantern (props/lantern_black) in photograph 33: its feet on pixel (x, y), q metres before the camera, turned by yaw against the line of sight"""
     D=np.arange(-.8,.1,.002); d=float(np.interp(x,c.see(c.at(np.full(len(D),q),D)+(0,0,1.5))[0][:,0][::-1],D[::-1])); z=np.linspace(1.,1.9,181); P=np.repeat(c.at(q,d),181,0); P[:,2]+=z; h=float(np.interp(-y,-c.see(P)[0][:,1],z)); p=c.at(q,d)[0]+(0,0,h+.352); to=c.C.p[:2]-p[:2]; M=place(tuple(p),math.atan2(to[1],to[0])+math.radians(45-yaw)); u=c.see((np.array([(0,0,-.086,1),(0,0,-.352,1),(.151,.151,-.135,1),(-.151,-.151,-.135,1),(.151,-.151,-.135,1),(-.151,.151,-.135,1)])@M.T)[:,:3])[0]; print('lantern at s %.2f d %.2f, feet %.2f m above the way; pixels roof %.0f feet %.0f, roof from %.0f to %.0f'%(c.sc-q,d,h,u[0,1],u[1,1],u[2:,0].min(),u[2:,0].max())); return M
-def lamp():
-    """the shared lantern (props/lantern_black) with an open base: photograph 33 shows a pool of light straight below it, about 27 degrees to all sides, which a closed base cannot give. The paper is brightest in front of the bulb"""
-    for v in ('on','off'):
-        m=Mesh.load(GEO+'/props/lantern_black_%s.npz'%v); B=m.b['solid']; p,T=B['pos'][0],B['tri'][0]; mi=B['mat'][0][:,0]; c=p[T]; base=(mi[T[:,0]]==m.names.index('wood_dark'))&(c[...,2].max(1)<-.302)&(np.abs(c[...,:2]).max((1,2))<.0685); assert 0<base.sum()<200; B['tri'][0]=T[~base]
-        if v=='on':
-            g=B['glow'][0].copy(); w=(g[:,0]>.01)&(np.abs(p[:,:2]).max(1)>.06); u=np.abs(p[:,:2]).min(1); r2=(u/.034)**2+((p[:,2]+.232)/.030)**2; g[w,0]*=.42+1.9*np.exp(-r2[w]); B['glow'][0]=g
-        save('props/lantern_black_open_'+v,m); print('lantern, open base: %d triangles of the board taken out'%base.sum())
 def stone():
     """granite dressed with the bush hammer, as raking light shows it: pits of 4 to 14 mm side by side, 0.5 to 2 mm deep, worn ridges between them, mica and quartz -> tex/n33_stone_(a|n|r|h).png, 1.2 m square"""
     from PIL import Image; from scipy.ndimage import gaussian_filter as gf; n=2048; px=1.2/n; R=np.random.default_rng(3390); N=lambda s:(lambda q:q/q.std())(gf(R.normal(0,1,(n,n)).astype('f4'),s/px,mode='wrap')); h=np.zeros((n,n),'f4'); dens=np.clip(1+.45*N(.05),.25,1.8)
@@ -125,12 +118,12 @@ def stone():
         if R.random()*1.8>dens[y,x]: continue
         a=np.clip(.0023*np.exp(R.normal(0,.42)),.0011,.0062); b=a*R.uniform(.55,1.); t=R.uniform(0,np.pi); d=(a/.0023)**.8*.00075*np.exp(R.normal(0,.45)); k=int(a*3/px)+1; u=np.arange(-k,k+1); U,V=np.meshgrid(u*px,u*px); p,q=(U*np.cos(t)+V*np.sin(t))/a,(-U*np.sin(t)+V*np.cos(t))/b; g=np.exp(-.5*(p*p+q*q)**1.25); iy,ix=np.ix_((y+u)%n,(x+u)%n); h[iy,ix]=np.minimum(h[iy,ix]-.25*d*g,-d*g+.25*h[iy,ix])
     pit=np.clip(-h/.0016,0,1); b=N(.0042)*.75+N(.0021)*.48+N(.0095)*.85; k=1.5; b=-np.log1p(np.exp(-k*(b-.25)))/k; h=h+b*.00092+N(.0010)*.00009+N(.03)*.0003; pit=np.clip(pit+np.clip((-b-1.1)/1.6,0,1),0,1); z=gf(h,.8,mode='wrap'); gy,gx=np.gradient(np.pad(z,1,mode='wrap'),px); gx,gy=gx[1:-1,1:-1],gy[1:-1,1:-1]; nn=np.dstack([-gx,gy,np.ones_like(gx)]); nn/=np.linalg.norm(nn,axis=2,keepdims=True)
-    f1=N(.0011); f2=N(.0016); c=.235*(1+.05*N(.10)+.06*N(.02))*(1-.55*pit**1.3); c=c*np.where(f1>1.75,.62,1)*np.where(f2>1.6,1.25,1)*(1+.10*N(.0007)); c=np.dstack([c*1.02,c,c*.97]); s=np.clip(c,0,1); s=np.where(s<=.0031308,s*12.92,1.055*s**(1/2.4)-.055); ro=np.clip(.86+.05*N(.004)+.10*pit,.5,1); ro=np.where(N(.0012)>2.9,.3,ro); u8=lambda x:(np.clip(x,0,1)*255+.5).astype('u1')
+    f1=N(.0011); f2=N(.0016); c=.36*(1+.05*N(.10)+.06*N(.02))*(1-.55*pit**1.3); c=c*np.where(f1>1.75,.62,1)*np.where(f2>1.6,1.25,1)*(1+.10*N(.0007)); c=np.dstack([c*1.02,c,c*.97]); s=np.clip(c,0,1); s=np.where(s<=.0031308,s*12.92,1.055*s**(1/2.4)-.055); ro=np.clip(.78+.05*N(.004)+.12*pit,.5,1); ro=np.where(N(.0012)>2.9,.3,ro); u8=lambda x:(np.clip(x,0,1)*255+.5).astype('u1')
     np.save(DATA+'/n33_stone_h.npy',z.astype('f4'))
     for m,a in (('a',u8(s)),('n',u8(nn*.5+.5)),('r',u8(ro)),('h',u8((z-z.min())/np.ptp(z)))): Image.fromarray(a).save(TEX+'/n33_stone_%s.png'%m)
     print('stone: slope %.2f, pits %.2f'%(np.hypot(gx,gy).mean(),(pit>.3).mean()))
 TILE=.95      # metres on the ground for one picture of the stone
-STONE=dict(tile=[TILE,TILE],a='n33_stone_a.png',n='n33_stone_n.png',r='n33_stone_r.png',h='n33_stone_h.png',porous=.6,moss=0.,dirt=0.,micro=0.,macro=.5,vary=.4,n_gain=1.,ior=1.38)      # dry, dusty: at a grazing angle hardly any light is thrown forward, only single crystals shine
+STONE=dict(tile=[TILE,TILE],a='n33_stone_a.png',n='n33_stone_n.png',r='n33_stone_r.png',h='n33_stone_h.png',porous=.6,moss=0.,dirt=0.,micro=0.,macro=.5,vary=.4,n_gain=1.,ior=1.45)      # dry, dusty: at a grazing angle hardly any light is thrown forward, only single crystals shine
 def sheet():
     """own sheet with lettering: dates of the years 11 to 25, invented givers, no line in common with the other sheets"""
     import letters as L; from PIL import Image; nc,nr=12,5; w,h=192,1344; U1,U2=set(),set(); [L.dates(60,90+a,b,U1) for a,b in L.SHEETS.values()]; [L.givers(60,500+a,U2) for a,b in L.SHEETS.values()]; r=np.random.default_rng(3333); Y='五 六 八 十 十二 十四 十一 十三 十五 十六 十八 二十 二十二 二十四 二十五'.split(); D_=[]; free={'平成'+y+'年'+m.replace('初午','二月初午') for y in Y for m in L.MON if '平成'+y+'年'+m not in U1}; assert len(free)>=60,'no dates left that the other sheets do not use'      # the first six years stand on no other sheet
@@ -150,8 +143,8 @@ def entries(f,new):
 def materials():
     """surfaces of this stretch: made from the shared paints, with a clear varnish over them (render/mats.py varnish())"""
     J=json.load(open(TEX+'/materials.json')); new={'n33_stone':dict(STONE,note='paving of the left row, s 17 to 35: dressed with the bush hammer, dry')}; cut=lambda q,*k:{a:b for a,b in q.items() if a not in k}
-    for a in ('new','mid','old'): new['shu_t_'+a]=dict(J['shu_'+a],varnish=dict(ripple=.7),note='shu_%s under clear varnish'%a)
-    new['n33_dull']=dict(cut(J['shu_mid'],'n','r','note'),coat=0.,rough=.5,macro=0.,dirt=0.,moss=0.); new['n33_gloss']=dict(new['n33_dull'],varnish=dict(ripple=.35,rough=.20,base=.9,ior=2.,relief=0.)); new['sumi_t_foot']=dict(cut(J['sumi_foot'],'note'),coat=.5,coat_rough=.05); new['pebble_smooth']=dict(cut(J['pebble'],'r','note'),rough=.22,coat=.5,coat_rough=.12); entries('materials.json',new); entries('signs.json',dict(donor_33=SIGN)); print('surfaces',list(new))
+    for a in ('new','mid','old'): new['shu_t_'+a]=dict(J['shu_'+a],varnish=dict(ripple=.42,gloss=[.018,.048],base=.15,rough=.42),note='shu_%s under clear varnish'%a)
+    new['n33_dull']=dict(cut(J['shu_mid'],'n','r','note'),coat=0.,rough=.5,macro=0.,dirt=0.,moss=0.); new['n33_gloss']=dict(new['n33_dull'],varnish=dict(ripple=.35,rough=.20,base=.9,ior=2.,relief=0.)); new['sumi_t_foot']=dict(cut(J['sumi_foot'],'note'),coat=.5,coat_rough=.05); new['pebble_smooth']=dict(cut(J['pebble'],'r','note'),rough=.30,coat=.35,coat_rough=.14); entries('materials.json',new); entries('signs.json',dict(donor_33=SIGN)); print('surfaces',list(new))
 if __name__=='__main__':
     w=sys.argv[1:] or ['stone','sheet','strips','materials']; c=load()
     if 'sheet' in w: sheet()

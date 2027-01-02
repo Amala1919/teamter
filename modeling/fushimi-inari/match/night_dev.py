@@ -12,7 +12,7 @@ def halo(a,o):
 def veil(a,o):
     """light that spills in the lens: every point of the picture that is brighter than the film can hold gives a soft skirt and a wide weak haze, wherever it lies; no places are named"""
     w=a.shape[1]; k=w/1280; l=a.mean(2); wl=o['white']; over=np.minimum(a,wl*o['cap2'])*np.clip((l-wl*.8)/wl,0,1)[...,None]; return a+sum(c*np.stack([gf(over[...,i],s*k) for i in range(3)],-1) for s,c in ((4.,o['v1']),(11.,o['v2']),(28.,o['v3']),(75.,o['v4'])))
-K33=dict(mix=(.60,.34,.06),b1=.05,b2=.02,b3=.002,v1=.030,v2=.014,v3=.006,v4=.002,white=.04,cap2=25.,s1=3.6,s2=18.,blur=.42,sharp=.55,noise=.0033,ns=.62,clar=0.,toe=.006,burn=0.)
+K33=dict(mix=(.60,.34,.06),b1=.05,b2=.02,b3=.002,v1=.045,v2=.045,v3=.040,v4=.010,white=.04,cap2=25.,s1=3.6,s2=18.,blur=.42,sharp=.55,noise=.0033,ns=.62,clar=0.,toe=.006,burn=0.,own_white=1)      # own_white=0: level of white as given, as in the first picture qt_33
 def rising(x,q,top=3.,n=41,sig=5,st=3,sm=1.2):
     """the one rising curve that leads from light (log2) to the grey of the photograph, from both pictures blurred"""
     xs,ys=gf(x,sig)[::st,::st].ravel(),gf(q,sig)[::st,::st].ravel(); e=np.unique(np.quantile(xs,np.linspace(0,1,n))); i=np.clip(np.digitize(xs,e)-1,0,len(e)-2); J=[j for j in range(len(e)-1) if (i==j).any()]; X=np.array([np.median(xs[i==j]) for j in J]); Y=np.array([np.median(ys[i==j]) for j in J])
@@ -25,7 +25,7 @@ def burn(a,o):
     """the foreground burnt in, as a photographer does it in the darkroom: one smooth gradient from the middle of the picture to its lower border, the same over the whole width, following no object; never more than 30 % of the light"""
     h=a.shape[0]; t=np.clip((np.arange(h)/h-.50)/.50,0,1); t=t*t*(3-2*t); return a*(1-min(o.get('burn',0.),.30)*t)[:,None,None]
 def mono(a,o,X=None,Y=None,fit=None):
-    a=burn(veil(halo(a,o),o),o) if X is None else burn(veil(halo(a,o),dict(o,white=2**np.interp(.965,Y,X))),o);      # white = the light the film can just hold
+    a=burn(veil(halo(a,o),o),o) if X is None or not o['own_white'] else burn(veil(halo(a,o),dict(o,white=2**np.interp(.965,Y,X))),o);      # white = the light the film can just hold
     l=np.maximum(a@np.array(o['mix']),1e-9); x=np.log2(l)
     if fit is not None: X,Y=rising(x,fit)
     y=np.interp(x,X,Y); return y,X,Y

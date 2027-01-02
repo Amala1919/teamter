@@ -2,13 +2,13 @@
 How to make it again:
   1. sheets of the three posts: night_post.py   (camera and posts: night18.json; measured peak 3.3 GB, asks the memory desk itself)
   2. shared model: torii/tunnels.py and nature/place.py (they call night_stretch.posts18() and leaves(); HILL s 114)
-  3. render: night_flash.py <folder> w=1707 spp=96 tl=768 thr=.01 gb=.. threads=4 name=m_qt_18   (w = long side)
+  3. render: night_flash.py <folder> w=1707 spp=96 tl=768 thr=.01 gb=4.6 threads=4 name=m_qt_18   (w = long side; measured peak 3.92 GB; 32 minutes with another job beside it)
   4. develop: night_dev.py m_qt_18 <folder>/m_qt_18.npy <out.jpg> fit
-Options: w spp threads tl gb thr box sky late (sky behind the leaves) trees (radius) crowns=1 (the leaves of that evening in front of the sky) sun (plain light, only for looking) dn.
-Of this picture only: lens, flash, a trace of evening sky, with crowns=1 the crowns in front of it, development.
+Options: w spp threads tl gb thr box sky late (sky behind the leaves) trees (radius) crowns=0 (without the leaves of that evening in front of the sky) sun (plain light, only for looking) dn.
+Of this picture only: lens, flash, a trace of evening sky, the crowns in front of it (canopy(): the sky of the shared model is too open on the right and its wood too closed on the left), development.
 Learnt: no noise filter and the relief of the posts in 16 bits; eight bits and the filter drew contour lines into the flash spot. Names on the posts are invented and stand in none of the lists of torii/letters.py."""
 import sys,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H,H+'/../render',H+'/../torii',H+'/..',H+'/../site']; from seat import seat
-k=dict(spp=32,w=900,thr=.02,threads=2,tl=1024,gb=4.5,box=None,sky=.0001,name='m_qt_18',fx=.012,fz=.008,trees=16.,late=.22,dn=0,clamp=.6,crowns=0,sun=0)
+k=dict(spp=32,w=900,thr=.02,threads=2,tl=1024,gb=4.5,box=None,sky=.0003,name='m_qt_18',fx=.012,fz=.008,trees=16.,late=.22,dn=0,clamp=.6,crowns=1,sun=0)
 for x in sys.argv[2:]: a,b=x.split('='); k[a]=tuple(map(float,b.split(','))) if ',' in b else b if a=='name' else float(b)
 seat(k['gb'],'night 18'); import time,resource; T0=time.time()
 import json,glob,night_post as NP,night_stretch as NS; from shots import *; from kit import unit

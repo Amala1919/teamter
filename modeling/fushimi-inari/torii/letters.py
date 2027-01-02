@@ -34,7 +34,7 @@ def column(s,w,h,top=0.,size=None,bottom=None,seed=0):
         elif c=='}': small=False
         else: items.append((c,small))
     two=lambda c: max(len(c[0]),len(c[1]))*.56+.10; H=sum(two(c) if isinstance(c,tuple) else .35 if c=='|' else .70 if sm else 1. for c,sm in items); px=min(size or w*.92,(h-top)/H*1.); y=top if not bottom else h-H*px
-    r=np.random.default_rng(seed); wg=r.normal(0,.045); drift=r.normal(0,.03)
+    r=np.random.default_rng(seed); wg=r.normal(.01,.095); drift=r.normal(0,.045)
     for c,sm in items:
         if isinstance(c,tuple):
             n_=max(len(c[0]),len(c[1])); hh=two(c)*px
@@ -107,7 +107,7 @@ if __name__=='__main__':
         if name not in want: continue
         D_,G_=TEXT[name]; S,NM,RO=blank(nr*h,nc*2*w); r=np.random.default_rng(60+sd)
         for k in range(nc*nr):
-            c,rw=k%nc,k//nc; y=(nr-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.5,.25,.25)))]; a,pa=column(D_[k]+('吉日' if r.random()<.86 else '{%s日}'%str(r.choice(['三','八','十一','十五','二十一','二十五'])))+'|'*int(r.random()<.35)+'建之',w,h*r.uniform(.72,.92),12,w*r.uniform(.60,.78),seed=3000+k+100*sd); b,pb=column(G_[k],w,h,12,w*r.uniform(.56,.92),seed=4000+k+100*sd); age=float(.78*r.beta(.75,1.6))
+            c,rw=k%nc,k//nc; y=(nr-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.40,.30,.30)))]; a,pa=column(D_[k]+('吉日' if r.random()<.86 else '{%s日}'%str(r.choice(['三','八','十一','十五','二十一','二十五'])))+'|'*int(r.random()<.35)+'建之',w,h*r.uniform(.72,.92),12,w*r.uniform(.58,.94),seed=3000+k+100*sd); b,pb=column(G_[k],w,h,12,w*r.uniform(.56,.92),seed=4000+k+100*sd); age=float(.90*r.beta(.75,1.4))
             for x,(im,p) in enumerate(((a,pa),(b,pb))): C,M_,Q=carve(im,.14/w,100+2*k+x+1000*sd,p*.14/w,.009,age); v=np.s_[y:y+C.shape[0],(2*c+x)*w:(2*c+x+1)*w]; S[v],NM[v],RO[v]=C,M_,Q
         sheet(name,S,NM,RO); print(name,G_[:4],D_[:4],flush=True)
     f=TEX+'/signs.json'; J=json.load(open(f)) if os.path.exists(f) else {}; J['honou']=dict(file='sign_honou.png',n='sign_honou_n.png',r='sign_honou_r.png',sdf=1,px=[4*N,2*N],items=it,alpha=True,rough=.2); J.update({d:dict(file='sign_%s.png'%d,n='sign_%s_n.png'%d,r='sign_%s_r.png'%d,sdf=1,px=[nc*2*w,nr*h],items={'date':dict(uv=[0,0,.5,1],w=.14,h=.98),'giver':dict(uv=[.5,0,1,1],w=.14,h=.98)},alpha=True,strips=[nc,nr],rough=.2) for d in SHEETS}); json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f)

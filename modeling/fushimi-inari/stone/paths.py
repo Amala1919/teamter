@@ -60,7 +60,7 @@ def field(name,poly,hallframe,w,l,seed,mat='q_pave',**k):
 def main():
     for i in range(4): save('stone/peb%d'%i,pebbles(.60,r=(.015,.030),seed=i))
     import importlib.util as iu; q=iu.spec_from_file_location('sitefork',HERE+'/site/fork.py'); SF=iu.module_from_spec(q); q.loader.exec_module(SF); __import__('joints').main()      # both tunnels, joints as photographed
-    import fork_stone; fork_stone.main()      # front paving, kerbs, drain and the first metres of both ways
+    import fork_stone; fork_stone.main(); __import__('joints').worn('fork_way_left',LEFT)      # front paving, kerbs, drain and the first metres of both ways
     a,b,c,d=S_(HILL,(102.3,22.2)),S_(HILL,(115.2,21.5)),S_(HILL,(72.3,33.2)),S_(HILL,(92.4,33.4)); e1,e2=S_(HILL,(84.1,33.3)),S_(HILL,(87.9,33.3))
     way('hill0',HILL,0,c,4.6,5,50); way('hill01',HILL,e1,e2,6.2,7,55); way('hill1',HILL,d,a,4.2,5,60); long_way('hill2',HILL,b,HILL.len-3.6,1.64,6,70); way('end',END,0,END.len,5.2,6,80); clear_way('end',LEFT)
     for n,s in STAIRS.items():

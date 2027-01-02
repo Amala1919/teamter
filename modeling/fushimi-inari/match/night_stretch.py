@@ -1,5 +1,5 @@
 """Photographs 33 and 18 in the shared model. Each function takes the finished list (or mesh) of a shared generator and replaces only what stands in its own metres, without drawing from anybody's random numbers:
-  torii(O_)    called by torii/tunnels.py after own.build()       33: LEFT s 18.2 to 36.5, every torii a shape of its own; 18: three thick posts with their neighbours, HILL s 123.5
+  torii(O_)    called by torii/tunnels.py after own.build()       33: LEFT s 18.2 to 36.5, every torii a shape of its own; 18: three thick posts with their neighbours, HILL s 101.7 to 114.8
   paving(m)    called by stone/joints.py for the left tunnel      cuts the stones between two joints out of geo/stone/left and lays geo/stone/left33
   strips(L)    called by nature/strips.py place()                 beds of pebbles and the litter on the stone
   props(P)     called by props/place.py                           the lantern of photograph 33, the next one behind the bend
@@ -42,8 +42,8 @@ def strips(L):
     n=len(L); L[:]=moved(L,lo-.05,hi+.05,lay,lambda e:e['geo'].startswith(('plants/strip_','plants/crumb'))); b=beds(c,qa,qb); o=litter(c); L+=b+[dict(geo='plants/litter_t33',m=np.c_[np.eye(3),o].round(5).ravel().tolist())]; print('beds: %d own pieces, %d before, %d now'%(len(b),n,len(L))); return L
 def props(P):
     """takes the lanterns between s 16 and 44 down and hangs up the one of photograph 33 and the next one below it. None between s 25 and 50: in the photograph no second lamp shines on the posts and the floor near the camera"""
-    NO.lamp(); c=load(); P[:]=[e for e in P if not ('lantern_black' in e['geo'] and (lambda s,d:abs(d)<1. and 16<s<44)(*of(e)))]; L=[lantern(c)]; s=16.3; p,t=LEFT.at(s,-.42); q,_=LEFT.at(s); L.append(place((*p[0],float(ground(q)[0])+1.835),math.atan2(t[0,1],t[0,0])+math.radians(48.)))
-    for M in L: P.append(dict(geo='props/lantern_black_open_off',m=np.asarray(M)[:3].round(5).ravel().tolist(),lit='props/lantern_black_open_on',dry=0))
+    c=load(); P[:]=[e for e in P if not ('lantern_black' in e['geo'] and (lambda s,d:abs(d)<1. and 16<s<44)(*of(e)))]; L=[lantern(c)]; s=16.3; p,t=LEFT.at(s,-.42); q,_=LEFT.at(s); L.append(place((*p[0],float(ground(q)[0])+1.835),math.atan2(t[0,1],t[0,0])+math.radians(48.)))
+    for M in L: P.append(dict(geo='props/lantern_black_off',m=np.asarray(M)[:3].round(5).ravel().tolist(),lit='props/lantern_black_on',dry=0))
     return P
 
 # ---- 18
@@ -53,7 +53,7 @@ def frame18():
     import night_post as P; p,d=HILL.at(S18); dn=-d[0]; left=A(-dn[1],dn[0]); a=math.atan2(dn[1],dn[0])+ROW; fy=A(math.cos(a),math.sin(a)); fx=A(fy[1],-fy[0]); q=p[0]+left*1.28-fx*P.POST['p1'][0]-fy*P.POST['p1'][1]; h=RING-P.hit((1122,1556),'p3')[1]; x3=q+fx*P.POST['p3'][0]+fy*P.POST['p3'][1]; z=float(ground(HILL.at(float(HILL.sd([x3])[0][0]))[0])[0]); return np.r_[q,z+h],np.c_[np.r_[fx,0],np.r_[fy,0],[0,0,1.]],h
 def collar(m,x,z,seed):
     """cast ring round the foot, a second wider one below it in the soil; no black foot on these posts"""
-    from kit import lathe; R_=np.random.default_rng(1870+seed); t=tuple(np.array([.42,.39,.33])*np.exp(R_.normal(0,.12))); k=np.exp(R_.normal(0,.02)); M=move(x,0,z); lathe(m,[(.190*k,-.30),(.189*k,-.05),(.184*k,-.022),(.172*k,-.006),(.155,.001),(.12,.003)],'footing',n=64,M=M,tint=t,size=(1.3,1.5)); lathe(m,[(.25,-.5),(.25,-.19),(.243,-.165),(.225,-.150),(.18,-.146)],'footing',n=64,M=M,tint=t,size=(1.5,1.5))
+    from kit import lathe; R_=np.random.default_rng(1870+seed); t=tuple(np.array([.20,.18,.15])*np.exp(R_.normal(0,.12))); k=np.exp(R_.normal(0,.02)); M=move(x,0,z); lathe(m,[(.190*k,-.30),(.189*k,-.05),(.184*k,-.022),(.172*k,-.006),(.155,.001),(.12,.003)],'footing',n=64,M=M,tint=t,size=(1.3,1.5)); lathe(m,[(.25,-.5),(.25,-.19),(.243,-.165),(.225,-.150),(.18,-.146)],'footing',n=64,M=M,tint=t,size=(1.5,1.5))
 def face(m,Mi,C0,R3,n,names):
     """painted front of a post: sheets of night_post.py laid round it, in the frame of its torii"""
     import night_post as P; x,y,lx,ly=P.POST[n]
@@ -69,6 +69,9 @@ def posts18(O_):
         if isinstance(n,str):      # the three in front: cones that lie just inside the painted faces
             r=P.R0*(1+P.TAPER*h)-.0006; m=torii(r=r,W=W,H=Ht+R_.normal(0,.03),sleeve=0.,nuki=.50,ring=0.,lean=0.,big=True,over=.55,rise=.085,paint='shu_new' if j<2 else 'shu_old',ho=j,seed=1820+j,front=False,plaque=True,tint=(.97,.97,.97),beam='shu_beam',taper=Ht*P.R0*P.TAPER/r,nz=24); x,y,lx,ly=P.POST[n]; l=(M[:3,:3].T@(R3@A(lx,ly,0.)))[:2]; import wear; wear.lean(m,W,(0.,0.),tuple(l),z0=float(C0[2]-z)); face(m,np.linalg.inv(M),C0,R3,n,('p1','p1u') if n=='p1' else (n,)); [collar(m,s*W/2,RING+(0. if s>0 else R_.normal(0,.01)),2*j+(s>0)) for s in (-1,1)]
         else: m=torii(r=.135*R_.uniform(.97,1.05),W=W+R_.normal(0,.03),H=Ht+R_.normal(0,.05),sleeve=.50+R_.normal(0,.02),nuki=.50,ring=.13,lean=.020,big=True,over=.55,rise=.085,paint=('shu_mid','shu_new','shu_old')[j%3],ho=j,seed=1820+j,plaque=True,tint=tuple(np.ones(3)*(1+R_.normal(0,.06))),beam='shu_beam' if j%2 else ('shu_mid','shu_new','shu_old')[j%3],moss=1.2)
+        if not isinstance(n,str):      # old cement, dark with algae like the collars in front
+            for B in m.b.values():
+                for q in range(len(B['pos'])): k=np.asarray(B['mat'][q])[:,0]==(m.names.index('footing') if 'footing' in m.names else -1); B['tint'][q]=np.where(k[:,None],np.asarray(B['tint'][q])*.40,B['tint'][q])
         check(m,g); save('torii/'+g,m); O_.append(dict(geo='torii/'+g,m=M[:3].round(5).ravel().tolist(),ins=j,line='b',s=round(of(dict(m=M[:3].ravel()),HILL)[0],2)))
     print('photograph 18: %d own thick torii from s %.1f to %.1f on HILL, shared ones taken out %d; camera %.2f m above the way'%(len(L),lo,hi,gone,h))
 def dry():

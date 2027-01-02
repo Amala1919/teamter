@@ -132,10 +132,10 @@ def hanging(on=False):
         q=Mesh(); y=-a0+.0030; block(q,(-w,y,z0),(w,y+.008,zp0),K,bev=.001)
         for z_,h_ in ((z0,.005),(zp0-.006,.006),(zp1,.0035),(zt-.004,.004)): block(q,(-w,y-.0018,z_),(w,y+.010,z_+h_),K,bev=.0008)
         plate(q,fret,.004,K,bev=.0004,seg=1,M=move(0,y+.006,f0)@turn('x',90)); plate(q,ap,.0045,K,bev=.0008,seg=1,M=move(0,y+.0065,z0)@turn('x',90)); plate(q,lattice,.0016,'paper',bev=0,M=move(0,y+.0042,zm)@turn('x',90),back=False,**GO)
-        x=np.linspace(-pw/2,pw/2,9); z=np.linspace(zm-ph/2,zm+ph/2,9); P=np.stack(np.meshgrid(x,z),-1); dirt=1.22-.42*np.exp(-((ph/2-np.abs(P[...,1]-zm))/.010))-.10*R.random(P.shape[:2]); N=(0,-1,0); q.add('solid',np.stack([P[...,0],np.full(P.shape[:2],y+.0050),P[...,1]],-1).reshape(-1,3),grid_tri(9,9),np.stack([P[...,0]+k*.31,P[...,1]],-1).reshape(-1,2),'paper',nrm=N,tint=np.array(WARM)*np.ones((81,1)) if on else dirt.reshape(-1,1)*A(.52,.495,.49),glow=.42 if on else 0)
+        x=np.linspace(-pw/2,pw/2,9); z=np.linspace(zm-ph/2,zm+ph/2,9); P=np.stack(np.meshgrid(x,z),-1); dirt=1.22-.42*np.exp(-((ph/2-np.abs(P[...,1]-zm))/.010))-.10*R.random(P.shape[:2]); N=(0,-1,0); q.add('solid',np.stack([P[...,0],np.full(P.shape[:2],y+.0050),P[...,1]],-1).reshape(-1,3),grid_tri(9,9),np.stack([P[...,0]+k*.31,P[...,1]],-1).reshape(-1,2),'paper',nrm=N,tint=np.array(WARM)*np.ones((81,1)) if on else dirt.reshape(-1,1)*A(.52,.495,.49),glow=(.42*(.42+1.9*np.exp(-(P[...,0]/.034)**2-((P[...,1]-zm-.006)/.030)**2))).reshape(-1,1) if on else 0)
         b.join(q,turn('z',90*k))
-    block(b,(-w,-w,z0+.002),(w,w,z0+.006),'wood_dark',bev=.001,tint=(.8,.7,.55)); m.join(bend(b,sc))
-    if on: lathe(m,[(0,0),(.012,.006),(.016,.022),(.010,.040),(0,.045)],'paper',at=(0,0,z0+.045),n=16,glow=2.5,tint=WARM)
+    plate(b,box(-w,-w,w,w).difference(Point(0,0).buffer(.045,16)),.004,'wood_dark',bev=.0006,seg=1,M=move(0,0,z0+.002),tint=(.8,.7,.55)); m.join(bend(b,sc))      # base board with a round hole: in photograph 33 the lamp throws a narrow pool of light straight down
+    if on: lathe(m,[(0,0),(.012,.006),(.016,.022),(.010,.040),(0,.045)],'paper',at=(0,0,z0+.065),n=16,glow=1.75,tint=WARM)
     # roof: low, hardly hollow; soffit of boards, black eaves, a copper edge, bars on the hips
     e=.1190; zr=.2590; ze=zt+.0060; top=lambda s:ze+.0130+(zr-ze-.0130)*(1-s); lift=lambda u,s:.0030*np.abs(u)**3.2*s**4; n=12; B=Mesh(); u=np.linspace(-1,1,17); DUST=lambda P:(1+.18*wave(P,31,.05)+.12*wave(P,32,.014))[:,None]
     def sheet_(fn,mat,tt,g,s0=1):
