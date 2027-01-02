@@ -36,14 +36,14 @@ def pedestal():
     block(m,(-.62,-.58,1.10),(.62,.58,1.27),'granite_old',.022,**g(1.05)); block(m,(-.47,-.44,1.27),(.47,.44,1.47),'granite_old',.018,**g(.95)); block(m,(-.36,-.34,1.47),(.36,.34,1.64),'granite_old',.018,**g(1.02)); lp=[(.30,1.64),(.28,1.69),(.26,1.72),(.33,1.79),(.37,1.845),(.375,1.875),(.36,1.89),(.01,1.89)]
     for (a,z0),(b,z1) in zip(lp[:-1],lp[1:]): c=lambda r,z:[(-r,-r*1.25,z),(r,-r*1.25,z),(r,r*1.25,z),(-r,r*1.25,z),(-r,-r*1.25,z)]; skin(m,np.array([c(a,z0),c(b,z1)]),'granite_old',smooth=False,**g())
     block(m,(-.24,-.32,1.89),(.24,.34,2.08),'granite_old',.02,**g(.95)); done('pedestal_tall',m)
-def great():
+def great(W=2.95,H=3.75,r0=.170,seed=3,foot=.62,name='torii_trail',zl=2.79):
     """great torii with its plaque over the steps; letters of 'offered' on the posts"""
-    m=torii(2.95,3.75,.170,True,3,.62); J=json.load(open(TEX+'/signs.json'))['honou']['items']; r=.172
+    m=torii(W,H,r0,True,seed,foot); J=json.load(open(TEX+'/signs.json'))['honou']['items']; r=r0+.002
     for s,it in ((1,'ho_1'),(-1,'no_1')):
         u0,v0,u1,v1=J[it]['uv']; th=np.linspace(-.95,.95,13); P=[];N=[]
-        for z in np.linspace(2.62,2.96,7): x0=s*(2.95/2-.045*2.95*z/3.75); P.append(np.c_[x0+(r+.002)*np.sin(th),-(r+.002)*np.cos(th),0*th+z]); N.append(np.c_[np.sin(th),-np.cos(th),0*th])
+        for z in np.linspace(zl-r0,zl+r0,7): x0=s*(W/2-.045*W*z/H); P.append(np.c_[x0+(r+.002)*np.sin(th),-(r+.002)*np.cos(th),0*th+z]); N.append(np.c_[np.sin(th),-np.cos(th),0*th])
         U,V=np.meshgrid(np.linspace(u0,u1,13),np.linspace(v0,v1,7)); m.add('sign',np.concatenate(P),grid_tri(7,13),np.c_[U.ravel(),V.ravel()],'honou',nrm=np.concatenate(N))
-    done('torii_trail',m)
+    done(name,m)
 def gatehut():
     """small gabled gate of grey wood in the corner of the wall, closed, on a granite step"""
     m=Mesh(); W=dict(mat='wood_old',tint=(.78,.66,.56)); R=np.random.default_rng(3); block(m,(-1.12,-.62,-.1),(1.12,.35,.17),'granite_rough',.02,tint=(1.,1.,.96)); block(m,(-1.3,-.95,-.1),(1.3,-.60,.06),'granite_rough',.02,tint=(.95,.95,.92))
@@ -107,14 +107,45 @@ def strips():
     """ropes between posts, full of knotted paper strips"""
     m=Mesh(); R=np.random.default_rng(9); L=2.2
     for x in (-L/2,0,L/2): block(m,(x-.04,-.04,-.1),(x+.04,.04,1.66),RED,.005); block(m,(x-.042,-.042,1.655),(x+.042,.042,1.73),'sumi',.004)
-    K=Mesh(); w,h=.016,.20; z=np.linspace(0,1,6)
-    for s in (-1,1): X=s*(.004+.016*z+.004*np.sin(z*5)); P=np.stack([np.stack([X+e*w/2,-.006-.010*np.sin(z*2.5),-.004-h*z],-1) for e in (-1,1)],1); skin(K,P,'paper',flip=True,tint=(1.1,1.1,1.08)); skin(K,P+A(0,.0012,0),'paper',tint=(.9,.9,.9))
-    block(K,(-.013,-.011,-.012),(.013,.011,.012),'paper',.004,1,tint=(1.05,1.05,1.03)); Ms=[]
+    Ks=[knot(i) for i in range(10)]; Ms=[[] for _ in Ks]
     for z_ in (1.52,1.24,.96,.68):
-        tube(m,[(-L/2,0,z_),(-L/4,0,z_-.012),(0,0,z_),(L/4,0,z_-.012),(L/2,0,z_)],.005,'rope',6)
-        for x in np.arange(-L/2+.07,L/2-.05,.027):
-            if abs(x)>.05 and R.random()<.90: Ms.append(move(x+R.normal(0,.004),R.normal(0,.003),z_-.004)@rot(R.normal(0,16)+(180 if R.random()<.4 else 0))@turn('y',R.normal(0,7))@np.diag([1,1,R.uniform(.55,1.1),1]))
-    many(m,K,Ms); done('paper_strips',m)
+        tube(m,[(-L/2,0,z_),(-L/4,0,z_-.014),(0,0,z_),(L/4,0,z_-.017),(L/2,0,z_)],.0045,'rope',8); full=np.interp(np.arange(-L/2,L/2,.01),np.linspace(-L/2,L/2,9),R.uniform(.35,1.05,9)); x=-L/2+.06
+        while x<L/2-.05:
+            if abs(x)>.055 and R.random()<full[min(len(full)-1,int((x+L/2)/.01))]: sag=-.014*np.sin(np.pi*((x%(L/2))/(L/2))); Ms[R.integers(10)].append(move(x,R.normal(0,.002),z_+sag)@rot((180 if R.random()<.45 else 0)+R.normal(0,11))@turn('y',R.normal(0,7)))
+            x+=R.uniform(.019,.040)
+    for K,M_ in zip(Ks,Ms): many(m,K,M_)
+    done('paper_strips',m)
+def ribbon(m,P,W,w,t=.0011,tint=(1,1,1)):
+    """strip of folded paper along points P, W = direction of its width at each point: two leaves that gape a little at the open edge, sharp folds at the points"""
+    P,W=np.array(P,float),unit(np.array(W,float)); T=np.gradient(P,axis=0); N=unit(np.cross(T,W)); g=np.linspace(0,1,len(P))[:,None]
+    for off,tt in ((t,1.),(-t*1.6,.93)): a=P+W*w/2+N*off; b=P-W*w/2+N*off*(1+2.2*g); S=np.stack([a,(a+b)/2+N*off*.5,b],1); skin(m,S,'paper',flip=off<0,tint=tuple(A(*tint)*tt))
+    for e,o in ((1,1),(-1,1.)): S=np.stack([P+e*W*w/2+N*t,P+e*W*w/2-N*t*1.6],1); skin(m,S,'paper',flip=e>0,tint=tuple(A(*tint)*.86))
+def knot(seed):
+    """fortune slip folded to a narrow band and tied round the rope: loop, crossing band, two unequal tails with creases"""
+    R=np.random.default_rng(900+seed); K=Mesh(); w=R.uniform(.012,.017); c=tuple(A(1.08,1.06,1.0)*R.uniform(.86,1.02)*A(1,R.uniform(.975,1.),R.uniform(.93,1.)))
+    a=np.linspace(-.35,2*np.pi-.9,11); ribbon(K,np.c_[.004*np.sin(a*.5),-.0085*np.cos(a),.0085*np.sin(a)+.001],np.tile(A(1,0,.12),(11,1)),w*1.05,tint=c); ribbon(K,[(-.009,-.0095,.007),(-.002,-.0125,.001),(.008,-.0105,-.009)],[(.5,0,.85)]*3,w*.9,tint=tuple(A(*c)*.97))
+    for s in (-1,1):
+        L=R.uniform(.045,.105); ang=math.radians(R.uniform(6,42)); d=A(s*math.sin(ang),-.10+.1*R.normal(),-math.cos(ang)); P=[A(s*.003,-.011-.002*(s>0),-.003)]; n=R.integers(3,6); W=[A(math.cos(ang),0,s*math.sin(ang))]
+        for i in range(n): ang+=math.radians(R.normal(-4,13)); tw=math.radians(R.normal(0,26)*(i+1)/n); d=unit(A(s*math.sin(ang),R.normal(-.05,.22),-math.cos(ang))); P.append(P[-1]+d*L/n); W.append(A(math.cos(ang)*math.cos(tw),math.sin(tw),s*math.sin(ang)*math.cos(tw)))
+        ribbon(K,P,W,w,tint=tuple(A(*c)*R.uniform(.95,1.02)))
+    return K
+def yard():
+    """things that lie about: rubber cable cover with the cable, drain with stone rim, loose stones at the foot of walls and kerbs"""
+    R=np.random.default_rng(12); m=Mesh()
+    for i in range(4): x=i*.90+R.normal(0,.004); y=R.normal(0,.008); g=Polygon([(-.125,0),(-.055,.028),(.055,.028),(.125,0)]); plate(m,g,.894,'sumi_old',.003,1,frame((x,y,0),(0,1,0),(0,0,1),(1,0,0)),tint=(1.25,1.22,1.18)); [block(m,(x+.03+k*.11,y+e*.088-.022,.0145),(x+.06+k*.11,y+e*.088+.022,.0185),'sumi_old',.001,1,tint=(1.4,1.38,1.3)) for k in range(8) for e in (-1,1)]
+    for s,P in ((0,[(0,0,.012),(-.25,.03,.008),(-.6,.14,.008),(-.95,.10,.008),(-1.25,.22,.008)]),(1,[(3.6,0,.012),(3.85,-.05,.008),(4.1,.05,.008),(4.5,.02,.008),(4.7,.02,.008)])): tube(m,P,.0065,'sumi',8)
+    done('cable_cover',m); m=Mesh()
+    for a,b in (((-.36,-.30),(.36,-.22)),((-.36,.22),(.36,.30)),((-.36,-.216),(-.28,.216)),((.28,-.216),(.36,.216))): block(m,(*a,-.12),(*b,.006),'granite_old',.008,2,tint=tuple(A(.95,.94,.9)*R.uniform(.85,1.05)),size=(1.6,1.3))
+    block(m,(-.28,-.22,-.14),(.28,.22,-.11),'sumi_old',0,tint=(.4,.4,.4)); [bar(m,(x,-.217,-.006),(x,.217,-.006),.010,.022,'iron',b=.002,tint=(1.1,.95,.8)) for x in np.arange(-.26,.27,.030)]; [bar(m,(-.275,y,-.010),(.275,y,-.010),.008,.014,'iron',b=.002,tint=(1.1,.95,.8)) for y in (-.10,.10)]; done('drain',m)
+    from scipy.spatial import ConvexHull
+    def stone(r): q=unit(R.normal(0,1,(16,3)))*A(1,R.uniform(.65,.95),R.uniform(.4,.7)); h=ConvexHull(q); return q*r,h
+    def scatter(name,P_,K,wid,c=A(*O)):
+        m=Mesh()
+        for i in range(K):
+            s_=R.uniform(0,P_.len) if R.random()<.5 else (P_.len*((i*7919%23)/23)+R.normal(0,.25))%P_.len; p,t,nr=P_.at(np.array([s_])); d=abs(R.normal(0,wid))+.015; q,h=stone(np.clip(np.exp(R.normal(np.log(.012),.5)),.005,.045)); xy=p[0][:2]+nr[0][:2]*d; z=float(ground([xy])[0]); col=tuple(A(1.,.97,.92)*R.uniform(.6,1.25)); a=R.uniform(0,6.28); rot_=A((math.cos(a),-math.sin(a),0),(math.sin(a),math.cos(a),0),(0,0,1)); q=q@rot_.T+A(*xy,z+.35*np.abs(q[:,2]).max())-c
+            for f_ in h.simplices: v=q[f_]; n=np.cross(v[1]-v[0],v[2]-v[0]); v=v if n@(v.mean(0)-q.mean(0))>0 else v[::-1]; n=np.cross(v[1]-v[0],v[2]-v[0]); m.add('solid',v,[(0,1,2)],v[:,:2],'granite_old',nrm=tuple(n/np.linalg.norm(n)),tint=col)
+        done(name,m)
+    scatter('stones_wall',WALL,420,.10); scatter('stones_open',Path([(252.3,-61.9),(252.3,-76.0),(259.5,-87.6)],0.),150,.5)
 def stall():
     """tent with its tables: red and brown, boxes, cards, trays with tablets"""
     m=tent(); R=np.random.default_rng(4); m.join(table(1.8,.62,.72),move(-1.45,-1.15,0)); m.join(table(1.8,.60,.66,RED,(1,1,1)),move(.55,-1.22,0)@rot(2)); m.join(table(1.8,.62,.72),move(-.3,1.05,0)@rot(180)); m.join(table(1.5,.45,.40,'wood_dark',(1.2,1.,.9),low=False),move(2.0,.2,0)@rot(88)); tb=[fox_tablet(i) for i in range(3)]
@@ -193,6 +224,8 @@ def places():
     """where everything stands"""
     R_=np.random.default_rng(3); Ow=move(*O)
     for n in ('wall_square','bank_square','wall_west','bank_west','trail','bank_trail'): put('precinct/'+n,Ow)
+    for n in ('stones_wall','stones_open'): put('precinct/'+n,Ow)
+    put('precinct/cable_cover',spot(264.35,-82.9,-82.,dz=.0)); put('precinct/drain',spot(274.35,-71.3,90.,dz=.0)); put('props/broom_dustpan',spot(269.45,-84.64,180.))
     put('precinct/sanctuary',H); put('precinct/gatehut',spot(276.35,-61.45,-90.,60.)); put('precinct/ema_rack_long',spot(271.4,-60.75,0.,60.))
     for i,y in enumerate((-58.95,-57.75,-56.6,-55.45,-54.3,-53.15,-52.0,-50.85)):
         x,z=float(cx(y)),float(ty(y))
@@ -204,16 +237,17 @@ def places():
     for a,b in ((-4.0,-1.35),(-1.35,1.35)):
         for x in np.arange(a+.28,b-.2,.36): q=spot(265.9,-86.5,180.,60.)@A(x,-1.90,2.14,1); put('props/chochin_off',place(q[:3],math.radians(180+R_.normal(0,6)),.62),lit='props/chochin_on')
     put('props/temizu',spot(262.4,-61.35,0.,60.))
-    for x,y,a in ((268.2,-61.2,0),(269.9,-85.9,176),(271.7,-86.1,182)): put('props/bench',spot(x,y,a,60.))
-    for x,y,a,g in ((252.2,-64.6,80,'lantern_stone_off'),(252.0,-75.0,96,'lantern_stone_off'),(274.9,-65.6,-90,'lantern_stone_old_off'),(274.9,-69.4,-88,'lantern_stone_off'),(275.0,-73.3,-92,'lantern_stone_old_off')): put('props/'+g,spot(x,y,a,60.))
+    for x,y,a in ((268.2,-61.2,0),(271.5,-85.6,176)): put('props/bench',spot(x,y,a,60.))
+    for x,y,a,g in ((252.0,-75.0,96,'lantern_stone_b_off'),(274.9,-65.6,-90,'lantern_stone_old_off'),(274.9,-69.4,-88,'lantern_stone_off'),(275.0,-73.3,-92,'lantern_stone_old_b_off')): put('props/'+g,spot(x,y,a,60.))
     F=[(250.6,-76.0),(254.2,-77.1),(257.9,-78.7),(258.7,-83.0),(259.4,-87.7),(261.3,-88.1)]      # wooden fence along the drop
     for a,b in zip(F[:-1],F[1:]):
         a,b=A(*a),A(*b); L=np.linalg.norm(b-a); n=max(1,int(round(L/1.8))); an=math.atan2(b[1]-a[1],b[0]-a[0])
         for i in range(n): c=a+(b-a)*(i+.5)/n; put('precinct/fence_wood',place((*c,60.),an)@np.diag([L/n/1.8,1,1,1]))
+    ferns('precinct/bank_west',O,16,3); ferns('precinct/bank_trail',O,14,4)
     put('precinct/fence_wood_post',place((*F[-1],60.))); rs=np.random.default_rng(21)      # ferns out of the joints
     for i in range(46): s=rs.uniform(.5,WALL.len-.5); p,d,n=WALL.at(A(s)); z=rs.uniform(.25,float(tw(s))-.3); q=p[0]+n[0]*(.05-.10*z); put('plants/fern_%s'%'abcd'[int(rs.integers(4))],place((*q,60+z-.05),math.atan2(n[0,1],n[0,0])+math.pi/2+rs.normal(0,.3),rs.uniform(.22,.48))@turn('x',-28))
     f=OUT+'/place_precinct.json'; old=[e for e in (json.load(open(f)) if os.path.exists(f) else []) if e.get('by')!='square']; [e.update(by='square') for e in PL]; json.dump(old+PL,open(f,'w')); miss={e['geo'] for e in PL if not os.path.exists(GEO+'/%s.npz'%e['geo'])}; print('placed',len(PL),'missing',miss)
-ALL=dict(walls=walls,west=west,trail=trail,pedestal=pedestal,great=great,gatehut=gatehut,emarack=emarack,omokaru=omokaru,strips=strips,stall=stall,house=house,sanctuary=sanctuary,boards=boards,small=lambda:done('torii_small',torii(2.5,2.55,.105,False,5,.42)))
+ALL=dict(yard=yard,walls=walls,west=west,trail=trail,pedestal=pedestal,great=great,first=lambda:great(3.05,4.85,.225,8,.80,'torii_first',3.62),gatehut=gatehut,emarack=emarack,omokaru=omokaru,strips=strips,stall=stall,house=house,sanctuary=sanctuary,boards=boards,small=lambda:done('torii_small',torii(2.5,2.55,.105,False,5,.42)))
 if __name__=='__main__':
     for n in (WHO or list(ALL)):
         if n in ALL: ALL[n]()

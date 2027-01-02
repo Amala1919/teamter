@@ -33,6 +33,7 @@ def torii7(w,lean,hn,r=.0715,sl=(.5,.5),post=('shu_mid','shu_mid'),beam='shu_bea
     beam_(-xt-over[1],xt+over[1],.045,hs,hs+HS,beam,ub[1],bow=lambda x:lift(x)*.45,slant=.20,size=(1,1)); beam_(-xt-over[2],xt+over[2],RD,hs+HS+.0015,hs+HS+HR,CAP,0.,(1,1,1) if CAP=='q7_cap' else (.50,.50,.52),.006,lambda x:lift(x),.55,ks=61,size=(1.4,1))
     for q,(s,e) in enumerate(((-1,-1),(-1,1),(1,-1),(1,1))):      # wedges: thin end in, thick end out
         if wedge[q]: x0=s*xn+e*rz(hn)*.97; a=.105*wedge[q]; g=Polygon([(x0,0),(x0+e*a,0),(x0+e*a*1.03,.047),(x0,.022)]); plate(m,g if g.exterior.is_ccw else Polygon(list(g.exterior.coords)[::-1]),.036,post[0],bev=.002,M=move(0,.018,hn+HN+.0005)@turn('x',90),tint=bt)
+    from torii import mortise; R3=np.random.default_rng(seed+991); [mortise(m,s_,px,(lambda z,k_=rs[(s_+1)//2]:rz(z)*k_+.0012),hn,HN,.025,post[(s_+1)//2],tint[(s_+1)//2],R3) for s_ in (-1,1)]
     def write(sheet,uv,s,mid,z1,wd,ht,nz=7):
         """lettering laid round the post s, its middle at the angle mid, from z1 downwards"""
         r_=rs[(s+1)//2]; nn=13 if front else 7; half=min(wd/2/(r*r_),1.25); th=np.linspace(-half,half,nn); P=[];N=[]

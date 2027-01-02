@@ -3,7 +3,7 @@ Runs after stone/paths.py (that one makes the tunnels, steps, setts and the axis
 import sys,os; sys.path[:0]=[os.path.dirname(os.path.abspath(__file__))]+[os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'+q for q in ('stone','halls')]
 from slabs import *; from plan import *; from zones import *; from scipy.spatial import cKDTree; from scipy.ndimage import gaussian_filter,distance_transform_edt,map_coordinates; from shapely.ops import linemerge
 H=lambda q:ground(q)
-LOW=dict(stairs=.16,slab=.085,podium=.085,sett=.085,hill=.085,tunnel=.085,plaza=.085,terrace=.085)      # stones lie on these
+LOW=dict(stairs=.16,slab=.085,podium=.085,sett=.085,hill=.085,tunnel=.085,plaza=.085)      # stones lie on these
 MAT_=dict(gravel='mix:gravel_court+gravel_walked+soil',sand='mix:pebble_washed+earth_trodden+litter',asphalt='mix:asphalt_old+gravel_walked+soil',yard='mix:gravel_walked+asphalt_old+soil',soil='mix:litter+soil+moss')
 def polys(g): return [p for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon' and p.area>1e-5]
 def cut(polys_,mat,m,z,seed=0,tint=(.9,1.08),round_=.006,deep=.07,moss=(.05,.8),step=.0012):
@@ -62,6 +62,12 @@ def land(Z):
     if four:
         MAT_['soil']='mix:litter+soil+moss+humus'; n4=noise(3.2); hollow=np.clip((gaussian_filter(G,8)-G)/.10,-1,1); near_=np.exp(-path/.8)
         w_soil=np.stack([np.clip(.20+.20*n4+.14*n2+.30*hollow-.25*near_,0,1),np.clip(.85*near_+.10*n2+.12*(n3>1.1),0,1),np.clip(.02+.20*(n3-.5)+.10*n4+.28*np.exp(-np.abs(path-.9)/.5),0,1)],-1)
+        for e in json.load(open(OUT+'/soil_spots.json')) if os.path.exists(OUT+'/soil_spots.json') else []:      # spots of dark earth, and moss at the feet of trunks (nature/place.py)
+            r=e['r']; i0,i1=[int(np.clip((v-x0)/st,0,nx-1)) for v in (e['x']-1.6*r,e['x']+1.6*r)]; j0,j1=[int(np.clip((v-y0)/st,0,ny-1)) for v in (e['y']-1.6*r,e['y']+1.6*r)]
+            if i1<=i0 or j1<=j0: continue
+            a=(slice(j0,j1+1),slice(i0,i1+1)); f=np.clip(1.5-np.hypot(XX[a]-e['x'],YY[a]-e['y'])/r+.22*n1[a],0,1)*e['s']; w=w_soil[a]
+            if e['kind']=='moss': w[...,2]=np.maximum(w[...,2],.85*f); w[...,0]*=1-.6*f
+            else: w[...,0]*=1-.85*f; w[...,1]*=1-.3*f; w[...,2]*=1-.7*f
     import fork_stone; fs=fork_stone.SF; fq=fs.to_frame(np.stack([XX,YY],-1)); fm=(fq[...,1]>3.3)&(fq[...,1]<34)&(np.abs(fq[...,0])<16); fl,fr=fs.near(fs.way('LEFT'),*fq[fm].T),fs.near(fs.way('RIGHT'),*fq[fm].T); k=(np.abs(fl[1])>.45)&(np.abs(fr[1])>.45)&(fl[1]<2.6)&(fr[1]>-2.6); k=np.flatnonzero(fm)[k]; f3=w_soil.reshape(-1,3); f3[k,0]=1.; f3[k,1]=.06; f3[k,2]*=.4
     trod=(np.abs(fq[...,0])<3.0)&(fq[...,1]>-1.0)&(fq[...,1]<3.2); relief=relief-.06*trod
     def weight(kind):
@@ -70,13 +76,14 @@ def land(Z):
         if kind=='gravel': return np.stack([np.clip(.80-.45*tread-.3*edge,0,1),np.clip(.20+.75*tread,0,1),np.clip(.55*edge*(.6+.5*n2)+.08*(n3>1.4),0,1)],-1)
         if kind=='sand':      # the pebbles are worn and full of earth where people walk round the hall, along the eaves where the water drops, and along the kerb
             from shapely.geometry import LineString as LS; M=at('okusha'); W=lambda q:[tuple((M@np.array([a,b,0,1]))[:2]) for a,b in q]; k=(XX>244)&(XX<282)&(YY>-94)&(YY<-54); pt=shapely.points(XX[k],YY[k]); way=np.zeros(XX.shape); drop=np.zeros(XX.shape); far_=lambda l:shapely.distance(LS(l),pt)
-            way[k]=np.max([np.exp(-(far_(l)/w)**2) for l,w in (([(253.0,-67.6),(256.2,-65.0),(263.,-63.6),(270.,-65.),(276.,-69.)],1.0),([(252.,-77.),(255.6,-81.2),(265.,-81.6),(271.5,-77.5),(276.,-69.)],.9),([(253.,-67.),(251.8,-61.)],.7))],0); drop[k]=np.exp(-(far_(W([(-5.05,-3.9),(-5.05,4.0),(5.05,4.0),(5.05,-3.9)]))/.16)**2); lane=np.clip(way*(.85+.30*n2),0,1)
-            return np.stack([np.clip(.85-.2*n2-.60*lane-.45*edge,0,1),np.clip(.35+.25*n2+.2*n3+.70*lane+.45*edge+.8*drop,0,1),np.clip(.95*edge*(.7+.5*n2)+.10*(n3>1.3),0,1)],-1)
+            way[k]=np.max([np.exp(-(far_(l)/w)**2) for l,w in (([(253.0,-67.6),(256.2,-65.0),(263.,-63.6),(270.,-65.),(276.,-69.)],1.0),([(252.,-77.),(255.6,-81.2),(265.,-81.6),(271.5,-77.5),(276.,-69.)],.9),([(253.,-67.),(251.8,-61.)],.7),([(255.2,-61.5),(255.8,-66.6)],.8),([(262.,-80.6),(267.5,-82.2),(273.5,-82.6)],.7))],0); drop[k]=np.exp(-(far_(W([(-5.05,-3.9),(-5.05,4.0),(5.05,4.0),(5.05,-3.9)]))/.16)**2); lane=np.clip(way*(.85+.30*n2),0,1); pud=np.zeros(XX.shape)
+            for px_,py_,pr in ((268.4,-66.8,1.15),(257.2,-83.6,.85),(271.8,-73.6,.65)): q_=np.hypot((XX-px_)/1.35,YY-py_)/pr+.16*n1+.20*n2; pud=np.maximum(pud,np.clip((1.05-q_)/.22,0,1))      # where water stood: fine silt over the pebbles
+            return np.stack([np.clip(.85-.2*n2-.60*lane-.45*edge-.75*pud,0,1),np.clip(.35+.25*n2+.2*n3+.70*lane+.45*edge+.8*drop+.9*pud,0,1),np.clip(.95*edge*(.7+.5*n2)+.10*(n3>1.3),0,1)],-1)
         if kind=='asphalt': return np.stack([np.clip(.9-.3*edge,0,1),np.clip(.10+.5*edge,0,1),np.clip(.6*np.exp(-d/.3)*(.6+.6*n2),0,1)],-1)
         return np.stack([np.clip(.55+.4*n3,0,1),np.clip(.35-.3*n3+.2*n2,0,1),np.clip(.45*edge+.15*n2,0,1)],-1)
     lows=unary_union([Z[k] for k in LOW]); near,far=Mesh(),Mesh(); B=int(16/st); cnt=0
     def bil(a,p): u=(p[:,0]-x0)/st; v=(p[:,1]-y0)/st; return map_coordinates(a,[v,u],order=1,mode='nearest')
-    gy_,gx_=np.gradient(G,st)
+    gy_,gx_=np.gradient(G,st); fine_=lambda i,j:(lambda d:1 if d<30 else 4 if d<75 else 16)(near_lines.query([X[i]+8,Y[j]+8])[0])
     for kind,poly in Z.items():
         if poly.is_empty: continue
         lowered=kind in LOW; h=G-(LOW[kind] if lowered else 0)+(relief if kind in('soil','yard') else 0)+(n1*.0035 if kind in('gravel','sand') else 0); g_=poly if lowered else unary_union([poly,poly.buffer(.02).intersection(lows)]); mat=MAT_.get(kind,MAT_['soil']); w3=weight(kind if kind in MAT_ else 'soil'); shapely.prepare(g_)
@@ -84,7 +91,7 @@ def land(Z):
             for i in range(0,nx-1,B):
                 i2,j2=min(i+B,nx-1),min(j+B,ny-1); tile=box(X[i],Y[j],X[i2],Y[j2])
                 if not g_.intersects(tile): continue
-                d=near_lines.query([X[i]+8,Y[j]+8])[0]; k=1 if d<22 else 4 if d<75 else 16; full=g_.contains(tile); I=np.unique(np.r_[np.arange(i,i2+1,k),i2]); J=np.unique(np.r_[np.arange(j,j2+1,k),j2]); JJ,II=np.meshgrid(J,I,indexing='ij'); r,c=JJ.shape
+                d=near_lines.query([X[i]+8,Y[j]+8])[0]; k=fine_(i,j); full=g_.contains(tile); I=np.unique(np.r_[np.arange(i,i2+1,k),i2]); J=np.unique(np.r_[np.arange(j,j2+1,k),j2]); JJ,II=np.meshgrid(J,I,indexing='ij'); r,c=JJ.shape
                 if full: ins=np.ones((r-1)*(c-1),bool); tri=[]
                 else:
                     gt=g_.intersection(tile); bx=shapely.box(X[II[:-1,:-1]],Y[JJ[:-1,:-1]],X[II[1:,1:]],Y[JJ[1:,1:]]).ravel(); shapely.prepare(gt); ins=shapely.covers(gt,bx); e=np.flatnonzero(~ins&shapely.intersects(gt,bx)); tri=[t for q in shapely.intersection(bx[e],gt) for p in polys(q) for t in (shapely.constrained_delaunay_triangles(p).geoms)]
@@ -104,11 +111,10 @@ def land(Z):
     # skirts once per tile, on the soil grid
     for j in range(0,ny-1,B):
         for i in range(0,nx-1,B):
-            i2,j2=min(i+B,nx-1),min(j+B,ny-1); d=near_lines.query([X[i]+8,Y[j]+8])[0]
-            if d<22: continue
-            k=4 if d<75 else 16; zz=G-.03
-            for a,b in ((np.arange(i,i2+1,k),np.full(len(np.arange(i,i2+1,k)),j)),(np.arange(i,i2+1,k)[::-1],np.full(len(np.arange(i,i2+1,k)),j2)),(np.full(len(np.arange(j,j2+1,k)),i),np.arange(j,j2+1,k)[::-1]),(np.full(len(np.arange(j,j2+1,k)),i2),np.arange(j,j2+1,k))):
-                e=np.c_[X[a],Y[b],zz[b,a]]; v=np.r_[e-(0,0,.6),e]; far.add('solid',v,grid_tri(2,len(e)),v[:,:2],MAT_['soil'],nrm=(0,0,1),tint=(.8,.2,.4))
+            i2,j2=min(i+B,nx-1),min(j+B,ny-1); k=fine_(i,j); nb=[fine_(i+a,j+b) if 0<=i+a<nx-1 and 0<=j+b<ny-1 else 99 for a,b in ((0,-B),(0,B),(-B,0),(B,0))]; span=lambda a,b:np.unique(np.r_[np.arange(a,b+1,k),b]); zz=G+relief-(.03 if k>1 else .004)
+            for n_,(a,b) in zip(nb,((span(i,i2),j),(span(i,i2)[::-1],j2),(i,span(j,j2)[::-1]),(i2,span(j,j2)))):
+                if n_==k: continue      # the neighbour has the same fineness: no crack
+                a,b=np.broadcast_arrays(a,b); e=np.c_[X[a],Y[b],zz[b,a]]; v=np.r_[e-(0,0,.9),e]; (near if k==1 else far).add('solid',v,grid_tri(2,len(e)),np.c_[v[:,0]+v[:,1],v[:,2]],MAT_['soil'],nrm=(0,0,1),tint=(.3,.9,.3))
     save('land/near',near); save('land/far',far); print('ground triangles',cnt)
 if __name__=='__main__':
     Z=zones(); import wood; m=Mesh(); lanes(m); wood.heal(m); check(m,'lanes'); save('stone/lanes',m); m=Mesh(); kerbs(m,Z); wood.heal(m); check(m,'kerbs'); save('stone/kerbs',m); land(Z)

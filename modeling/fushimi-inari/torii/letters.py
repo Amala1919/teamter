@@ -20,10 +20,12 @@ def carve(im,px,seed,size,grow=.016,age=0.):
     c=_down(c); c=np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055); nn=_down(nn); nn/=np.linalg.norm(nn,axis=2,keepdims=True); u=lambda x:(np.clip(x,0,1)*255+.5).astype('u1'); return np.dstack([u(c),u(_down(al))]),u(nn*.5+.5),u(_down(ro))
 def glyph(c,px,size=.9):
     f=ImageFont.truetype(FONT,int(px*size)); im=Image.new('L',(px,px)); d=ImageDraw.Draw(im); b=d.textbbox((0,0),c,font=f); d.text(((px-b[0]-b[2])/2,(px-b[1]-b[3])/2),c,font=f,fill=255); return im
+HAND=dict(skew=0.,wide=0.,gap=1.)      # the writer of one column: leans his letters, writes them wide or narrow, close or far apart
+def writer(r): HAND.update(skew=float(r.normal(0,.055)),wide=float(r.normal(0,.055)),gap=float(r.uniform(.98,1.20)))
 def hand(g,r,weight=0.):
     """no sign is cut twice alike: a little wider or taller, tilted, its strokes drawn out or squeezed, fuller or thinner"""
     a=np.asarray(g,'f4')/255; h,w=a.shape; Y,X=np.mgrid[0:h,0:w].astype('f4'); y,x=(Y-h/2)/h,(X-w/2)/w; n=lambda m:(lambda q:q/max(q.std(),1e-6))(gaussian_filter(r.normal(0,1,(h//6+2,w//6+2)).astype('f4'),m/6,mode='reflect')); from scipy.ndimage import zoom; N=lambda m:zoom(n(m),(h/(h//6+2),w/(w//6+2)),order=1)[:h,:w]
-    sx,sy=1+r.normal(0,.045),1+r.normal(0,.045); t=np.radians(r.normal(0,1.5)); k=r.normal(-.02,.03); l=r.normal(0,.05); U=(x*(1+l*y*2)*sx+np.sin(t)*y)*w+w/2+N(w*.16)*w*.011+r.normal(0,.010)*w; V=(y*sy-np.sin(t)*x+k*x)*h+h/2+N(w*.16)*w*.011
+    sx,sy=1+HAND['wide']+r.normal(0,.045),1-.5*HAND['wide']+r.normal(0,.045); t=np.radians(r.normal(0,1.5)); k=HAND['skew']+r.normal(-.02,.03); l=r.normal(0,.05); U=(x*(1+l*y*2)*sx+np.sin(t)*y)*w+w/2+N(w*.16)*w*.011+r.normal(0,.010)*w; V=(y*sy-np.sin(t)*x+k*x)*h+h/2+N(w*.16)*w*.011
     a=map_coordinates(a,[V,U],order=1); q=.57+np.clip(r.normal(-weight,.05),-.16,.16); return Image.fromarray((np.clip((gaussian_filter(a,w*.014)-q)*5+.5,0,1)*255).astype('u1'))
 def column(s,w,h,top=0.,size=None,bottom=None,seed=0):
     """letters one under the other, as wide as the column allows; '|' makes a small gap, lower case marks small letters: {..}"""
@@ -33,8 +35,8 @@ def column(s,w,h,top=0.,size=None,bottom=None,seed=0):
         if c=='{': small=True
         elif c=='}': small=False
         else: items.append((c,small))
-    two=lambda c: max(len(c[0]),len(c[1]))*.56+.10; H=sum(two(c) if isinstance(c,tuple) else .35 if c=='|' else .70 if sm else 1. for c,sm in items); px=min(size or w*.92,(h-top)/H*1.); y=top if not bottom else h-H*px
-    r=np.random.default_rng(seed); wg=r.normal(.01,.095); drift=r.normal(0,.045)
+    two=lambda c: max(len(c[0]),len(c[1]))*.56+.10; H=max(sum(two(c) if isinstance(c,tuple) else .35 if c=='|' else (.70 if sm else 1.)*HAND['gap'] for c,sm in items),1.); px=min(size or w*.92,(h-top)/H*1.); y=top if not bottom else h-H*px
+    r=np.random.default_rng(seed); wg=r.normal(.01,.125); drift=r.normal(0,.045)
     for c,sm in items:
         if isinstance(c,tuple):
             n_=max(len(c[0]),len(c[1])); hh=two(c)*px
@@ -43,9 +45,9 @@ def column(s,w,h,top=0.,size=None,bottom=None,seed=0):
                 for j,q in enumerate(t): g=hand(glyph(q,int(px*.63),.90),r,wg); im.paste(255,(int(w/2+side*px*.275-g.width/2+r.normal(0,px*.010)),int(y+j*st-px*.03)),g)
             y+=hh; continue
         if c=='|': y+=px*.35*r.uniform(.8,1.2); continue
-        k=.70 if sm else 1.; g=hand(glyph(c,int(px*k*1.12),.88),r,wg); im.paste(255,(int((w-g.width)/2+r.normal(0,px*.022)+drift*px*(y/h-.5)),int(y-px*k*.06+r.normal(0,px*.018))),g); y+=px*k*(1+r.normal(0,.018))
+        k=.70 if sm else 1.; g=hand(glyph(c,int(px*k*1.12),.88),r,wg); im.paste(255,(int((w-g.width)/2+r.normal(0,px*.022)+drift*px*(y/h-.5)),int(y-px*k*.06+r.normal(0,px*.018))),g); y+=px*k*HAND['gap']*(1+r.normal(0,.018))
     return im,px/K
-MON='一月 二月 三月 四月 五月 六月 七月 八月 九月 十月 十一月 十二月 初午'.split(); YEAR=[('平成',y) for y in '四 七 九 十一 十三 十五 十六 十七 十八 十九 二十 二十一 二十二 二十三 二十四 二十五 二十六 二十七 二十八 二十九 三十 三十一'.split()]+[('令和',y) for y in '元 二 三 四 五 六 七 八'.split()]+[('昭和',y) for y in ('五十八','六十二')]
+MON='一月 二月 三月 四月 五月 六月 七月 八月 九月 十月 十一月 十二月 初午'.split(); YEAR=[('平成',y) for y in '四 七 九 十一 十三 十五 十六 十七 十八 十九 二十 二十一 二十二 二十三 二十四 二十五 二十六 二十七 二十八 二十九 三十 三十一'.split()]+[('令和',y) for y in '元 二 三 四 五 六 七 八'.split()]+[('昭和',y) for y in '五十三 五十八 六十二 六十三'.split()]
 def dates(n,seed,last,used):
     """n different dates; 令和 begins in May 2019, 平成 ends in April of its year 31"""
     r=np.random.default_rng(seed); Y=[y for y in YEAR if y[0]!='令和' or '元二三四五六七八'.index(y[1])<last]; L=[]
@@ -53,6 +55,13 @@ def dates(n,seed,last,used):
         e,y=Y[int(r.integers(len(Y)))]; m=MON[int(r.integers(4) if (e,y)==('平成','三十一') else r.integers(4,12) if (e,y)==('令和','元') else r.choice(13,p=[.075]*12+[.10]))]; q=e+y+'年'+m
         if q not in L and (q not in used or len(used)>300): L.append(q); used.add(q)
     return L
+def date_line(d,r):
+    """how the date is put: most with 吉日 建之, older ones also with 建立, 吉祥日, 奉納; now and then in two short columns; a few posts bear nothing on this side"""
+    old=d[:2]=='昭和'; q=r.random()
+    if q<.05: return ''
+    e=('吉日' if q<.74 else '吉祥日' if q<.84 else '{%s日}'%str(r.choice(['三','八','十一','十五','二十一','二十五']))); f=str(r.choice(['建之','建立','奉納','建之'],p=(.30,.45,.15,.10) if old else (.62,.10,.08,.20))); i=d.index('年')+1
+    if r.random()<.10: return '[%s/%s]'%(d[:i],d[i:]+e.strip('{}'))+'|'+f
+    return d+('|' if r.random()<.15 else '')+e+'|'*int(r.random()<.5)+f
 # ---- givers: real towns, everything else (quarters, houses, people) is invented
 CITY='京都市伏見区 京都市山科区 大阪市西区 堺市西区 東京都足立区 東京都大田区 名古屋市熱田区 神戸市長田区 北九州市小倉北区 広島県安芸郡 静岡県菊川市 岐阜市 一宮市 寝屋川市 愛媛県四国中央市 奈良県橿原市 和歌山県御坊市 滋賀県草津市 福岡市博多区 岡山県倉敷市 横浜市鶴見区 札幌市東区 金沢市 新潟市中央区 仙台市青葉区 高松市 姫路市 豊田市 東大阪市 尼崎市'.split()
 TOWN='朱鷺町 雲井浜 霧ヶ谷 月見原 千歳森 鈴懸町 灯台前 花筏 北雁木 南白浜 風待町 露草 星ヶ辻 梅ヶ枝町 雁ノ洲 松籟町 西新町 本町 東町 中町 南町 栄町 緑ヶ丘 旭町 若宮町 大手町 寺町 鍛冶屋町 魚屋町 紺屋町 米屋町 瓦町 川端 堤下 上之段 下之段 北浦 南浦 中ノ島 古市 新田 池ノ内 森ノ下 山ノ根 井ノ口 天神下 桜木 松ヶ枝 竹ノ内 梅園 柳町 杉谷 藤ノ木 桐ヶ丘 栗林 桑畑'.split(); NO='一 二 三 四 五 六 七 八 九 十 十一 十二 十四 十六 二十 二十三'.split()
@@ -120,13 +129,19 @@ if __name__=='__main__':
         if name not in want: continue
         D_,G_=TEXT[name]; S,NM,RO=blank(nr*h,nc*2*w); r=np.random.default_rng(60+sd)
         for k in range(nc*nr):
-            c,rw=k%nc,k//nc; y=(nr-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.40,.30,.30)))]; a,pa=column(D_[k]+('吉日' if r.random()<.86 else '{%s日}'%str(r.choice(['三','八','十一','十五','二十一','二十五'])))+'|'*int(r.random()<.35)+'建之',w,h*r.uniform(.72,.92),12,w*r.uniform(.58,.94),seed=3000+k+100*sd); b,pb=column(G_[k],w,h,12,w*r.uniform(.56,.92),seed=4000+k+100*sd); age=float(.90*r.beta(.75,1.4))
-            for x,(im,p) in enumerate(((a,pa),(b,pb))): C,M_,Q=carve(im,.14/w,100+2*k+x+1000*sd,p*.14/w,.009,age); v=np.s_[y:y+C.shape[0],(2*c+x)*w:(2*c+x+1)*w]; S[v],NM[v],RO[v]=C,M_,Q
+            c,rw=k%nc,k//nc; y=(nr-1-rw)*h; F_=lambda:globals().__setitem__('FONT',FONTS[int(r.choice(3,p=(.38,.31,.31)))]); F_(); writer(r); tx=date_line(D_[k],r); sz=w*r.uniform(.40,.68); n_=max(len(re.sub(r'[{}|\[\]/]','',tx)),1)*sz*HAND['gap']*1.03+20; tp=12+r.uniform(0,1)*max(0.,min(.25/.98*h,h-n_-12)); a,pa=column(tx,w,h,tp,sz,seed=3000+k+100*sd)      # 5.6 to 9.5 cm high, beginning up to 25 cm lower
+            F_(); writer(r); b,pb=column(G_[k],w,h,12+r.uniform(0,.05)*h*(len(G_[k])<20),w*r.uniform(.54,.92),seed=4000+k+100*sd); age=float(.90*r.beta(.75,1.4))
+            for x,(im,p) in enumerate(((a,pa),(b,pb))):
+                if np.asarray(im).max()<128: continue
+                C,M_,Q=carve(im,.14/w,100+2*k+x+1000*sd,p*.14/w,.009,age); v=np.s_[y:y+C.shape[0],(2*c+x)*w:(2*c+x+1)*w]; S[v],NM[v],RO[v]=C,M_,Q
         sheet(name,S,NM,RO); print(name,G_[:4],D_[:4],flush=True)
     if 'donor_big' in want:
         nb,rb=BIG; wb=384; U3=set(); D_=dates(nb*rb,190,8,U3); G_=big_text(nb*rb,650); S,NM,RO=blank(rb*h,nb*2*wb); r=np.random.default_rng(68); m_=.41/wb
         for k in range(nb*rb):
             q,rw=k%nb,k//nb; y=(rb-1-rw)*h; globals()['FONT']=FONTS[int(r.choice(3,p=(.40,.30,.30)))]; age=float(.85*r.beta(.75,1.5))
-            for x,(im,p) in enumerate((compose([(D_[k]+'吉日'+'|'*int(r.random()<.5)+'建之',.5,r.uniform(.36,.48),.01,r.uniform(.28,.38))],wb,h*r.uniform(.80,.98),7000+9*k),compose(G_[k],wb,h,8000+9*k))): C,M_,Q=carve(im,m_,9000+2*k+x,p*m_*.5,.004,age); v=np.s_[y:y+C.shape[0],(2*q+x)*wb:(2*q+x+1)*wb]; S[v],NM[v],RO[v]=C,M_,Q
+            writer(r); da=compose([(date_line(D_[k],r),.5,r.uniform(.36,.48),r.uniform(0,.16),r.uniform(.20,.36))],wb,h,7000+9*k); globals()['FONT']=FONTS[int(r.integers(3))]; writer(r)
+            for x,(im,p) in enumerate((da,compose(G_[k],wb,h,8000+9*k))):
+                if np.asarray(im).max()<128: continue
+                C,M_,Q=carve(im,m_,9000+2*k+x,p*m_*.5,.004,age); v=np.s_[y:y+C.shape[0],(2*q+x)*wb:(2*q+x+1)*wb]; S[v],NM[v],RO[v]=C,M_,Q
         sheet('donor_big',S,NM,RO); print('donor_big',G_[:3],D_[:3],flush=True)
     f=TEX+'/signs.json'; J=json.load(open(f)) if os.path.exists(f) else {}; J['honou']=dict(file='sign_honou.png',n='sign_honou_n.png',r='sign_honou_r.png',sdf=1,px=[4*N,2*N],items=it,alpha=True,rough=.2); J.update({d:dict(file='sign_%s.png'%d,n='sign_%s_n.png'%d,r='sign_%s_r.png'%d,sdf=1,px=[nc*2*w,nr*h],items={'date':dict(uv=[0,0,.5,1],w=.14,h=.98),'giver':dict(uv=[.5,0,1,1],w=.14,h=.98)},alpha=True,strips=[nc,nr],rough=.2) for d in SHEETS}); J['donor_big']=dict(file='sign_donor_big.png',n='sign_donor_big_n.png',r='sign_donor_big_r.png',sdf=1,px=[BIG[0]*768,BIG[1]*h],items={'date':dict(uv=[0,0,.5,1],w=.41,h=1.44),'giver':dict(uv=[.5,0,1,1],w=.41,h=1.44)},alpha=True,strips=list(BIG),rough=.2); json.dump(J,open(f+'.tmp','w'),ensure_ascii=False,indent=0); os.replace(f+'.tmp',f)

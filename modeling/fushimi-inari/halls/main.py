@@ -5,10 +5,19 @@ from wood_b import *; from fittings import ridge_end
 SIDE_LINE=[(-7.05,4.94),(-6.35,4.97),(-5.36,5.08),(-4.07,5.28),(-2.77,5.53),(-1.48,5.84),(-.37,6.17),(.60,6.60),(1.26,7.08),(1.77,7.68),(2.15,8.40),(2.45,9.05),(2.75,9.62),(3.02,9.10),(3.30,8.55),(3.58,8.06),(3.96,7.45),(4.53,6.80),(5.10,6.37),(5.85,6.03),(6.45,5.84),(7.05,5.70)]
 MID_LINE=[(-7.05,5.02),(-5.9,5.34),(-4.4,5.76),(-3.02,6.24),(-1.65,6.77),(-.40,7.34),(.57,7.94),(1.27,8.52),(1.75,8.98),(2.2,9.42),(2.75,9.92),(3.25,9.42),(3.74,8.92),(4.14,8.28),(4.75,7.52),(5.36,6.96),(6.14,6.40),(7.05,5.80)]
 MAIN=dict(name='main',F=Flow(SIDE_LINE,8.52,2.75,mid=MID_LINE,th=.33),xs=[-5.5,-3.3,-1.1,1.1,3.3,5.5],ys=[4.87,2.77,.66,-1.40],yp=-5.12,r=.165,zf=1.95,zn=4.29,ve=(1.45,1.62,1.35),front='open',fit=dict(flowers=(.66,-1.38,-3.67,4.58),hang=(.66,-1.36,-4.91,4.70),s=1.),ridge=dict(x=7.75,z=9.86,bosses=(-6,-3,0,3,6),h=(.10,.28,.15),w=.46),fence=1.75)
+def shutter(m,w,h,N):
+    """pair of black lattice shutters with a close grid, frames with small gilt corners, dark boards behind"""
+    q=Mesh(); cw=w/2-.01
+    for s in (-1,1):
+        x0,x1=sorted((s*.004,s*w/2)); lattice(q,rect(x0+.05,.05,x1-.05,h-.05),pv=.072,bv=.024,ph=.072,bh=.024,mat='sumi',dv=.02); block(q,(x0,.030,0),(x1,.045,h),'sumi',.002,tint=(.7,.7,.7))
+        for z in (.03,h*.5,h-.03): bar(q,(x0,0,z),(x1,0,z),.05,.06,'sumi',b=.004,mid=True)
+        for x in (x0+.03,x1-.03): bar(q,(x,-.001,0),(x,-.001,h),.05,.06,'sumi',b=.004,up=(0,1,0),mid=True)
+        for x in (x0+.03,x1-.03): [block(q,(x-.032,-.030,z-.032),(x+.032,-.024,z+.032),GILT,.002) for z in (.03,h-.03)]
+    m.join(q,N)
 def nagare(m,C,red=RED):
     F=C['F']; xs,ys,yp=C['xs'],C['ys'],C['yp']; X=xs[-1]; yb,yc=ys[0],ys[-1]; yr=F.yr; zf,zn=C['zf'],C['zn']; r=C['r']; fs=C['fit']['s']; RT=max(.53*fs+.02,F.th+.175); XV=F.XV      # RT: depth of the undersides of the rafters below the bark surface
     k_=.5 if C['name']!='main' else 1.; top=lambda y:float(F.edge(y))
-    flow_roof(m,F,moss=C.get('moss',.35))
+    flow_roof(m,F,moss=C.get('moss',.35),old=C.get('old',0.))
     c=F.curve(); nd=normals_down(c); under=lambda y,d:np.interp(y,(c+nd*d)[:,0][np.argsort((c+nd*d)[:,0])],(c+nd*d)[:,1][np.argsort((c+nd*d)[:,0])])
     low=lambda y,d=RT:float(top(y)-d/max(.35,math.cos(math.atan(float((F.edge(y+.05)-F.edge(y-.05))/.10)))))
     # ---- boards and rafters along the slopes (they run through over the gable overhang and show inside the porch)
@@ -76,7 +85,7 @@ def nagare(m,C,red=RED):
         if sg>0: panel(m,-X,X,zf+.1,zn+.02,-.02,N); bar(m,(-X,0,(zf+zn)/2+.1),(X,0,(zf+zn)/2+.1),.13,.14,red,M=N)
         else:
             for a,b in zip(xs[:-1],xs[1:]):
-                w=b-a-2*r-.10; gilt_door(m,w,zn-zf-.30,N@move((a+b)/2,.02,zf+.20)); bl=blind(w+.02,.72*fs,5 if w<2 else 6,band=.18); m.join(bl,N@move((a+b)/2,-.13,zn-.03))
+                w=b-a-2*r-.10; shutter(m,w,zn-zf-.30,N@move((a+b)/2,.02,zf+.20)) if C.get('shut') else gilt_door(m,w,zn-zf-.30,N@move((a+b)/2,.02,zf+.20)); bl=blind(w+.02,.72*fs,5 if w<2 else 6,band=.18); m.join(bl,N@move((a+b)/2,-.13,zn-.03))
     # white rounded base below the veranda
     if zf>1: 
         for M,H,o in ((place((0,0,0)),X,-yc),(place((0,0,0),math.pi/2),None,X),(place((0,0,0),math.pi),X,yb),(place((0,0,0),-math.pi/2),None,X)):

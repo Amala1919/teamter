@@ -46,8 +46,8 @@ def flakes(t,lim,size=.0150,asp=3.0):
     wa=(.0020*t.noise(.010,.002,.6),.0050*t.noise(.018,.003,.6)); f=t.crumb(.19,2.3)+.45*t.noise(.9,.2,1.,1,2); F1,F2,I,n=t.cells(size,.5,asp,wa); G1,G2,J,k=t.cells(size*.40,.5,asp*.75,wa); b=((grained(t,f,I,n)>lim)|(grained(t,f,J,k)>lim+.22)).astype(f4); b=t.blur(b,t.px*.5); return b,smooth(.04,.40,t.blur(b,.0011))*(1-b)
 def aged(t,d,lim,long_,grey):
     """flakes and long cracks on a coat d: lim = how rare the flakes are, long_ = number of cracks of half a metre, grey 0..1 = how weathered the bare wood is"""
-    f=t.noise(.0026,.0005,.2,1,40); b,r=flakes(t,lim); wa=(.0016*t.noise(.30,.05,1.1,1,4),0*f); lc=cracks(t,long_,.55,.0011,wa); lc=np.maximum(lc,cracks(t,long_//3,1.1,.0015,wa)); c=mix(d['col'],A(.740,.380,.235),r*.75); wd=rgb(mix(mix(A(.150,.098,.058),A(.255,.180,.115),smooth(-1.1,1.1,f)),mix(A(.130,.120,.105),A(.235,.215,.190),smooth(-1.1,1.1,f)),grey),1+.06*f); c=mix(c,wd,b*.96); c=mix(c,A(.046,.026,.016),lc*.86)
-    d.update(col=c,h=d['h']-.13*b+.03*r-.26*lc,rough=np.clip(mix(d['rough'],.80,b),.12,.95)); return d
+    f=t.noise(.0026,.0005,.2,1,40); b,r=flakes(t,lim); wa=(.0016*t.noise(.30,.05,1.1,1,4),0*f); lc=cracks(t,long_,.55,.0011,wa); lc=np.maximum(lc,cracks(t,long_//3,1.1,.0015,wa)); hz=smooth(.02,.45,t.blur(b,.0065)); c=mix(d['col'],d['col']*A(1.05,1.30,1.65),hz*.34); c=mix(c,A(.740,.380,.235),r*.75); wd=rgb(mix(mix(A(.150,.098,.058),A(.255,.180,.115),smooth(-1.1,1.1,f)),mix(A(.130,.120,.105),A(.235,.215,.190),smooth(-1.1,1.1,f)),grey),1+.06*f); c=mix(c,wd,b*.96); c=mix(c,A(.046,.026,.016),lc*.86)
+    d.update(col=c,h=d['h']-.46*b+.12*r-.28*lc,rough=np.clip(mix(d['rough']+.20*hz,.80,b),.12,.95)); return d
 @layer('shu_mid',1.2,2.4,4096,coat=.0,coat_rough=.25,porous=.15,moss=.20,dirt=.05,micro=.0,macro=.16,vary=.8,note='v = along the post; some years old, half its gloss')
 def shu_mid(t): return aged(t,coat(t,(.625,.088,.0200),(.670,.106,.0250),110,18,260,420,.06,.20,.20,.0),3.0,4,.2)
 @layer('shu_old',1.2,2.4,4096,coat=.0,coat_rough=.3,porous=.35,moss=.45,dirt=.10,micro=.0,macro=.26,vary=1.,note='v = along the post; chalky, paler, long cracks, few flakes')

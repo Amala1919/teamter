@@ -137,7 +137,7 @@ def material(bucket,name,glow=False):
     if k not in _mt: _mt[k]=picture(name,glow) if bucket=='sign' else foliage(name) if bucket=='leaf' else surface(name,glow)
     return _mt[k]
 BARK=(.145,.155,.115)      # trunks beside photograph 07: darker, a little green
-EARTH=dict(litter=(.44,.46,.49),soil=(.30,.30,.32),moss=(.62,.62,.62))      # measured beside photograph 07: the floor of the real wood is darker and far less orange
+EARTH=dict(litter=(.45,.45,.45),humus=(.30,.30,.30),soil=(.30,.30,.32),moss=(.62,.62,.62))      # the pictures are stored brighter than the ground is (8 bits); measured beside photograph 07
 def earth(layers):
     """forest floor: 'mix:litter+soil+moss'. tint = weights of the first three (r, g, b), a fourth layer gets what is left to 1; the heights of the pictures decide who wins at the border"""
     m=bpy.data.materials.new('mix'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); uv=g.n('UVMap',uv_map='UVMap').outputs[0]; pos=g.n('NewGeometry').outputs['Position']; W=list(g.sep(g.attr('tint'))); W.append(g.math('SUBTRACT',1.,g.math('ADD',g.math('ADD',W[0],W[1]),W[2]),clamp=True)); mid=g.noise(pos,2.2,5,.62); big=g.noise(pos,.35,3); C=R=N_=H=None; best=None
@@ -146,7 +146,6 @@ def earth(layers):
         if q.get('iso'): m2=g.n('Mapping'); g.put(uv,m2.inputs[0]); m2.inputs[3].default_value=(.81/t[0],.81/t[1],1); m2.inputs[2].default_value=(0,0,.5*i+2.1); m2.inputs[1].default_value=(.37,.61,0); co2=m2.outputs[0]; tw=g.ramp(g.noise(pos,.9,2),.47,.53)      # a second look at the picture, turned, so that nothing repeats
         if q.get('a') and os.path.exists(TEX+'/'+q['a']): c=g.tex(TEX+'/'+q['a'],co).outputs[0]; c=g.mix(tw,c,g.tex(TEX+'/'+q['a'],co2).outputs[0]) if co2 else c; r=g.sep(g.tex(TEX+'/'+q['r'],co,True).outputs[0])[0] if q.get('r') else .9; h=g.sep(g.tex(TEX+'/'+q['h'],co,True).outputs[0])[0] if q.get('h') else mid; n=g.tex(TEX+'/'+q['n'],co,True).outputs[0] if q.get('n') else (.5,.5,1,1)
         else: c=(*FALL.get(l,(.05,.04,.03)),1); r=.9; h=mid; n=(.5,.5,1,1)
-        if l=='litter': w_=g.n('RGBToBW'); g.put(c,w_.inputs[0]); cb=g.n('CombineColor'); [g.put(w_.outputs[0],cb.inputs[i_]) for i_ in range(3)]; c=g.mix(.5,c,cb.outputs[0])      # half of the colour taken out first, so that grey leaves stay grey
         if l in EARTH: c=g.mix(1.,c,EARTH[l],'MULTIPLY')
         v=g.math('ADD',g.math('ADD',g.math('MULTIPLY',W[i],1.6),g.math('MULTIPLY',h,.5)),g.math('MULTIPLY',mid if i!=1 else big,.55))
         if C is None: C,R,N_,best=c,r,n,v
@@ -154,8 +153,26 @@ def earth(layers):
     hs=g.n('HueSaturation'); g.put(C,hs.inputs['Color']); g.put(g.ramp(big,.3,.7,.78,1.18,False),hs.inputs['Value']); C=hs.outputs[0]
     if WET['v']>0: d=g.n('HueSaturation'); g.put(C,d.inputs['Color']); d.inputs['Value'].default_value=1-.40*WET['v']; d.inputs['Saturation'].default_value=1+.12*WET['v']; C=d.outputs[0]; R=g.math('MULTIPLY',R,1-.45*WET['v'])
     x=g.n('NormalMap',uv_map='UVMap'); g.put(N_,x.inputs['Color']); g.put(C,p.inputs['Base Color']); g.put(R,p.inputs['Roughness']); g.put(x.outputs[0],p.inputs['Normal']); return m
+SKY={}      # what rk.sky() was asked for: the haze of far things takes its colour from the same sky
+AIR=(1.25e-4,1.6e-4,2.3e-4)      # light lost per metre, red green blue: about 25 km of sight
+def distant(kind):
+    """things past the edge of the made ground (site/far.py): plain colour from `tint`, and the air in front of it"""
+    m=bpy.data.materials.new('far:'+kind); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfDiffuse'); m.cycles.emission_sampling='NONE'; geo=g.n('NewGeometry'); pos=geo.outputs['Position']; col=g.attr('tint')
+    f=dict(wood=((.35,.62,1.5),(.06,.7,1.3)),town=((1.1,.85,1.1),(.2,.85,1.12)),roof=((.9,.8,1.15),(.15,.8,1.2)))[kind]
+    for (sc,lo,hi) in f: col=g.scale(col,g.ramp(g.noise(pos,sc,3,.6),.3,.7,lo,hi,False))
+    if kind=='town':      # rows of windows, 1.8 m by 2.9 m, some covered by shutters
+        x,y,_=g.sep(g.n('UVMap',uv_map='UVMap').outputs[0]); a=g.math('DIVIDE',x,1.8); b=g.math('DIVIDE',y,2.9); fx,fy=g.math('FRACT',a),g.math('FRACT',b); cb=g.n('CombineXYZ'); g.put(g.math('FLOOR',a),cb.inputs[0]); g.put(g.math('FLOOR',b),cb.inputs[1]); w=g.n('TexWhiteNoise'); w.noise_dimensions='2D'; g.put(cb.outputs[0],w.inputs['Vector']); r=w.outputs['Value']
+        k=g.math('MULTIPLY',g.math('MULTIPLY',g.math('COMPARE',fx,.48,.25),g.math('COMPARE',fy,.55,.22)),g.math('GREATER_THAN',r,.34)); k=g.math('MULTIPLY',k,g.math('GREATER_THAN',y,0.)); col=g.mix(k,col,g.mix(g.math('GREATER_THAN',r,.72),(.035,.04,.045),(.30,.30,.28)))
+    d=g.n('CameraData').outputs['View Distance']; T=g.n('CombineXYZ'); [g.put(g.math('EXPONENT',g.math('MULTIPLY',d,-k_)),T.inputs[i]) for i,k_ in enumerate(AIR)]; T=T.outputs[0]
+    gr=g.n('VectorMath',operation='MULTIPLY'); g.put(col,gr.inputs[0]); g.put(T,gr.inputs[1]); g.put(gr.outputs[0],p.inputs['Color']); iv=g.n('VectorMath',operation='SUBTRACT'); iv.inputs[0].default_value=(1,1,1); g.put(T,iv.inputs[1])
+    if SKY.get('cloud'): h=(SKY['cloud']/683/(7*3.14159/9)/3*1.05,)*3; h=tuple(a*b for a,b in zip(h,SKY.get('tint',(1,1,1))))
+    else:      # the sky just above the horizon in the same direction
+        i=g.n('VectorMath',operation='SCALE'); g.put(geo.outputs['Incoming'],i.inputs[0]); i.inputs['Scale'].default_value=-1.; fl=g.n('VectorMath',operation='MULTIPLY_ADD'); g.put(i.outputs[0],fl.inputs[0]); fl.inputs[1].default_value=(1,1,0); fl.inputs[2].default_value=(0,0,.03); nn=g.n('VectorMath',operation='NORMALIZE'); g.put(fl.outputs[0],nn.inputs[0])
+        k=g.n('TexSky'); k.sky_type='MULTIPLE_SCATTERING'; k.sun_elevation=math.radians(SKY.get('el',30)); k.sun_rotation=math.radians(SKY.get('az',200)); k.sun_disc=False; k.altitude=60; k.air_density=SKY.get('air',1.); [setattr(k,n,SKY.get('dust',1.)) for n in ('aerosol_density','dust_density') if hasattr(k,n)]; g.put(nn.outputs[0],k.inputs[0]); h=g.scale(k.outputs[0],SKY.get('strength',1.))
+    e=g.n('Emission'); hz=g.n('VectorMath',operation='MULTIPLY'); g.put(h,hz.inputs[0]); g.put(iv.outputs[0],hz.inputs[1]); g.put(hz.outputs[0],e.inputs[0]); e.inputs[1].default_value=1.; a=g.n('AddShader'); g.L.new(p.outputs[0],a.inputs[0]); g.L.new(e.outputs[0],a.inputs[1]); g.L.new(a.outputs[0],out.inputs[0]); return m
 _mat0=material
 def material(bucket,name,glow=False):
     k=(bucket,name,glow)
+    if name.startswith('far:') and k not in _mt: _mt[k]=distant(name[4:])
     if name.startswith('mix:') and k not in _mt: _mt[k]=earth(name[4:].split('+'))
     return _mat0(bucket,name,glow)

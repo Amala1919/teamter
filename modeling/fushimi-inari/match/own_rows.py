@@ -83,3 +83,4 @@ def tun_(line,s0,d0,h0,s1,d1,h1,mm,light,**k):
     def P(s,d,up): import plan; p=getattr(plan,line).at(s,d)[0][0]; return np.array([p[0],p[1],plan.ground([p])[0]+up])
     return dict(cam=lambda:P(s0,d0,h0),look=lambda:P(s1,d1,h1),mm=mm,size=k.pop('size',(3,2)),light=light,wet=0.,strip=18,props=18,extra=14,trees=36,under=14,leaves=10,**k)
 SHOT.update(tun_old=tun_('RIGHT',24.,-.2,1.5,20.6,.62,1.25,35,'kumori'),tun_new=tun_('LEFT',50.,.15,1.5,55.,-.2,1.4,26,'kumori',size=(2,3)))
+SHOT.update(tun_slot=tun_('RIGHT',40.,.15,1.55,38.9,-.62,1.86,40,'kumori'),hill_near=hill_(124.,.3,1.5,122.2,-1.2,1.35,35,'kumori'))      # close: how a tie beam goes through its post; a thick post with its letters

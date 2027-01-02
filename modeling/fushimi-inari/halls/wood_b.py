@@ -336,12 +336,17 @@ def bark_edge(m,P,D,O,th,b=.13,inner=.40,seed=1,cut='hiwada_cut',line=True):
     def strip(a,c,mat,**k): s=np.cross(np.gradient(a,axis=0),c-a).mean(0)@k.pop('face'); skin(m,np.stack([a,c]),mat,flip=s<0,**k)
     if line: q=lo-O*.045; strip(lo,q,cut,face=dn); q2=q+D*.022; strip(q,q2,'copper_brown',face=O.mean(0),tint=(1.25,1.1,1.)); q3=q2-O*.02; strip(q2,q3,'copper_brown',face=dn); lo=q3
     strip(lo,lo-O*inner,'sumi_old',face=dn,tint=(1.3,1.15,1.05)); return lo
-def flow_roof(m,F,step=.11,seed=3,mat='hiwada',tint=(1,1,1),moss=.35):
-    """bark skin of a Flow roof with its four trimmed edges"""
+def old_bark(X,S,E,rng,step,k):
+    """colour of a bark roof that has stood for decades: nearly black and rust brown in streaks down the slope, a ragged yellow-green crust along the eaves and the low side edges"""
+    from scipy.ndimage import gaussian_filter as G
+    n=lambda a,b:(lambda q:q/max(q.std(),1e-9))(G(rng.normal(0,1,X.shape),(a/step,b/step))); st=n(.55,.07); big=n(.7,.9); fine=n(.05,.05); d=np.clip(.55+.28*st+.30*big+.10*fine,0,1)[...,None]; c=A(.98,.74,.58)*(1-d)+A(.47,.46,.46)*d; w=np.clip(1.15-E/.85+.34*big+.30*fine+.18*st,0,1); w=(w*w*(3-2*w)*.80)[...,None]; c=c*(1-w)+A(1.22,1.34,.74)*(1+.14*fine[...,None])*w; return (1-k+k*c).clip(.2,2).reshape(-1,3)
+def flow_roof(m,F,step=.11,seed=3,mat='hiwada',tint=(1,1,1),moss=.35,old=0.):
+    """bark skin of a Flow roof with its four trimmed edges; old 0..1 = how far the weather has got"""
+    step=min(step,.055) if old else step
     from scipy.ndimage import gaussian_filter as G
     rng=np.random.default_rng(seed); x=dense(-F.XV,F.XV,step)
     for a,b,fl in ((F.y0,F.yr,False),(F.yr,F.y1,False)):
-        t=np.unique(np.r_[a,a+.006,a+.03,np.arange(a+.08,b-.07,step),b-.03,b-.006,b]); X,Y_=np.meshgrid(x,t); Z=F.z(X,Y_); q=G(rng.normal(0,1,X.shape),1.1); w=G(rng.normal(0,1,X.shape),7); q=.005*(q/q.std()*.45+w/w.std()); q[:,[0,-1]]=0; q[[0,-1]]=0; Z=Z+q; e=np.minimum(Y_-F.y0,F.y1-Y_); Z=Z-.012*np.exp(-e/.012); s=np.r_[0,np.cumsum(np.hypot(np.diff(t),np.diff(F.edge(t))))]; s=s if b==F.yr else s[-1]-s; mo=moss*np.interp(e,[0,.25,1.2,3.5,6],[2.2,1.5,.8,.35,.15]); skin(m,np.stack([X,Y_,Z],-1),mat,uv=np.stack([X,np.broadcast_to(s[:,None],X.shape)],-1),tint=tint,size=np.stack([mo,1+0*mo],-1).reshape(-1,2))
+        t=np.unique(np.r_[a,a+.006,a+.03,np.arange(a+.08,b-.07,step),b-.03,b-.006,b]); X,Y_=np.meshgrid(x,t); Z=F.z(X,Y_); q=G(rng.normal(0,1,X.shape),1.1); w=G(rng.normal(0,1,X.shape),7); q=.005*(q/q.std()*.45+w/w.std()); q[:,[0,-1]]=0; q[[0,-1]]=0; Z=Z+q; e=np.minimum(Y_-F.y0,F.y1-Y_); Z=Z-.012*np.exp(-e/.012); s=np.r_[0,np.cumsum(np.hypot(np.diff(t),np.diff(F.edge(t))))]; s=s if b==F.yr else s[-1]-s; mo=moss*np.interp(e,[0,.25,1.2,3.5,6],[2.2,1.5,.8,.35,.15]); tint=old_bark(X,Y_,np.minimum(e,(F.XV-np.abs(X))*1.1+.25),rng,step,old) if old else tint; skin(m,np.stack([X,Y_,Z],-1),mat,uv=np.stack([X,np.broadcast_to(s[:,None],X.shape)],-1),tint=tint,size=np.stack([mo,1+0*mo],-1).reshape(-1,2))
     for y,o,k in ((F.y0,-1,11),(F.y1,1,12)): xe=dense(-F.XV,F.XV,step*.7); bark_edge(m,np.c_[xe,0*xe+y,F.z(xe,y)-.012],(0,0,-1),(0,o,0),F.th,seed=seed+k)
     c=F.curve(); nd=normals_down(c); lim=np.minimum(F.th,np.where(np.abs(nd[:,0])>1e-6,np.abs(c[:,0]-F.yr)/np.maximum(np.abs(nd[:,0]),1e-6),9.))
     for s in (-1,1): bark_edge(m,np.c_[0*c[:,0]+s*F.XV,c[:,0],c[:,1]-.004],np.c_[0*c[:,0],nd],(s,0,0),lim,inner=.50,seed=seed+20+s)

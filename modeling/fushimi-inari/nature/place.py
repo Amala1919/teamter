@@ -367,7 +367,8 @@ def lookouts():
     print('lookouts closed with',n_,'small trees and bushes')
 def banks():
     """the banks beside the three stairs and the edge of the terrace (HILL s 6 to 64): covered with ferns, bamboo grass, ivy and low bushes in patches, leaves between them"""
-    R=RNG(5007); n=90000; s=R.uniform(6,64,n); d=R.uniform(1.5,9.,n)*R.choice([-1,1],n); q=np.array([HILL.at(a,b)[0][0] for a,b in zip(s[:26000],d[:26000])]); dp=d_path(q); q=q[(dp>.45)&(ground(q,'kind')==0)&~built(q)&(OBJ.query(q)[0]>.5)]; q=q[(d_bld(q)>.35)]; f=noise(q,2.6,95); g=noise(q,3.8,96); h=noise(q,5.,97); dp=d_path(q); sl=slope(q); c=R.random(len(q)); N=collections.Counter(); grid=set()
+    R=RNG(5007); n=90000; s=R.uniform(6,64,n); d=R.uniform(1.5,9.,n)*R.choice([-1,1],n); q=np.array([HILL.at(a,b)[0][0] for a,b in zip(s[:26000],d[:26000])]+[A(u,v) for u,v in zip(R.uniform(236,258,9000),R.uniform(-70,-40,9000))]); dp=d_path(q);      # and the bank above the round-stone wall left of the mountain way
+    q=q[(dp>.45)&(ground(q,'kind')==0)&~built(q)&(OBJ.query(q)[0]>.5)]; q=q[(d_bld(q)>.35)]; f=noise(q,2.6,95); g=noise(q,3.8,96); h=noise(q,5.,97); dp=d_path(q); sl=slope(q); c=R.random(len(q)); N=collections.Counter(); grid=set()
     W=cKDTree(np.array([(e['m'][3],e['m'][7]) for e in U_ if 'twig' not in e['geo']]))
     for i,(x,y) in enumerate(q):
         a=(0,int(x/.95),int(y/.95)); b=(1,int(x/.48),int(y/.48)); w=(2,int(x/1.7),int(y/1.7))
@@ -461,6 +462,7 @@ if __name__=='__main__':
     import sungaps; sungaps.open_(T_); F_=[dict(geo=e['geo'].replace('_wood','_foot'),m=e['m']) for e in T_ if '_wood' in e['geo'] and e['m'][3]>66 and e['geo'].split('/')[1].split('_')[0] in('kashi','shii','kusu','sugi','hinoki','momiji') and d_walk(A(e['m'][3],e['m'][7])[None])[0]<15.]; T_+=F_; print('trunks with bark in relief and root flare:',len(F_)); T_[:]=close_up(T_); U_[:]=close_up(U_)
     q_=np.array([(e['m'][3],e['m'][7]) for e in L_]); z_=shapely.contains_xy(KEPT,*q_.T)|(q_[:,0]>70)&shapely.contains_xy(FIRM,*q_.T); n_=len(L_); L_[:]=[e for e,o in zip(L_,z_) if not(o and any(t in e['geo'] for t in('floor_','heap_','litter_')))]; print('sheets of leaves taken off paved and raked places:',n_-len(L_))
     z_=~shapely.contains_xy(KEPT,*np.array([(e['m'][3],e['m'][7]) for e in U_]).T); n_=len(U_); U_[:]=[e for e,o in zip(U_,z_) if o or 'moss' in e['geo']]; print('plants taken out of the built places:',n_-len(U_))
+    q_=np.array([(e['m'][3],e['m'][7],e['m'][11]) for e in T_]); in_=shapely.contains_xy(KEPT,q_[:,0],q_[:,1]); low_=np.zeros(len(T_),bool); low_[in_]=q_[in_,2]-ground(q_[in_,:2])<2.3; sq_=(q_[:,0]>248)&(shapely.distance(shapely.points(q_[:,:2]),KEPT.boundary)<1.7); low_&=~sq_; n_=len(T_); T_[:]=[e for e,o in zip(T_,low_) if not o]; print('low boughs taken out of courts, terrace and stairs:',n_-len(T_))      # over the walls of the inner square they may hang
     for n,L in (('maple',_maples),('trees',T_),('under',U_),('leaves',L_)): f=OUT+'/place_%s.json'%n; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); print(n,len(L),'%.1f MB'%(os.path.getsize(f)/1e6))
     miss={e['geo'] for L in (T_,U_,L_) for e in L if not os.path.exists(GEO+'/%s.npz'%e['geo'])}; print('missing',miss)
     if len(sys.argv)>1: picture(sys.argv[1],P,K)

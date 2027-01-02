@@ -24,10 +24,10 @@ def leaves_json(add=None):
     f=TEX+'/leaves.json'; q=json.load(open(f)) if os.path.exists(f) else {}
     P=dict(sugi=((0.048,0.088,0.035),.58,.26,(1.5,1.35,.5)),sugi_bronze=((.120,.090,.030),.62,.28,(1.5,1.2,.5)),sugi_dead=((.170,.088,.036),.8,.15,(1.3,1.1,.7)),
         hinoki=((.100,.190,.098),.56,.40,(1.5,1.45,.65)),hinoki_dead=((.20,.105,.04),.8,.15,(1.3,1.1,.7)),
-        ever_new=((0.142,0.225,0.070),.34,.42,(1.5,1.5,.5)),kusu=((0.076,0.150,0.049),.36,.36,(1.65,1.6,.5)),kusu_old=((.42,.10,.022),.4,.42,(1.5,1.3,.6)),
-        shii=((0.077,0.130,0.051),.38,.34,(1.65,1.55,.5)),kashi=((0.062,0.122,0.051),.32,.34,(1.65,1.6,.5)),kashi_b=((.044,.098,.052),.32,.34,(1.5,1.6,.65)),kashi_w=((.092,.150,.046),.32,.38,(1.6,1.55,.45)),shii_b=((.056,.110,.058),.38,.34,(1.5,1.6,.6)),shii_w=((.102,.148,.049),.40,.38,(1.6,1.5,.45)),ever_old=((.38,.235,.05),.5,.35,(1.4,1.25,.6)),
+        ever_new=((0.142,0.225,0.070),.46,.42,(1.5,1.5,.5)),kusu=((0.076,0.150,0.049),.47,.36,(1.65,1.6,.5)),kusu_old=((.42,.10,.022),.4,.42,(1.5,1.3,.6)),
+        shii=((0.077,0.130,0.051),.52,.34,(1.65,1.55,.5)),kashi=((0.062,0.122,0.051),.48,.34,(1.65,1.6,.5)),kashi_b=((.044,.098,.052),.48,.34,(1.5,1.6,.65)),kashi_w=((.092,.150,.046),.48,.38,(1.6,1.55,.45)),shii_b=((.056,.110,.058),.52,.34,(1.5,1.6,.6)),shii_w=((.102,.148,.049),.52,.38,(1.6,1.5,.45)),ever_old=((.38,.235,.05),.5,.35,(1.4,1.25,.6)),
         momiji_red=((.50,.030,.011),.46,.52,(1.55,1.5,.7)),momiji_orange=((.60,.135,.016),.46,.54,(1.45,1.5,.7)),momiji_gold=((.70,.33,.030),.48,.55,(1.3,1.35,.7)),momiji_green=((.20,.255,.030),.46,.52,(1.5,1.5,.5)),momiji_wine=((.25,.014,.012),.45,.45,(1.9,1.5,.8)),
-        under=((0.047,0.100,0.042),.32,.30,(1.7,1.6,.5)),bamboo=((.145,.225,.045),.42,.45,(1.5,1.5,.5)),bamboo_old=((.46,.34,.12),.6,.40,(1.3,1.2,.7)),
+        under=((0.047,0.100,0.042),.44,.30,(1.7,1.6,.5)),bamboo=((.145,.225,.045),.42,.45,(1.5,1.5,.5)),bamboo_old=((.46,.34,.12),.6,.40,(1.3,1.2,.7)),
         fern=((0.062,0.104,0.032),.78,.20,(1.5,1.5,.5)),fern_mid=((.110,.112,.033),.80,.20,(1.4,1.35,.5)),fern_old=((.150,.092,.042),.88,.10,(1.2,1.1,.7)),sasa=((0.073,0.155,0.041),.38,.38,(1.5,1.5,.45)),ivy=((0.043,0.105,0.033),.30,.28,(1.6,1.55,.45)),grass=((.105,.170,.035),.5,.42,(1.5,1.5,.45)),straw=((.42,.30,.14),.8,.30,(1.2,1.1,.8)),mossy=((.085,.130,.022),.85,.45,(1.5,1.5,.5)),
         lit_brown=((.235,.120,.050),.62,.22,(1.3,1.1,.7)),lit_red=((.205,.070,.028),.50,.22,(1.4,1.1,.7)),lit_grey=((.215,.165,.120),.72,.15,(1.2,1.1,.8)),lit_dark=((.105,.060,.032),.55,.12,(1.3,1.1,.7)),clod=((.050,.050,.050),.95,.0,(1.,1.,1.)),stalk=((.20,.10,.04),.6,.1,(1.2,1.1,.8)),stalk_red=((.34,.035,.018),.5,.15,(1.3,1.1,.8)))
     for k,(c,r,t,th) in P.items(): q[k]=dict({a:b for a,b in q.get(k,{}).items() if a in('file','px','alpha')},color=c,rough=r,trans=t,through=th,vary=.6 if 'momiji' in k else .7 if k in('kashi','shii','kusu','ever_new','hinoki','sugi','kashi_b','kashi_w','shii_b','shii_w') else 1.)
@@ -116,7 +116,7 @@ def rods(m,chains,mat,n=3,tint=(1,1,1),bucket='solid',point=True):
     for j in range(n): x,y=s*n+j,s*n+(j+1)%n; T+=[np.c_[x,y,y+n],np.c_[x,y+n,x+n]]
     tt=np.asarray(tint,float); tt=np.repeat(tt,n,0) if tt.ndim==2 else tt
     m.add(bucket,Q.reshape(-1,3),np.concatenate(T),np.stack([np.broadcast_to(t*R[:,None]*1.,(len(P),n)),np.broadcast_to(l[:,None],(len(P),n))],-1).reshape(-1,2),mat,nrm=N.reshape(-1,3),tint=tt,size=(.5,.4))
-def timber(m,s,mat,rs,kind,tint=(1,1,1),flare=None,moss=.5,q=1.,nmax=96,thick=.035,cut=0.):
+def timber(m,s,mat,rs,kind,tint=(1,1,1),flare=None,moss=.5,q=1.,nmax=96,thick=.035,cut=0.,even=False):
     """all wood of a skeleton: thick chains with bark, thin ones in bulk; what is thinner than `cut` is left away"""
     thin={3:[],4:[],5:[],6:[]}
     for c in s.ch:
@@ -128,7 +128,7 @@ def timber(m,s,mat,rs,kind,tint=(1,1,1),flare=None,moss=.5,q=1.,nmax=96,thick=.0
         if len(p)<2: continue
         if r[1]>thick:
             j=np.nonzero(r>thick*.45)[0][-1]+1; j=max(j,2); n=int(np.clip(2*np.pi*r[0]/.026,9,nmax)*q); base=c[0]==0
-            limb(m,p[:j+1] if j<len(p) else p,r[:j+1] if j<len(p) else r,mat,rs,kind,max(7,n),step=np.clip(r[1]*1.1,.07,.26)/q,flare=flare if base else None,tint=tint,moss=moss if base else moss*.7,fine=(2.6,.035/q) if base else None)
+            limb(m,p[:j+1] if j<len(p) else p,r[:j+1] if j<len(p) else r,mat,rs,kind,max(7,n),step=np.clip(r[1]*1.1,.07,.26)/q,flare=flare if base else None,tint=tint,moss=moss if base else moss*.7,fine=(2.6,.035/q) if base and not even else None)
             if j<len(p)-1: thin[6].append((p[j:],r[j:]))
         else:
             if len(p)>2 and p[:,2].min()<4.5 and q>.5:      # low branches: rounded, no corners

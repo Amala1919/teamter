@@ -77,11 +77,11 @@ def tamayama():
     done('tamayama',m)
 def small_shrine(m,n=1,w=.95,base_=.30,seed=0,bark=True):
     """old little shrine of n bays: body on a plank table, long front roof of bark, doors, blinds; front -y, foot at 0"""
-    R=np.random.default_rng(seed+n); X=n*w/2; d=.62; zt=base_+.62; zk=zt+.98; block(m,(-X-.45,-1.02,-.10),(X+.45,.80,base_),'granite_old',.02,tint=(.95,.94,.9),size=(1.6,1.)); xs=np.linspace(-X,X,n+1)
+    R=np.random.default_rng(seed+n); X=n*w/2; d=.62; zt=base_+.62; zk=zt+.98; base(m,-X-.45,X+.45,-1.02,.80,base_,seed+11); xs=np.linspace(-X,X,n+1)
     for x in xs: [block(m,(x-.045,y-.045,base_),(x+.045,y+.045,zk),RED,.006,tint=(.92,.9,.88)) for y in (0,d)]; block(m,(x-.04,-.62,base_),(x+.04,-.54,zk-.30),RED,.006,tint=(.92,.9,.88)); bar(m,(x,-.60,zk-.36),(x,.05,zk-.20),.055,.075)
     block(m,(-X-.14,-.50,zt-.05),(X+.14,d+.08,zt),'wood_old',.006,tint=(.85,.72,.6)); [bar(m,(-X-.18,y,z),(X+.18,y,z),.07,.09) for y,z in ((0,zk-.04),(d,zk-.04),(-.58,zk-.36))]; block(m,(-X,d-.012,zt),(X,d+.012,zk),WHITE,.002); [block(m,(s*X-.01,.03,zt),(s*X+.01,d-.03,zk),WHITE,.002) for s in (-1,1)]
     for a,b in zip(xs[:-1],xs[1:]): gilt_door(m,b-a-.12,zk-zt-.14,move((a+b)/2,.01,zt+.02)); block(m,(a+.12,-.36,zt),(b-.12,-.16,zt+.14),'wood_hinoki',.004); [lathe(m,[(.022,0),(.026,.03),(.016,.07),(.02,.085),(0,.086)],'cloth_white',at=((a+b)/2+e*.11,-.27,zt+.14),n=12) for e in (-1,1)]
-    F=Flow([(-1.10,zk-.16),(-.62,zk-.02),(-.2,zk+.20),(d/2,zk+.66),(d/2+.35,zk+.36),(d+.50,zk+.06)],X+.34,d/2,drop=.02,lift=.05,th=.13,run=.9,roll=.5); flow_roof(m,F,step=.10,seed=seed+4,moss=2.2); bow(m,[(-X-.34,d/2,zk+.645),(X+.34,d/2,zk+.645)],.15,.12,'copper_brown',b=.02,tint=(.7,.68,.66)); xs_=np.arange(-X-.24,X+.28,.12)
+    F=Flow([(-1.10,zk-.16),(-.62,zk-.02),(-.2,zk+.20),(d/2,zk+.66),(d/2+.35,zk+.36),(d+.50,zk+.06)],X+.34,d/2,drop=.02,lift=.05,th=.13,run=.9,roll=.5); flow_roof(m,F,step=.10,seed=seed+4,moss=1.4,old=.7); bow(m,[(-X-.34,d/2,zk+.645),(X+.34,d/2,zk+.645)],.15,.12,'copper_brown',b=.02,tint=(.7,.68,.66)); xs_=np.arange(-X-.24,X+.28,.12)
     for x in xs_: bow(m,[(x,y,float(F.z(x,y))-.215) for y in (-1.0,-.6,-.2,d/2-.05)],.032,.045,tint=(.9,.88,.86)); bow(m,[(x,y,float(F.z(x,y))-.215) for y in (d+.42,d,d/2+.05)],.032,.045,tint=(.9,.88,.86))
 def byakko():
     """Byakko shrine: one bay, gable to the front with a lean-to roof before it (kasuga form), bark roof with moss, on a stone base with a red fence"""
@@ -101,7 +101,7 @@ def byakko():
     # lean-to before the gable
     L_=Flow([(-3.05,zk-.55),(-2.3,zk-.34),(-1.35,zk-.04),(-.75,zk+.16),(-.70,zk+.14),(-.66,zk+.12)],1.75,-.75,drop=.02,lift=.12,th=.16,run=1.2,roll=.6) if False else None; g=Mesh(); x=np.linspace(-1.72,1.72,31); yy=np.linspace(ya-2.0,ya-.30,12); Z=lambda x_,y_:zk-.52+.58*((y_-(ya-2.0))/1.7)**1.25+.10*np.clip((np.abs(x_)-.9)/.82,0,1)**2; XX,YY=np.meshgrid(x,yy); skin(g,np.stack([XX,YY,Z(XX,YY)],-1),'hiwada',size=(1.8,1)); bark_edge(g,np.c_[x,0*x+ya-2.0,Z(x,0*x+ya-2.0)-.01],(0,0,-1),(0,-1,0),.16,seed=3); [bark_edge(g,np.c_[0*yy+s*1.72,yy,Z(0*yy+1.72,yy)-.004],(0,0,-1),(s,0,0),.15,inner=.3,seed=4) for s in (-1,1)]; m.join(g)
     for a in np.arange(-1.6,1.65,.15): bow(m,[(a,y,float(Z(a,y))-.245) for y in (ya-1.88,ya-1.3,ya-.35)],.045,.06); cap(m,(a,ya-1.88,float(Z(a,ya-1.88))-.245),(0,-1,-.15),.045,.06,.02)
-    q=Mesh(); skin(q,np.array([[(a,y,float(Z(a,y))-.182) for a in np.linspace(-1.68,1.68,9)] for y in (ya-1.9,ya-1.1,ya-.3)]),'wood_hinoki',flip=True); m.join(q); m.join(bell(.07),move(0,ya-1.40,zk-.64)); m.join(box_offer(.9,.42,.5,'wood_old',(.8,.66,.52)),move(0,ya-1.85,h+.16)); done('byakko',m)
+    q=Mesh(); skin(q,np.array([[(a,y,float(Z(a,y))-.182) for a in np.linspace(-1.68,1.68,9)] for y in (ya-1.9,ya-1.1,ya-.3)]),'wood_hinoki',flip=True); m.join(q); m.join(bell(.07),move(0,ya-1.40,zk-.64)); m.join(box_offer(.9,.42,.5,'wood_old',(.8,.66,.52)),move(0,ya-1.95,h)); done('byakko',m)
 def shrines():
     """three little old shrines side by side"""
     for n,name,sd_ in ((1,'small_shrine_1',0),(2,'small_shrine_2',3),(3,'small_shrine_3',5)): m=Mesh(); small_shrine(m,n,.95 if n<3 else .80,seed=sd_); done(name,m)
@@ -120,14 +120,15 @@ def stairsides():
         for j in range(nr):      # hand rails: round steel, painted dark green, on posts
             y=(-W/2+.30,0,W/2-.30)[j] if nr==3 else (-W/2+.30,W/2-.30)[j]; B=mid+d*y; pt=lambda t,h:o3(B+up*t,z0+np.clip(t,0,run)*sl+h); kw=dict(tint=(.50,.72,.60)); ts=np.linspace(.15,run-.10,max(3,int(round(run/1.55))+1)); [tube(m,[pt(t,-.05),pt(t,.86)],.019,'iron',12,**kw) for t in ts]; [tube(m,[pt(ts[0]-.28,h_-.16),pt(ts[0]-.20,h_)]+[pt(t,h_) for t in ts]+[pt(ts[-1]+.22,h_)],r_,'iron',12,**kw) for h_,r_ in ((.86,.021),(.50,.014))]
         done('sides_'+k,m)
+LOC=dict(back=A(82.,33.3,42.5),hill=A(108.,21.7,48.))      # origins near the walls: the pictures load things by the distance of their origin
 def bankwalls():
     """walls of rough field stones along the stairs and the landing between them, as high as the bank behind them"""
     pro=lambda L:(lambda x:np.interp(x,[a for a,_ in L],[b for _,b in L])); B1,B2,HI=[STAIRS[k] for k in ('back1','back2','hill')]; e=lambda S:(float(S['foot'][0][0]),float(S['foot'][0][0])+S['n']*S['tread'])
     for name,S,x0,x1,L in (('back',B1,71.9,93.0,[(e(B1)[0],B1['z0']),(e(B1)[1],B1['z1']),(e(B2)[0],B2['z0']),(e(B2)[1],B2['z1'])]),('hill',HI,102.2,115.3,[(e(HI)[0],HI['z0']),(e(HI)[1],HI['z1'])])):
         ys=sorted(float(p[1]) for p in S['foot']); st=pro(L); z0=S['z0']; m=Mesh(); b=Mesh()
         for sd_ in (1,-1):
-            y=(ys[1]+.52) if sd_>0 else (ys[0]-.52); P_=Path([(x0,y),((x0+x1)/2,y),(x1,y)] if sd_>0 else [(x1,y),((x0+x1)/2,y),(x0,y)],.01); X=np.linspace(0,P_.len,120); px=P_.at(X)[0]; g=ground(px+A(0,sd_*1.5)); g=np.maximum(g,ground(px+A(0,sd_*.9))); top=np.maximum(g+.06,st(px[:,0])+.16); top=np.convolve(np.pad(top,8,'edge'),np.ones(17)/17,'valid'); en=np.clip(np.minimum(X,P_.len-X)/1.1,0,1); top=st(px[:,0])+.10+(top-st(px[:,0])-.10)*(en*en*(3-2*en)*.85+.15*(en>0)); t_=lambda q,X=X,top=top:np.interp(q,X,top-z0); bs=lambda q,X=X,px=px:np.interp(q,X,st(px[:,0])-z0-.25); cobbles(m,P_,t_,bs,(.44,.31),31+sd_+len(name),.10,z0=z0,green=1.2); coping_line(m,P_,t_,.06,P_.len-.06,z0=z0,w=.40,h=.13,tint=(.72,.72,.68)); bank(b,P_,t_,2.8,z0)
-        done('bankwall_'+name,m); done('bank_'+name,b)
+            y=(ys[1]+.52) if sd_>0 else (ys[0]-.52); P_=Path([(x0,y),((x0+x1)/2,y),(x1,y)] if sd_>0 else [(x1,y),((x0+x1)/2,y),(x0,y)],.01); X=np.linspace(0,P_.len,120); px=P_.at(X)[0]; g=ground(px+A(0,sd_*1.5)); g=np.maximum(g,ground(px+A(0,sd_*.9))); top=np.maximum(g+.06,st(px[:,0])+.16); top=np.convolve(np.pad(top,8,'edge'),np.ones(17)/17,'valid'); en=np.clip(np.minimum(X,P_.len-X)/1.1,0,1); top=st(px[:,0])+.10+(top-st(px[:,0])-.10)*(en*en*(3-2*en)*.85+.15*(en>0)); gn=np.max([ground(px+A(0,sd_*o)) for o in (.25,.55,.85)],0)+.07; top=np.maximum(top,np.convolve(np.pad(gn,5,'edge'),np.ones(11)/11,'valid')+.02); top=np.maximum(top,gn); t_=lambda q,X=X,top=top:np.interp(q,X,top-z0); bs=lambda q,X=X,px=px:np.interp(q,X,st(px[:,0])-z0-.25); cobbles(m,P_,t_,bs,(.44,.31),31+sd_+len(name),.10,z0=z0,green=1.2); coping_line(m,P_,t_,.06,P_.len-.06,z0=z0,w=.40,h=.13,tint=(.72,.72,.68)); bank(b,P_,t_,2.8,z0)
+        c=LOC[name]; mm,bb=Mesh(),Mesh(); mm.join(m,move(*(O-c))); bb.join(b,move(*(O-c))); done('bankwall_'+name,mm); done('bank_'+name,bb)
 def things():
     """signposts, box with fire buckets, hydrant box, fence of stone posts"""
     for it,name in (('way_hill','sign_hill'),('way_senbon','sign_senbon')):
@@ -146,17 +147,19 @@ def places():
     def P(name,x,y,yaw=W,z=None,**k): z=gz(x,y) if z is None else z; put(name,place((x,y,z),yaw,k.pop('s',1.)),**k)
     S='precinct/'
     for k in ('back1','back2','hill'): f=STAIRS[k]['foot']; c=(A(*map(float,f[0]))+A(*map(float,f[1])))/2; put(S+'sides_'+k,move(*c,STAIRS[k]['z0']))
-    for n in ('bankwall_back','bank_back','bankwall_hill','bank_hill'): put(S+n,move(*O))
+    for n in ('back','hill'): [put(S+a+n,move(*LOC[n])) for a in ('bankwall_','bank_')]
+    ferns(S+'bank_back',LOC['back'],26,5); ferns(S+'bank_hill',LOC['hill'],22,6)
     P(S+'tamayama',105.9,33.75,W,47.0); P(S+'torii_small',99.0,33.35,W,47.0,s=.96); P('props/lantern_red_off',98.7,30.7,W,47.0,s=.80,lit='props/lantern_red_on')
-    for x,y,g in ((99.9,31.6,'lantern_stone_old_off'),(99.9,35.9,'lantern_stone_old_off'),(99.3,29.9,'lantern_stone_off'),(94.6,40.2,'lantern_stone_off'),(91.9,38.6,'lantern_stone_old_off'),(91.6,28.0,'lantern_stone_off'),(119.4,25.3,'lantern_stone_old_off'),(119.4,29.4,'lantern_stone_old_off'),(117.0,10.2,'lantern_stone_off')): P('props/'+g,x,y,W+R_.normal(0,.05))
+    for x,y,g in ((99.9,31.6,'lantern_stone_old_off'),(99.9,35.9,'lantern_stone_old_b_off'),(99.3,29.9,'lantern_stone_off'),(94.6,40.2,'lantern_stone_off'),(91.9,38.6,'lantern_stone_old_b_off'),(91.6,28.0,'lantern_stone_b_off'),(119.4,25.3,'lantern_stone_old_off'),(119.4,29.4,'lantern_stone_old_b_off'),(117.0,10.2,'lantern_stone_off')): P('props/'+g,x,y,W+R_.normal(0,.05))
     for g,x in (('small_shrine_1',88.3),('small_shrine_3',92.2),('small_shrine_2',96.6)): P(S+g,x,44.3,0.)
     for i in range(7): P(S+'red_fence_190',86.3+i*1.9,45.75,0.)
-    put('halls/okumiya',place((125.0,17.7,gz(121,17.7)+.50),W)); [put('halls/gilt_lamp_off',place((125.0,17.7,gz(121,17.7)+.50),W)@move(s*1.27*.79,-3.50*.79,2.95*.79),dry=1) for s in (-1,1)]
+    put('halls/okumiya',place((125.35,17.7,52.10),W)); [put('halls/gilt_lamp_off',place((125.35,17.7,52.10),W)@move(s*1.27*.79,-3.50*.79,2.95*.79),dry=1) for s in (-1,1)]
+    put(S+'torii_first',place((118.85,13.75,gz(118.85,13.75)-.02),math.radians(-173.)))
     P(S+'byakko',124.9,27.3,W,gz(121.5,27.3)-.02)
     for a,b in (((130.6,11.8),(130.6,30.5)),((130.6,30.9),(120.5,31.0))):      # pale post fence behind the two shrines
         a,b=A(*a),A(*b); L=np.linalg.norm(b-a); n=int(round(L/1.98)); an=math.atan2(b[1]-a[1],b[0]-a[0]); [put(S+'fence_pale',place((*(a+(b-a)*(i+.5)/n),gz(*(a+(b-a)*(i+.5)/n))-.02),an)@np.diag([L/n/1.98,1,1,1])) for i in range(n)]
-    P(S+'sign_senbon',116.7,26.2,W+.1); P(S+'sign_hill',91.5,37.9,W-.1); P(S+'fire_buckets',119.0,24.0,W) if False else P(S+'fire_buckets',101.2,26.6,0.); P(S+'hydrant_box',116.9,17.6,W); P(S+'notice_stand',97.9,36.4,W+.2); P('props/notice_board',86.9,38.3,W) ; P('props/bench',93.4,25.0,math.pi/2); P('props/bench',93.4,22.6,math.pi/2)
-    for x,y in ((94.2,29.4),(100.9,18.6),(117.0,20.9)): P('props/lamp_street_off',x,y,W)
+    P(S+'sign_senbon',116.7,26.2,W+.1); P(S+'sign_hill',91.5,37.9,W-.1); P(S+'fire_buckets',119.0,24.0,W) if False else P(S+'fire_buckets',101.2,26.6,0.); P(S+'hydrant_box',116.6,12.6,W); P(S+'notice_stand',97.9,36.4,W+.2); P('props/notice_board',95.6,39.2,W) ; P('props/bench',93.4,25.0,math.pi/2); P('props/bench',93.4,22.6,math.pi/2)
+    for x,y in ((94.2,29.4),(100.9,18.6),(116.2,14.4)): P('props/lamp_street_off',x,y,W)
     f=OUT+'/place_precinct.json'; old=[e for e in (json.load(open(f)) if os.path.exists(f) else []) if e.get('by')!='terrace']; [e.update(by='terrace') for e in PL]; json.dump(old+PL,open(f,'w')); miss={e['geo'] for e in PL if not os.path.exists(GEO+'/%s.npz'%e['geo'])}; print('placed',len(PL),'missing',miss)
 from plan import AX
 ALL=dict(tamayama=tamayama,byakko=byakko,shrines=shrines,stairsides=stairsides,bankwalls=bankwalls,things=things)

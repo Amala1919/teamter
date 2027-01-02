@@ -24,20 +24,27 @@ PLACES_OKU=[(s*1.27*OKU,-3.50*OKU,2.95*OKU) for s in (-1,1)]
 def okumiya():
     """three bays under one long roof, white walls, black lattice boxes, bells, two steps of stone below (okumiya01.jpg)"""
     m=Mesh(); ky,kz,k0=.75,.69,.82; sc=lambda L:[(y*ky,z*kz+k0) for y,z in L]; F=Flow(sc(H_.SIDE_LINE),5.76,2.75*ky,mid=sc(H_.MID_LINE),th=.28,roll=1.25)
-    xs=[-3.48,-1.27,1.27,3.48]; C=dict(name='gon',moss=1.6,F=F,xs=xs,ys=[3.65,2.08,.50,-1.05],yp=-3.84,r=.135,zf=1.60,zn=3.70,ve=(.95,1.15,.70),steps=6,fit=dict(flowers=(.50,-1.04,-2.75,3.43),hang=(.50,-1.02,-3.68,3.52),s=.76))
+    xs=[-3.48,-1.27,1.27,3.48]; C=dict(name='gon',moss=.8,old=1.,shut=1,gutter=0,F=F,xs=xs,ys=[3.65,2.08,.50,-1.05],yp=-3.84,r=.135,zf=1.60,zn=3.70,ve=(.95,1.15,.70),steps=6,fit=dict(flowers=(.50,-1.04,-2.75,3.43),hang=(.50,-1.02,-3.68,3.52),s=.76))
     I=H_.nagare(m,C); H_.veranda(m,C); zr=7.52; ridge_box(m,-4.5,4.5,zr-.02,lift=.08,w=.36,h=(.08,.22,.12),bosses=(-2.8,0,2.8),r=.095,y=F.yr)
     for s in (-1,1): m.join(ridge_end(1.08,.34),place((s*4.58,F.yr,6.88),s*math.pi/2)@np.diag([1.05,1,1,1.]))
     yp=C['yp']; zc=I['zc'](yp); zt=zc-.40; bar(m,(-3.9,yp,zt-.30),(3.9,yp,zt-.30),.13,.24); BE=bell(.095)
     for s in (-1,1): ng=unary_union([Polygon([(0,0),(.22,.02),(.34,.12),(.34,.20),(.24,.24),(0,.24)]),Point(.26,.17).buffer(.07)]).buffer(-.006).buffer(.012); plate(m,ng,.11,'cloth_white',.012,2,move(s*3.58,yp,zt-.30)@np.diag([s,1,1,1.])@upright((0,.055,0)),tint=(1.05,1.02,.98))
     bar(m,(-3.70,yp,0),(3.70,yp,0),.22,.28); bar(m,(-3.58,yp,.47),(3.58,yp,.47),.13,.12)
-    for a,b in zip(xs[:-1],xs[1:]): w=b-a-.20; c=(a+b)/2; panel(m,a,b,.27,.48,yp-.02); lattice_box(m,w,.80,move(c,yp-.01,.59)); m.join(kaeru(.80,zc-zt+.02),move(c,yp,zt-.06)); m.join(BE,move(c,yp-.02,zt-.30)); tube(m,[(c,yp-.02,zt-.30),(c,yp-.02,zt-.32)],.008,'iron',6); block(m,(a+.1,yp+.05,1.38),(b-.1,yp+.55,1.41),'sumi',.006)
+    for a,b in zip(xs[:-1],xs[1:]): w=b-a-.20; c=(a+b)/2; panel(m,a,b,.27,.48,yp-.02); lattice_box(m,w,.80,move(c,yp-.01,.59)); m.join(kaeru(.80,zc-zt+.02),move(c,yp,zt-.06)); m.join(BE,move(c,yp-.02,zt-.30)); tube(m,[(c,yp-.02,zt-.30),(c,yp-.02,zt-.32)],.008,'iron',6); block(m,(a+.1,yp-.045,1.395),(b-.1,yp+.55,1.425),'sumi',.006); block(m,(a+.12,yp-.02,1.425),(b-.12,yp+.02,1.50),WHITE,.006,tint=(1.02,1.01,.99)); tube(m,[(a+.2,yp+.02,1.50),(a+.2,yp+.02,1.74),(b-.2,yp+.02,1.74),(b-.2,yp+.02,1.50)],.011,'bronze',8)      # white paper strip and the thin rail on the box
     for x,y,z in PLACES_OKU: tube(m,[(x/OKU,y/OKU,z/OKU+.26),(x/OKU,y/OKU,I['low'](y/OKU)+.02)],.005,GILT,6)
     q=Mesh(); q.join(m,np.diag([OKU,OKU,OKU,1.])); m=q; R=np.random.default_rng(3)
-    for (X0,Y0,Y1,z0,z1) in ((4.35,-4.05,3.95,-.25,.0),(4.90,-4.60,4.45,-1.20,-.16)):      # two steps of dressed stone; the hall floor lies .32 above the gravel
-        for (a,b),(c_,d) in (((-X0,Y0),(X0,Y0+.45)),((-X0,Y1-.45),(X0,Y1)),((-X0,Y0+.45),(-X0+.45,Y1-.45)),((X0-.45,Y0+.45),(X0,Y1-.45))):
+    for (X0,Y0,Y1,z0,z1) in ((4.35,-4.05,3.95,-.20,.0),(4.80,-4.50,4.35,-.60,-.155)):      # two low steps: edge stones 32 cm wide with a worn, mossy arris, slabs of warm grey granite between them; the lower one reaches into the ground
+        for (a,b),(c_,d) in (((-X0,Y0),(X0,Y0+.32)),((-X0,Y1-.32),(X0,Y1)),((-X0,Y0+.32),(-X0+.32,Y1-.32)),((X0-.32,Y0+.32),(X0,Y1-.32))):
             al=c_-a>d-b; t=a if al else b; e=c_ if al else d
-            while t<e-.01: L=min(R.uniform(.9,1.6),e-t); L=e-t if e-t-L<.5 else L; block(m,(t+.002,b,z0) if al else (a,t+.002,z0),(t+L-.002,d,z1) if al else (c_,t+L-.002,z1),'granite_old',.014,2,tint=tuple(A(1.,.99,.95)*R.uniform(.85,1.1)),size=(.8,1.2)); t+=L
-        block(m,(-X0+.44,Y0+.44,z0),(X0-.44,Y1-.44,z1-.004),'granite_pave',0,tint=(.9,.9,.88))
+            while t<e-.01: L=min(R.uniform(1.1,2.1),e-t); L=e-t if e-t-L<.6 else L; dz=R.normal(0,.003); block(m,(t+.003,b,z0) if al else (a,t+.003,z0),(t+L-.003,d,z1+dz) if al else (c_,t+L-.003,z1+dz),'granite_old',.016,2,tint=tuple(A(1.06,1.03,.96)*R.uniform(.84,1.10)),size=(1.3,1.1)); t+=L
+        if z1>-.01:
+            y=Y0+.32
+            while y<Y1-.33:
+                w=min(R.uniform(.48,.62),Y1-.32-y); w=Y1-.32-y if Y1-.32-y-w<.3 else w; x=-X0+.32
+                while x<X0-.33: L=min(R.uniform(.7,1.3),X0-.32-x); L=X0-.32-x if X0-.32-x-L<.4 else L; block(m,(x+.003,y+.003,z1-.1),(x+L-.003,y+w-.003,z1-.003+R.normal(0,.002)),'granite_pave',.006,1,tint=tuple(A(1.04,1.0,.92)*R.uniform(.82,1.08)),size=(.8,1.2)); x+=L
+                y+=w
+            block(m,(-X0+.05,Y0+.05,z0),(X0-.05,Y1-.05,z1-.06),'granite_old',0,tint=(.35,.34,.31))
+        else: block(m,(-X0+.05,Y0+.05,z0),(X0-.05,Y1-.05,z1-.06),'granite_old',0,tint=(.35,.34,.31))
     H_.finish_hall(m,'okumiya',size=[9.1,8.36],ridge=6.3)
 def okusha():
     """gable towards the visitor, copper roof with a thick brown edge; the back is closed by a board wall with a door (the sanctuary behind it is not built)"""

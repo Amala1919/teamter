@@ -33,7 +33,7 @@ def scene(s,k):
     if s.get('own'): return s['own'](s,k)
     view(s['cam'](),s['look'](),s['mm'],k['w'] if s['size'][0]>s['size'][1] else k['w']*s['size'][1]/s['size'][0])
     L=dict(LIGHT[s['light']]); L.update(s.get('sky',{})); sky(**L); c=s['cam'](); near=c[:2]; R=k.get('far',90.)
-    for n in ('land/near','land/far')+tuple('stone/'+os.path.basename(f)[:-4] for f in glob.glob(GEO+'/stone/*.npz') if not any(q in f for q in ('/peb','/sett'))): put(n)
+    for n in ('land/near','land/far')+tuple(x for x in ('land/hills','land/town') if os.path.exists(GEO+'/%s.npz'%x))+tuple('stone/'+os.path.basename(f)[:-4] for f in glob.glob(GEO+'/stone/*.npz') if not any(q in f for q in ('/peb','/sett'))): put(n)
     LIT['ahead']=s.get('ahead'); layout(['torii'],near,R); layout(['stone'],near,s.get('stone',26))
     LIT['v']='_on' if s['light']=='yoi' else '_off'; LIT['near']=s.get('near',45.); LIT['swap']=s.get('swap',{}); LIT['skip']=s.get('skip'); LIT['clear']=LIT['clear'][:2]+[(float(x),float(y),1.25) for l in (RIGHT,LEFT) for x,y in l.p[::6]]; LIT['sun']=s['sunny']() if s.get('sunny') else None
     for n in ('strip','props','extra','approach','gateside','precinct','halls','trees','under','leaves'):

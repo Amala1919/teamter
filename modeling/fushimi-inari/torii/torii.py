@@ -2,8 +2,33 @@
 Origin between the feet, people arrive from -y. Measures in metres; class by post thickness (1 sun = 3 cm)."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from kit import *
-def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_new',top='sumi_old',rise=.055,over=.40,seed=0,q=1.,front=True,plaque=False,tint=(1,1,1),ho=0,moss=1.,foot='footing',big=False,taper=.07,size=None,bow=2.6,can=1.21,reach=None,band=None,beam=None,inward=.78,nz=6,feet=None,sheet='donor',wide=7.,pq=None):
+PAINT_=dict(shu_new=(.70,.12,.021),shu_mid=(.63,.095,.022),shu_old=(.62,.147,.075),shu_pink=(.59,.185,.105),shu_rose=(.68,.14,.060),shu_ring=(.66,.16,.075),shu_worn=(.47,.118,.030))      # mean colour of the paints: what lies bare beside them is reckoned from it
+def mortise(m,s,px,rad,zn,hn,tn,paint,tint,R,N=30):
+    """where the tie beam goes through a post: a dark slot of 1 to 4 mm all round it, uneven, the paint broken away along its edge so that wood shows, now and then a crack that runs on from it. s = which post, px(z) = middle of the post, rad(z) = its radius; the beam is 2 tn thick and hn high from zn on"""
+    pc=np.array(PAINT_.get(paint,(.60,.13,.05))); dark,wood=np.array((.022,.013,.008))/pc,np.clip(np.array((.165,.118,.078))*R.uniform(.75,1.2)/pc,0,6.)
+    for e in (-1,1):
+        L=2*(2*tn+hn); u=np.linspace(0,L,N+1); q=np.array([(-tn+x,0,0,-1) if x<2*tn else (tn,x-2*tn,1,0) if x<2*tn+hn else (tn-(x-2*tn-hn),hn,0,1) if x<4*tn+hn else (-tn,hn-(x-4*tn-hn),-1,0) for x in u]); k=2*np.pi*np.arange(N+1)/N; f=R.uniform(0,6.28,4); n=.5+.30*np.sin(2*k+f[0])+.25*np.sin(5*k+f[1])+.20*np.sin(9*k+f[2]); g=(.0011+.0024*np.clip(n,0,1.2))*R.uniform(.7,1.35); w=.0006+.0125*np.clip(.9*n+.35*np.sin(13*k+f[3])-R.uniform(.25,.95),0,1)
+        def at_(o,up): y=q[:,0]+q[:,2]*o; z=zn+q[:,1]+q[:,3]*o; c=rad(z)+up; x=np.sqrt(np.maximum(c*c-y*y,1e-6)); return np.c_[s*px(z)+e*x,y,z],np.c_[e*x/c,y/c,0*z]
+        rows=[at_(-.0008,.0007),at_(g,.0007),at_(g,.0005),at_(g+w,.0005)]
+        for (A_,Na),(B_,Nb),c in ((rows[0],rows[1],dark),(rows[2],rows[3],wood)):
+            V=np.r_[A_,B_]; no=np.r_[Na,Nb]; T=grid_tri(2,N+1); fl=(np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]])*no[T].sum(1)).sum(1)<0; T=np.where(fl[:,None],T[:,::-1],T); m.add('solid',V,T,np.c_[np.r_[u,u],V[:,2]],paint,nrm=no,tint=tuple(c),size=(.4,1))
+    if R.random()<.34:      # a crack that begins at the slot, up or down
+        up=R.random()<.35; l=R.uniform(.05,.16) if up else R.uniform(.08,.42); z=np.linspace(zn+hn if up else zn,zn+hn+l if up else zn-l,9); e=-s if R.random()<.7 else s; y=R.uniform(-.7,.7)*tn+np.cumsum(R.normal(0,.0009,9)); hw=.0011*np.sin(np.linspace(.9,0.02,9)*np.pi/2)+.0002; P=[]
+        for o in (-1,1): yy=y+o*hw; c=rad(z)+.0006; P.append(np.c_[s*px(z)+e*np.sqrt(c*c-yy*yy),yy,z])
+        V=np.r_[P[0],P[1]]; T=grid_tri(2,9); no=np.tile((e,0,0),(18,1)); fl=np.cross(V[T[0,1]]-V[T[0,0]],V[T[0,2]]-V[T[0,0]])@no[0]<0; m.add('solid',V,T[:,::-1] if fl else T,V[:,1:],paint,nrm=no,tint=tuple(dark),size=(.3,1))
+def turned(m,px,rad,R,amp):
+    """a log turned by hand: its radius changes by some millimetres along its length and round it; everything that lies on the post (sleeve, letters, slots) goes with it. The shine wanders with the surface"""
+    from wear import _net
+    for s in (-1,1):
+        a1,a2=_net(R,6,13,amp),_net(R,9,7,amp*.45); d=lambda a,z:a1(a,z)+a2(a,z)
+        for B in m.b.values():
+            for j,p in enumerate(B['pos']):
+                p=np.asarray(p,float); x=p[:,0]-s*px(p[:,2]); q=np.hypot(x,p[:,1])
+                if (p[:,0]*s).min()<0 or not (np.abs(q-rad(p[:,2]))<.0055).all(): continue
+                a=np.arctan2(p[:,1],x); z=p[:,2]; h=.012; v=d(a,z); dz=(d(a,z+h)-d(a,z-h))/(2*h); da=(d(a+.06,z)-d(a-.06,z))/.12/q; c,t=np.cos(a),np.sin(a); P=p.copy(); P[:,0]+=c*v; P[:,1]+=t*v; n=np.asarray(B['nrm'][j],float); n=unit(n-np.c_[-t*da,c*da,dz]); B['pos'][j]=P.astype('f4'); B['nrm'][j]=n.astype('f4')
+def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_new',top='sumi_old',rise=.055,over=.40,seed=0,q=1.,front=True,plaque=False,tint=(1,1,1),ho=0,moss=1.,foot='footing',big=False,taper=.07,size=None,bow=2.6,can=1.21,reach=None,band=None,beam=None,inward=.78,nz=6,feet=None,sheet='donor',wide=7.,pq=None,hand=None,slots=True):
     """r post radius at the foot, W distance of the post axes at the foot, H lower edge of the lintel, lean = how far a post leans in over its height (share of H), nuki = drop of the tie beam below the lintel"""
+    nz=nz if hand==0. else max(nz,20)      # a hand-turned post needs its rings as close as the lettering that lies on it
     beam=beam or paint; m=Mesh(); R=np.random.default_rng(seed); n=max(12,int(48*q)); k=dict(tint=tint); xb=W/2; xt=W/2-lean*H; px=lambda z: xb+(xt-xb)*z/H
     for s in (-1,1):
         x=s*xb; rr=r*1.62
@@ -38,13 +63,17 @@ def torii(r=.09,W=1.36,H=2.02,lean=.018,sleeve=.50,ring=.13,nuki=.40,paint='shu_
         for s in (-1,1): a=r*(1-taper)*1.27; lathe(m,[(a*.8,H-.17),(a*.94,H-.165),(a,H-.14),(a,H-.02),(a*.97,H+.004),(0,H+.004)],paint,at=(s*px(H),0,0),n=n,**k)
     def write(sheet,uv,s,side,z1,w,h):
         """a strip of lettering laid round the post: s = which post, side -1 = towards the arriving"""
-        nn=9; half=min(w/2/r,1.25); t=np.linspace(-half,half,nn); zs=np.linspace(z1-h,z1,7); a,b,c,d=uv; P=[];N=[]
-        for z in zs: rz=r*(1-taper*z/H)+.0009; ang=(-np.pi/2+t) if side<0 else (np.pi/2+s*inward+t); no=np.c_[np.cos(ang),np.sin(ang),0*ang]; P.append(no*rz+A(s*px(z),0,z)); N.append(no)
-        U,V=np.meshgrid(np.linspace(a,c,nn),np.linspace(b,d,7)); m.add('sign',np.concatenate(P),grid_tri(7,nn),np.c_[U.ravel(),V.ravel()],sheet,nrm=np.concatenate(N))
+        nr=max(7,int(h/.065)); half=min(w/2/r,1.25); nn=max(9,int(2*half/math.sqrt(.0016/r))+2);      # narrow enough that the flat pieces never cut into the round post
+        t=np.linspace(-half,half,nn); zs=np.linspace(z1-h,z1,nr); a,b,c,d=uv; P=[];N=[]
+        for z in zs: rz=r*(1-taper*z/H)+.0013; ang=(-np.pi/2+t) if side<0 else (np.pi/2+s*inward+t); no=np.c_[np.cos(ang),np.sin(ang),0*ang]; P.append(no*rz+A(s*px(z),0,z)); N.append(no)
+        U,V=np.meshgrid(np.linspace(a,c,nn),np.linspace(b,d,nr)); m.add('sign',np.concatenate(P),grid_tri(nr,nn),np.c_[U.ravel(),V.ravel()],sheet,nrm=np.concatenate(N))
     g=min(1.16*r,.30)
     if front: 
         for s,c in ((1,'ho'),(-1,'no')): i=ho%4; y=.5 if c=='ho' else 0.; write('honou',(i/4,y,(i+1)/4,y+.5),s,-1,zn+hn*.5+g*.5,g,g)
-        hh=zn-sleeve-.26; hd=min(.80*r/.075,hh*.8); write(sheet,(0,0,.5,1),-1,1,zn-.10,hd/wide,hd); write(sheet,(.5,0,1,1),1,1,zn-.15,hh/wide,hh)
+        hh=zn-sleeve-.26; hd=min(.80*r/.075,hh*.8); w_=np.random.default_rng(seed+77).uniform(0,.11); write(sheet,(0,0,.5,1),-1,1,zn-.06-w_,hd/wide,hd); write(sheet,(.5,0,1,1),1,1,zn-.15,hh/wide,hh)
+    R2=np.random.default_rng(seed+991); rad=lambda z:r*(1-taper*np.maximum(z,0)/H); amp=(.0014 if big else .0011) if hand is None else hand
+    if slots: [mortise(m,s,px,rad,zn,hn,tn,paint,tint,R2) for s in (-1,1)]
+    if amp: turned(m,px,rad,R2,amp)
     return m
 def Polygon_(p):
     from shapely.geometry import Polygon
