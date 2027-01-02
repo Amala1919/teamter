@@ -58,6 +58,10 @@ def land(Z):
     noise=lambda s:(lambda a:a/a.std())(gaussian_filter(R.normal(0,1,G.shape),s)); n1,n2,n3=noise(1.2),noise(5),noise(22); near_lines=cKDTree(np.concatenate([l.p for l in (SANDO,HILL,RIGHT,LEFT,END)]+[np.array([hall(u,v) for u in np.arange(-6,78,4.) for v in np.arange(-26,30,4.)])]))
     soil=shapely.contains_xy(Z['soil'],XX,YY)|shapely.contains_xy(Z['yard'],XX,YY); path=distance_transform_edt(soil)*st; inner={k:distance_transform_edt(shapely.contains_xy(Z[k],XX,YY))*st for k in ('gravel','sand','asphalt','yard')}; fade=np.clip(path/.8,0,1); relief=(n1*.012+n2*.03)*fade
     w_soil=np.stack([np.clip(.30+.55*np.clip(path/1.6,0,1)+.18*n2,0,1),np.clip(.95*np.exp(-path/1.1)+.10*n2+.10*(n3>1.1),0,1),np.clip(.33+.24*n3+.16*n2+.25*np.exp(-np.abs(path-.7)/.5),0,1)],-1)
+    four=os.path.exists(TEX+'/humus_a.jpg')      # baked ground of the wood (nature/): dark humus between, whole leaves only in drifts and hollows, moss at shaded edges, trodden soil along the ways
+    if four:
+        MAT_['soil']='mix:litter+soil+moss+humus'; n4=noise(3.2); hollow=np.clip((gaussian_filter(G,8)-G)/.10,-1,1); near_=np.exp(-path/.8)
+        w_soil=np.stack([np.clip(.20+.20*n4+.14*n2+.30*hollow-.25*near_,0,1),np.clip(.85*near_+.10*n2+.12*(n3>1.1),0,1),np.clip(.02+.20*(n3-.5)+.10*n4+.28*np.exp(-np.abs(path-.9)/.5),0,1)],-1)
     import fork_stone; fs=fork_stone.SF; fq=fs.to_frame(np.stack([XX,YY],-1)); fm=(fq[...,1]>3.3)&(fq[...,1]<34)&(np.abs(fq[...,0])<16); fl,fr=fs.near(fs.way('LEFT'),*fq[fm].T),fs.near(fs.way('RIGHT'),*fq[fm].T); k=(np.abs(fl[1])>.45)&(np.abs(fr[1])>.45)&(fl[1]<2.6)&(fr[1]>-2.6); k=np.flatnonzero(fm)[k]; f3=w_soil.reshape(-1,3); f3[k,0]=1.; f3[k,1]=.06; f3[k,2]*=.4
     trod=(np.abs(fq[...,0])<3.0)&(fq[...,1]>-1.0)&(fq[...,1]<3.2); relief=relief-.06*trod
     def weight(kind):

@@ -8,12 +8,12 @@ FALL=dict(shu=(.60,.070,.016),black=(.018,.018,.02),granite=(.27,.255,.235),wood
 GLOSS=dict(coat=None,rough=.14,ink=.28,inkspec=.45,inkn=.8)      # fresh varnish on all posts of a picture
 FLOOR=dict(tint=1.,relief=1.,dry=1)      # the paving of the tunnels: dry and pale; dry=0 gives the damp dark stone, set per picture
 WET=dict(v=0.)      # how wet the world is, 0..1; set before the materials are made
-SMALL=dict(tl=0,sign=0)      # tests: pictures shrunk on disk before they are loaded (wood, paint and stone to tl, the rest to half of it, sheets with lettering to `sign` = part of their size); 0 = whole
+SMALL=dict(tl=0,sign=0)      # tests: pictures shrunk on disk before they are loaded (wood, paint and stone to tl, the rest to half of it, sheets with lettering to `sign` = part of their size, but never the outlines of the letters: thin strokes would vanish); 0 = whole
 def shrunk(f):
     """a smaller copy of a picture, made once, in tex_small/"""
     n=os.path.basename(f); tl=SMALL['tl']
     if not tl or os.path.dirname(f)!=TEX: return f
-    from PIL import Image as I; I.MAX_IMAGE_PIXELS=None; q=I.open(f); w,h=q.size; k=(SMALL['sign'] or 1.) if n[:5]=='sign_' else (tl if n[:4] in('shu_','sumi','gran','pebb','soil','slab','grav','eart') else tl//2)/max(w,h)
+    from PIL import Image as I; I.MAX_IMAGE_PIXELS=None; q=I.open(f); w,h=q.size; k=((SMALL['sign'] or 1.) if n[-6:-4] in('_n','_r') or not SIGNS.get(n[5:-4],{}).get('sdf') else 1.) if n[:5]=='sign_' else (tl if n[:4] in('shu_','sumi','gran','pebb','soil','slab','grav','eart') else tl//2)/max(w,h)
     if k>=1: return f
     d=WORK+'/tex_small/%g_%g'%(tl,SMALL['sign']); g=d+'/'+n; os.makedirs(d,exist_ok=True)
     if not os.path.exists(g) or os.path.getmtime(g)<os.path.getmtime(f): t='%s/%d_%s'%(d,os.getpid(),n); q.resize((max(1,round(w*k)),max(1,round(h*k))),I.BOX if k<.5 else I.LANCZOS).save(t,**(dict(quality=95) if n.endswith('.jpg') else {})); os.replace(t,g)
@@ -139,11 +139,12 @@ def material(bucket,name,glow=False):
 BARK=(.145,.155,.115)      # trunks beside photograph 07: darker, a little green
 EARTH=dict(litter=(.44,.46,.49),soil=(.30,.30,.32),moss=(.62,.62,.62))      # measured beside photograph 07: the floor of the real wood is darker and far less orange
 def earth(layers):
-    """forest floor: 'mix:litter+soil+moss'. tint = weights of the three (r, g, b); the heights of the pictures decide who wins at the border"""
-    m=bpy.data.materials.new('mix'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); uv=g.n('UVMap',uv_map='UVMap').outputs[0]; pos=g.n('NewGeometry').outputs['Position']; W=g.sep(g.attr('tint')); mid=g.noise(pos,2.2,5,.62); big=g.noise(pos,.35,3); C=R=N_=H=None; best=None
+    """forest floor: 'mix:litter+soil+moss'. tint = weights of the first three (r, g, b), a fourth layer gets what is left to 1; the heights of the pictures decide who wins at the border"""
+    m=bpy.data.materials.new('mix'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); g=Net(nt); out=g.n('OutputMaterial'); p=g.n('BsdfPrincipled'); g.L.new(p.outputs[0],out.inputs[0]); uv=g.n('UVMap',uv_map='UVMap').outputs[0]; pos=g.n('NewGeometry').outputs['Position']; W=list(g.sep(g.attr('tint'))); W.append(g.math('SUBTRACT',1.,g.math('ADD',g.math('ADD',W[0],W[1]),W[2]),clamp=True)); mid=g.noise(pos,2.2,5,.62); big=g.noise(pos,.35,3); C=R=N_=H=None; best=None
     for i,l in enumerate(layers):
-        q=MAT.get(l,{}); t=q.get('tile',[2,2]); t=t if isinstance(t,list) else [t,t]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/t[0],1/t[1],1); mp.inputs[2].default_value=(0,0,.5*i); co=mp.outputs[0]
-        if q.get('a') and os.path.exists(TEX+'/'+q['a']): c=g.tex(TEX+'/'+q['a'],co).outputs[0]; r=g.sep(g.tex(TEX+'/'+q['r'],co,True).outputs[0])[0] if q.get('r') else .9; h=g.sep(g.tex(TEX+'/'+q['h'],co,True).outputs[0])[0] if q.get('h') else mid; n=g.tex(TEX+'/'+q['n'],co,True).outputs[0] if q.get('n') else (.5,.5,1,1)
+        q=MAT.get(l,{}); t=q.get('tile',[2,2]); t=t if isinstance(t,list) else [t,t]; mp=g.n('Mapping'); g.put(uv,mp.inputs[0]); mp.inputs[3].default_value=(1/t[0],1/t[1],1); mp.inputs[2].default_value=(0,0,.5*i); co=mp.outputs[0]; co2=None
+        if q.get('iso'): m2=g.n('Mapping'); g.put(uv,m2.inputs[0]); m2.inputs[3].default_value=(.81/t[0],.81/t[1],1); m2.inputs[2].default_value=(0,0,.5*i+2.1); m2.inputs[1].default_value=(.37,.61,0); co2=m2.outputs[0]; tw=g.ramp(g.noise(pos,.9,2),.47,.53)      # a second look at the picture, turned, so that nothing repeats
+        if q.get('a') and os.path.exists(TEX+'/'+q['a']): c=g.tex(TEX+'/'+q['a'],co).outputs[0]; c=g.mix(tw,c,g.tex(TEX+'/'+q['a'],co2).outputs[0]) if co2 else c; r=g.sep(g.tex(TEX+'/'+q['r'],co,True).outputs[0])[0] if q.get('r') else .9; h=g.sep(g.tex(TEX+'/'+q['h'],co,True).outputs[0])[0] if q.get('h') else mid; n=g.tex(TEX+'/'+q['n'],co,True).outputs[0] if q.get('n') else (.5,.5,1,1)
         else: c=(*FALL.get(l,(.05,.04,.03)),1); r=.9; h=mid; n=(.5,.5,1,1)
         if l=='litter': w_=g.n('RGBToBW'); g.put(c,w_.inputs[0]); cb=g.n('CombineColor'); [g.put(w_.outputs[0],cb.inputs[i_]) for i_ in range(3)]; c=g.mix(.5,c,cb.outputs[0])      # half of the colour taken out first, so that grey leaves stay grey
         if l in EARTH: c=g.mix(1.,c,EARTH[l],'MULTIPLY')

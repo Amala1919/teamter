@@ -40,12 +40,18 @@ def coat(t,c0,c1,hair,slit,knock,ticks,dirt,chalk,rough,knock_=-.3,seams=(3,)):
     sm=seam(t,*seams); c=mix(c,A(.040,.022,.014),sm*.85); h=-.25*sm+.030*t.noise(.0105,.0036,.8,1,70)+.20*facet+.045*wob+.10*long+.11*runs+.002*g+.0035*soft+.0010*b+.011*t.noise(.0022,.0007,.3,1,90)+.004*lap-.20*h1-.34*e-.06*dk-.02*pl-.10*tk-.12*ch; ro=rough+.11*scuff+.02*t.noise(.13,.008,.6,1,2)+.05*smooth(-.5,1.8,fleck)*chalk+.26*dull*(.12+min(dirt*5,.9))+.02*smooth(.2,1.5,t.noise(.03,.004,.5))-.05*drip+.10*grime; s2,_=t.spots(900,.0010,.0055,1.7,.35); s2=smooth(.10,.45,s2)*smooth(-.4,.9,t.noise(.40,.06,.9)); ro=ro+.20*s2+.11*smooth(.3,2.2,t.crumb(.11,1.8)); c=mix(c,A(.430,.190,.095),s2*.10); ro=np.maximum.reduce([ro,.84*ch,.80*e,.55*(pl>.3)]); return dict(col=c,h=h,rough=np.clip(ro,.16,.95))
 @layer('shu_new',1.2,2.4,4096,coat=.0,coat_rough=.10,porous=.05,moss=.10,dirt=.0,micro=.0,macro=.10,vary=.5,note='v = along the post; fresh lacquer, wet gloss')
 def shu_new(t): return coat(t,(.700,.112,.0190),(.735,.131,.0240),26,3,40,110,.00,.05,.135,-.6)
+def flakes(t,lim,size=.0150,asp=3.0):
+    """paint that has come off in sharp-edged pieces: whole cells of an uneven net let go together, long with the grain, in few clusters. Returns bare 0..1, rim of pale primer 0..1"""
+    from s_stone import grained
+    wa=(.0020*t.noise(.010,.002,.6),.0050*t.noise(.018,.003,.6)); f=t.crumb(.19,2.3)+.45*t.noise(.9,.2,1.,1,2); F1,F2,I,n=t.cells(size,.5,asp,wa); G1,G2,J,k=t.cells(size*.40,.5,asp*.75,wa); b=((grained(t,f,I,n)>lim)|(grained(t,f,J,k)>lim+.22)).astype(f4); b=t.blur(b,t.px*.5); return b,smooth(.04,.40,t.blur(b,.0011))*(1-b)
+def aged(t,d,lim,long_,grey):
+    """flakes and long cracks on a coat d: lim = how rare the flakes are, long_ = number of cracks of half a metre, grey 0..1 = how weathered the bare wood is"""
+    f=t.noise(.0026,.0005,.2,1,40); b,r=flakes(t,lim); wa=(.0016*t.noise(.30,.05,1.1,1,4),0*f); lc=cracks(t,long_,.55,.0011,wa); lc=np.maximum(lc,cracks(t,long_//3,1.1,.0015,wa)); c=mix(d['col'],A(.740,.380,.235),r*.75); wd=rgb(mix(mix(A(.150,.098,.058),A(.255,.180,.115),smooth(-1.1,1.1,f)),mix(A(.130,.120,.105),A(.235,.215,.190),smooth(-1.1,1.1,f)),grey),1+.06*f); c=mix(c,wd,b*.96); c=mix(c,A(.046,.026,.016),lc*.86)
+    d.update(col=c,h=d['h']-.13*b+.03*r-.26*lc,rough=np.clip(mix(d['rough'],.80,b),.12,.95)); return d
 @layer('shu_mid',1.2,2.4,4096,coat=.0,coat_rough=.25,porous=.15,moss=.20,dirt=.05,micro=.0,macro=.16,vary=.8,note='v = along the post; some years old, half its gloss')
-def shu_mid(t):
-    d=coat(t,(.625,.088,.0200),(.670,.106,.0250),110,18,260,420,.06,.20,.20,.0); f=t.noise(.0026,.0005,.2,1,40); b,r=rings_off(t,1.25,.0013,1.2); c=mix(d['col'],A(.680,.210,.080),r*.4); c=mix(c,rgb(mix(A(.095,.078,.060),A(.170,.148,.120),smooth(-1.1,1.1,f)),1+.05*f),b*.9); d.update(col=c,h=d['h']-.08*b,rough=np.clip(mix(d['rough'],.74,b),.12,.95)); return d
-@layer('shu_old',1.2,2.4,4096,coat=.0,coat_rough=.3,porous=.35,moss=.45,dirt=.10,micro=.0,macro=.26,vary=1.,note='v = along the post; chalky, paler')
-def shu_old(t):
-    d=coat(t,(.640,.138,.058),(.690,.174,.090),170,40,240,420,.16,.60,.42,.1); f=t.noise(.0026,.0005,.2,1,40); b,r=rings_off(t,.30,.0022,1.4,.60); c=mix(d['col'],A(.690,.260,.140),r*.5); c=mix(c,rgb(mix(A(.100,.086,.068),A(.185,.165,.138),smooth(-1.1,1.1,f)),1+.05*f),b*.9); d.update(col=c,h=d['h']-.08*b,rough=np.clip(mix(d['rough'],.76,b),.2,.95)); return d
+def shu_mid(t): return aged(t,coat(t,(.625,.088,.0200),(.670,.106,.0250),110,18,260,420,.06,.20,.20,.0),3.0,4,.2)
+@layer('shu_old',1.2,2.4,4096,coat=.0,coat_rough=.3,porous=.35,moss=.45,dirt=.10,micro=.0,macro=.26,vary=1.,note='v = along the post; chalky, paler, long cracks, few flakes')
+def shu_old(t): return aged(t,coat(t,(.640,.138,.058),(.690,.174,.090),170,40,240,420,.16,.60,.42,.1),2.0,15,.45)
 def islands(t,lim,size=.020,ay=5.):
     """places where thick paint has let go, long with the grain, with a torn rim; every one a shape of its own. Returns bare 0..1, rim 0..1"""
     f=.95*t.noise(size*3.2,.0018,.95,1,ay)+.45*t.noise(size,.0016,.6,1,ay*.8)+.70*t.noise(.55,.10,1.,1,2.)-lim; return smooth(0,.045,f),smooth(-.20,-.02,f)*(1-smooth(0,.045,f))
@@ -53,14 +59,14 @@ def chipped(t,n,r0=.0015,r1=.0075):
     """few hard-edged chips, each with an outline of its own, and the paler rim of the coat below"""
     a,_=t.spots(n,r0,r1,1.6,.55); a=t.warp(a,.0022*t.noise(.007,.0014,.5),.0050*t.noise(.012,.0020,.6)); return smooth(.14,.20,a),smooth(.01,.10,a)*(1-smooth(.14,.20,a))
 def drips(t,n): l=t.lines(n,.42,.0042,.03,.012,np.pi/2,.015,up=1,taper=True); return np.clip(t.blur(l,.0006,.003)*1.3,0,1)
-@layer('shu_pink',1.2,2.4,4096,coat=.0,coat_rough=.3,porous=.35,moss=.35,dirt=.10,micro=.0,macro=.26,vary=1.,note='v = along the post; faded to a chalky pink, in few places gone down to an old grey coat')
+@layer('shu_pink',1.2,2.4,4096,coat=.0,coat_rough=.3,porous=.35,moss=.35,dirt=.10,micro=.0,macro=.26,vary=1.,note='v = along the post; faded to a chalky pink, flaked down to the wood in places, drip marks')
 def shu_pink(t):
-    d=coat(t,(.600,.168,.080),(.665,.225,.128),150,20,160,240,.14,.55,.50,.1,(9,.0015)); f=t.noise(.0026,.0005,.2,1,40); b,r=rings_off(t,-.25,.0026,1.5,.60); c=mix(d['col'],A(.700,.300,.200),r*.6); g=rgb(mix(A(.120,.110,.098),A(.215,.200,.178),smooth(-1.1,1.1,.6*f+.7*t.noise(.03,.004,.7,1,4))),1+.05*f); c=mix(c,g,b*.94); dr=drips(t,7); c=mix(c,rgb(c*A(.72,.62,.55),1.),dr*.6); d.update(col=c,h=d['h']-.10*b+.02*r,rough=np.clip(mix(d['rough'],.78,b),.2,.95)); return d
+    d=aged(t,coat(t,(.600,.168,.080),(.665,.225,.128),150,20,160,240,.14,.55,.50,.1,(9,.0015)),1.55,12,.65); dr=drips(t,7); d.update(col=mix(d['col'],rgb(d['col']*A(.72,.62,.55),1.),dr*.6)); return d
 @layer('shu_ring',1.2,2.4,4096,coat=.0,coat_rough=.3,porous=.3,moss=.3,dirt=.08,micro=.0,macro=.22,vary=.8,note='v = along the post; salmon orange, half glossy; the lacquer has let go along the year rings in long grey hooks and loops, two seams')
 def shu_ring(t):
     d=coat(t,(.650,.146,.062),(.700,.180,.088),60,10,120,160,.10,.35,.26,.0,(15,.0019)); f=t.noise(.0026,.0005,.2,1,40); b,r=rings_off(t,-1.25,.0033,1.45,.42); c=mix(d['col'],A(.730,.300,.170),r*.55); g=rgb(mix(A(.082,.074,.060),A(.185,.170,.142),smooth(-1.1,1.1,.6*f+.7*t.noise(.03,.004,.7,1,4))),1+.05*f); c=mix(c,g,b*.95); kn,_=t.spots(5,.006,.012,1.,.6); k_=smooth(.10,.35,kn); c=mix(c,A(.150,.130,.110),k_*.9); d.update(col=c,h=d['h']-.12*b+.02*r+.05*k_,rough=np.clip(mix(d['rough'],.80,np.maximum(b,k_)),.12,.95)); return d
 @layer('shu_rose',1.2,2.4,4096,coat=.0,coat_rough=.3,porous=.2,moss=.2,dirt=.05,micro=.0,macro=.18,vary=.6,note='v = along the post; faded to salmon red, still glossy, whole')
-def shu_rose(t): return coat(t,(.655,.112,.060),(.705,.140,.082),40,8,70,140,.05,.30,.17,-.3)
+def shu_rose(t): return coat(t,(.665,.128,.052),(.710,.152,.070),40,8,70,140,.05,.30,.17,-.3)
 @layer('shu_worn',1.2,2.4,4096,coat=.0,coat_rough=.3,porous=.35,moss=.55,dirt=.15,micro=.0,macro=.26,vary=1.,note='v = along the post; old paint under brown grime: hairline cracks, scratches, runs of dirt, hardly a chip')
 def shu_worn(t):
     d=coat(t,(.600,.112,.022),(.650,.138,.032),330,34,420,420,.14,.30,.36,.1,(8,.0015)); film=smooth(-1.9,2.3,.45*t.crumb(.34,2.8)+.75*t.noise(.16,.004,.8,1,7)+.8*t.noise(.8,.2,1.,1,1.6)); c=mix(d['col'],A(.190,.098,.032),.14+film*.68); dr=drips(t,15); c=mix(c,A(.125,.058,.022),dr*.50); sc=t.lines(34,.075,.0007,.22,.004,None,up=2); c=mix(c,A(.690,.215,.060),sc*.55); b,r=chipped(t,20,.0012,.0060); c=mix(c,A(.560,.190,.090),r*.5); c=mix(c,A(.120,.092,.062),b*.9); d.update(col=c,h=d['h']-.09*b-.01*sc,rough=np.clip(mix(d['rough']+.14*film+.10*dr,.84,b),.2,.95)); return d

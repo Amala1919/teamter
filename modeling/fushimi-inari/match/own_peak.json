@@ -16,5 +16,8 @@
 "hill_out w=640 tl=1400": 4.32,
 "sq_front w=640 tl=1400": 4.14,
 "hill_foot w=640 tl=1400": 4.39,
-"hill_down w=640 tl=1400": 4.62
+"hill_down w=640 tl=1400": 4.62,
+"hill_up w=720 tl=1400": 4.9,
+"tun_old w=780 tl=1400": 5.73,
+"tun_new w=780 tl=1400": 5.44
 }

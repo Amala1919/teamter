@@ -103,6 +103,17 @@ def weathered(m,seed,rel):
     for k,P in enumerate(m.b['solid']['pos']):
         P=np.asarray(P,float); a=nz(0,P/A(.16,.16,.22)+5)+.6*nz(1,P/A(.07,.07,.09)); f_=nz(2,P/A(.030,.030,.75)+9)+.7*nz(3,P/A(.055,.055,.40)); w=dict(shii=(.55,.42),kusu=(.35,.55),sugi=(.15,.50),hinoki=(.15,.45),momiji=(.60,.25)).get(rel,(.4,.4)); li=np.clip((a-.55)*1.6,0,1)*w[0]; fu=np.clip((f_-.35)*1.1,0,1)*w[1]; gr=np.clip(1-P[:,2]/2.2,0,1)*np.clip(.5+.9*nz(1,P/A(.5,.5,.9)+3),0,1)*.45
         T=np.asarray(m.b['solid']['tint'][k],float)*(1+li[:,None]*A(1.05,1.12,.95))*(1-fu)[:,None]; T=T*(1-gr[:,None])+T*A(.80,1.18,.55)*gr[:,None]; m.b['solid']['tint'][k]=np.clip(T,.03,1.9).astype('f4')
+FOOT=dict(      # bark that one can see into: spacing of the furrows, their length, depth (m), width of a mesh column, share of moss, how far the roots run out
+ shii=(.040,.42,.0125,.0085,.55,.78),kusu=(.034,.24,.0165,.0110,.50,.80),sugi=(.036,1.10,.0085,.0090,.40,.62),hinoki=(.055,.90,.0070,.0090,.35,.58),momiji=(.050,.30,.0030,.0100,.60,.65),kashi=(.045,.30,.0040,.0095,.50,.68))
+def foot(nm,m,P,R,bark,rel,tint,seed,top=3.2):
+    """sleeve for the lowest metres of a trunk: root flare that runs out into the ground, furrows or strips of bark in real relief, moss low down. Placed with the same frame as the trunk, for trees near the ways"""
+    from scipy.ndimage import gaussian_filter as gf,maximum_filter,gaussian_filter1d as g1; sp,ln,dp,w,mo,out=FOOT[rel]; rs=RNG(seed); k=P[:,2]<top+.8; P,R=P[k],R[k]; ax=lambda z:np.stack([np.interp(z,P[:,2],P[:,0]),np.interp(z,P[:,2],P[:,1])],-1); z=np.r_[np.arange(-.42,.45,.022),np.arange(.45,top+.001,.032)]; nz_=len(z); rm=np.interp(1.2,P[:,2],R); nc=int(np.clip(2*np.pi*rm/w,72,260)); th=np.linspace(0,2*np.pi,nc,endpoint=False)
+    V=np.concatenate([np.asarray(p,float) for p in m.b['solid']['pos']]); V=V[(V[:,2]>-.5)&(V[:,2]<top+.3)]; d=V[:,:2]-ax(V[:,2]); r=np.hypot(*d.T); k=r<1.9*np.interp(V[:,2],P[:,2],R)+.05*(V[:,2]<.5); V,d,r=V[k],d[k],r[k]; B=np.full((nz_,48),0.); i=np.clip(np.searchsorted(z,V[:,2]),0,nz_-1); j=((np.arctan2(d[:,1],d[:,0])/(2*np.pi)*48)%48).astype(int); np.maximum.at(B,(i,j),r); B=np.maximum(maximum_filter(B,(15,3),mode=('nearest','wrap')),np.interp(z,P[:,2],R)[:,None]); B=gf(B,(3,1),mode=('nearest','wrap')); T=np.arange(nc)/nc*48; a=np.floor(T).astype(int)%48; u=T-np.floor(T); B=B[:,a]*(1-u)+B[:,(a+1)%48]*u
+    n=lambda sx,sz:(lambda q:q/q.std())(gf(rs.normal(0,1,(nz_,nc)),(sz/.030,sx/w),mode=('nearest','wrap'))); nb=int(rs.integers(5,8)); lob=sum(np.clip(np.cos(th-c),0,1)**rs.uniform(7,18)*rs.uniform(.55,1.45) for c in np.arange(nb)*2*np.pi/nb+rs.uniform(-.3,.3,nb)+rs.uniform(0,6)); low=np.exp(-np.clip(z,0,None)/(.16+.35*rm)); sink=np.clip(-z/.25,0,1); flare=rm*out*(lob[None]*.95+.12)*(low**1.15)[:,None]*(1+.45*sink[:,None])
+    if rel in('sugi','hinoki'): q=n(sp*.33,ln*.30); q2=n(sp*.16,ln*.16); h=np.clip(.55-.55*np.abs(q)**.7*np.sign(q)+.20*q2,-.2,1.1)
+    elif rel in('kashi','momiji'): h=.5+.28*n(sp*.5,ln*.10)+.16*n(.008,.03)
+    else: q=n(sp*.36,ln*.30); q2=n(sp*.24,ln*.15); h=np.clip(1.05-np.exp(-(q/.34)**2)*.95-.5*np.exp(-(q2/.26)**2)+.10*n(.010,.04),-.1,1.15)
+    fade=np.clip((top-z)/.5,0,1)[:,None]; moss=np.clip(n(.10,.16)*.5+.55*np.cos(th-rs.uniform(0,6.28))[None]+1.1*np.exp(-np.clip(z,0,None)/.45)[:,None]-.35,0,1)*mo*fade; lump=.012*n(.12,.30)*rm/.25; X=B*1.006+.0015+dp*(h*fade+(1-fade)*.1)+flare+np.clip(lump,-.004,.05)*fade+.004*moss; c=ax(z); Q=np.stack([c[:,:1]+X*np.cos(th),c[:,1:]+X*np.sin(th),np.broadcast_to(z[:,None],X.shape)],-1); Q=np.concatenate([Q,Q[:,:1]],1); dark=np.clip(.42+.66*h,.25,1.15)*np.exp(.10*n(.05,.12)); li=np.clip(n(.055,.07)*.8-.55,0,1)*dict(kashi=.55,shii=.45,momiji=.6).get(rel,.2)*(h>.35); t=dark[...,None]*(1+li[...,None]*A(1.,1.06,.90))*np.array(tint); t=t*(1-moss[...,None])+moss[...,None]*A(.42,.56,.15)*(.7+.5*np.clip(h,0,1))[...,None]; t=t*(1-.45*np.exp(-np.clip(z,0,None)/.05))[:,None,None]; t=np.concatenate([t,t[:,:1]],1); f=Mesh(); skin(f,Q,bark,uv=np.stack([np.broadcast_to(np.r_[th,2*np.pi]*rm,Q.shape[:2]),np.broadcast_to(z[:,None],Q.shape[:2])],-1),tint=np.clip(t,.02,1.9).reshape(-1,3),size=(rm,1.)); keep(nm,f)
 def thin_wood(nm,s,bark,tint,least=.016):
     """light version of the wood of a tree: tubes of three to six sides along the same trunk and limbs, every second or third point"""
     m=Mesh(); by={}
@@ -127,7 +138,7 @@ def grow(kind,v):
     for b in range(rs.integers(1,4) if not yg else 1): h=H*(rs.uniform(.12,h0) if h0>.13 else rs.uniform(.03,h0)); j=int(np.argmin(np.abs(z-h))); a=rs.uniform(0,6.28); B.append((X[j],unit(A(np.cos(a),np.sin(a),rs.uniform(.1,.6))),rs.uniform(.45,.7),h/H))      # shoots from the stem
     s.finish(q['r'],.010 if not yg else .006,smooth=1); R=q['r']*np.interp(z/H,[-.05,.0,.10,.5,.94],[1.15,1.1,1.,.66,.16]); s.R[tr]=R
     for c in s.ch[1:]: l=np.linalg.norm(np.diff(s.P[c],axis=0),axis=1).sum(); rb=min(.016+.0165*l,.55*np.interp(s.P[c[0]][2],z,R)) if not yg else min(.005+.011*l,.6*np.interp(s.P[c[0]][2],z,R)); s.R[c[1:]]=np.maximum(rb*np.linspace(1,.30,len(c)-1),.0045)
-    m=Mesh(); timber(m,s,q['bark'],RNG(77+v),q['rel'],q['tint'],q['flare'],q=.8,nmax=72); weathered(m,8800+v+zlib.crc32(kind.encode())%900,q['rel']); nm='%s_wood%d'%(kind,v); keep(nm,m); thin_wood(nm,s,q['bark'],q['tint']); return [(p,d,sc,h) for p,d,sc,h in B],H
+    m=Mesh(); timber(m,s,q['bark'],RNG(77+v),q['rel'],q['tint'],q['flare'],q=.8,nmax=72); weathered(m,8800+v+zlib.crc32(kind.encode())%900,q['rel']); nm='%s_wood%d'%(kind,v); kind in('kashi','shii','kusu','momiji') and foot('%s_foot%d'%(kind,v),m,s.P[tr],s.R[tr],q['bark'],'kashi' if kind=='kashi' else q['rel'],q['tint'],9100+v+zlib.crc32(kind.encode())%700); keep(nm,m); thin_wood(nm,s,q['bark'],q['tint']); return [(p,d,sc,h) for p,d,sc,h in B],H
 def cone(kind,v):
     q=CONE[kind]; rs=RNG(7600+(0 if kind=='sugi' else 20)+v); H,h0,W=q['H'][v],q['h0'][v],q['W'][v]; n=int(H/.55); z=np.linspace(-.4,H,n); w=np.cumsum(rs.normal(0,.012,(n,2)),0); w-=np.linspace(0,1,n)[:,None]*w[-1]; s=Skel(); tr=s.path(np.c_[w*1.6,z]); X=np.array(s.p); B=[]; holes=rs.uniform(0,6.28,6),rs.uniform(.05,.85,6); N=q['n'][v]
     for i in range(N):
@@ -137,7 +148,7 @@ def cone(kind,v):
     for i in range(int(N*.22)): h=H*rs.uniform(h0*.45,h0*1.05); a=rs.uniform(0,6.28); j=tr[int(np.argmin(np.abs(z-h)))]; L=rs.uniform(.2,1.2); e=A(np.cos(a),np.sin(a),rs.uniform(-.35,.1)); s.path([X[j]+e*L*.5,X[j]+e*L-UP*.12*L],j)      # dead stubs
     s.finish(q['r'],.006,smooth=1); R=q['r']*np.clip((H-z)/H,0,1)**.82*.86+.012; s.R[tr]=R
     for c in s.ch[1:]: l=np.linalg.norm(s.P[c[-1]]-s.P[c[0]]); s.R[c[1:]]=(.0065+.0125*l)*np.linspace(1,.28,len(c)-1)
-    m=Mesh(); timber(m,s,q['bark'],RNG(77+v),q['rel'],(.72,.68,.62),q['flare'],q=.8,nmax=72); weathered(m,8900+v,q['rel']); keep('%s_wood%d'%(kind,v),m); thin_wood('%s_wood%d'%(kind,v),s,q['bark'],(.72,.68,.62),.010); return B,H
+    m=Mesh(); timber(m,s,q['bark'],RNG(77+v),q['rel'],(.72,.68,.62),q['flare'],q=.8,nmax=72); weathered(m,8900+v,q['rel']); foot('%s_foot%d'%(kind,v),m,s.P[tr],s.R[tr],q['bark'],q['rel'],(.80,.74,.66),9300+v+(0 if kind=='sugi' else 40)); keep('%s_wood%d'%(kind,v),m); thin_wood('%s_wood%d'%(kind,v),s,q['bark'],(.72,.68,.62),.010); return B,H
 def bent_tree(k):
     """the old crooked trunks of bent.py with boughs on their limbs"""
     import bent; J={}; L_=[]; lim=bent.limb
@@ -235,11 +246,27 @@ def light_wood(m,w,cell=.16):
     for b,B in w.arrays().items():
         p=B['pos'].astype(float); T=B['tri']; z=np.floor(p/A(cell,cell,cell*4)).astype(int); _,i,c=np.unique(z,axis=0,return_index=True,return_inverse=True); c=c.ravel(); n=np.bincount(c); g=lambda a:np.stack([np.bincount(c,a[:,j])/n for j in range(a.shape[1])],-1); t=c[T]; t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]; t=t[np.unique(np.sort(t,1),axis=0,return_index=True)[1]]; m.add(b,g(p),t,B['uv'][i],w.names[int(B['mat'][0,0])],nrm=unit(g(B['nrm'])+1e-9),tint=g(B['tint']),size=B['size'][i])
 def parts():
-    """list for browser and Unity -> out/forest_parts.json: every shared part with its light version, triangles and how often it stands in the lists"""
-    import collections; n=collections.Counter(e['geo'] for f in ('trees','maple') for e in json.load(open(OUT+'/place_%s.json'%f))); R={}; t=lambda g:sum(Mesh.load(GEO+'/%s.npz'%g).count().values())
-    for g,c in sorted(n.items()):
-        far_=g+'_far' if os.path.exists(GEO+'/%s_far.npz'%g) else None; R[g]=dict(placed=c,triangles=t(g),**(dict(far=far_,far_triangles=t(far_)) if far_ else {}))
-    json.dump(R,open(OUT+'/forest_parts.json','w'),indent=0); near=[g for g in R if 'far' in R[g]]; print('parts with a light version %d, %.2f M triangles (light %d), placed %d; trees in one piece %d kinds, %d triangles, placed %d'%(len(near),sum(R[g]['triangles'] for g in near)/1e6,sum(R[g]['far_triangles'] for g in near),sum(R[g]['placed'] for g in near),sum('_tree' in g for g in R),sum(R[g]['triangles'] for g in R if '_tree' in g),sum(R[g]['placed'] for g in R if '_tree' in g))); print('without a light version:',[g for g in R if 'far' not in R[g] and '_tree' not in g])
+    """what a browser or Unity needs -> out/forest_parts.json: every shape that the plant lists place, with triangles, its light and its close version, materials, size, and how often each list places it"""
+    import collections; LI=('trees','under','leaves','maple'); n={l:collections.Counter(e['geo'] for e in json.load(open(OUT+'/place_%s.json'%l))) for l in LI}; X=lambda g:os.path.exists(GEO+'/%s.npz'%g); R={}; names=set().union(*n.values())
+    def info(g): m=Mesh.load(GEO+'/%s.npz'%g); P=np.concatenate([B['pos'] for B in m.arrays().values()]); return dict(triangles=int(sum(m.count().values())),size=[round(float(v),2) for v in np.ptp(P,0)],materials=sorted(m.names))
+    LOW=lambda g:next((t for t in (g+'_far',g+'_mid',*(g[:-5]+x for x in('_mid','_far') if g.endswith('_near')),*((g[:-4]+'_far',) if g.endswith('_mid') else ())) if X(t)),None)
+    for g in sorted(names):
+        if g.endswith('_close') or g[-4:] in('_far','_mid') and (g[:-4] in names or X(g[:-4])) or g.endswith('_mid') and g[:-4]+'_near' in names or g.endswith('_far') and {g[:-4]+'_near',g[:-4]+'_mid'}&names: continue
+        s=g.split('/')[1]; lo=LOW(g); e=dict(kind='far tree in one piece' if '_tree' in s else 'trunk and limbs' if '_wood' in s else 'foot of a trunk' if '_foot' in s else 'bough, bush or clump' if '_bough' in s else 'floor' if s.split('_')[0] in('floor','heap','drift','litter','footmoss') else 'other plant',**info(g),placed={l:n[l][g] for l in LI if n[l][g]})
+        if e['kind'] in('floor','other plant') and not lo: e['hide_beyond_m']=int(np.clip(max(e['size'])*40,18,45))
+        if lo: i=info(lo); e['far']=dict(shape=lo,triangles=i['triangles'],materials=i['materials'],placed={l:n[l][lo] for l in LI if n[l][lo]})
+        if X(g+'_close'): i=info(g+'_close'); e['close']=dict(shape=g+'_close',triangles=i['triangles'],placed={l:n[l][g+'_close'] for l in LI if n[l][g+'_close']})
+        R[g]=e
+    for g in sorted(names):      # light or close shapes whose middle version is not placed itself
+        b=g[:-4] if g.endswith('_far') else g[:-6] if g.endswith('_close') else g
+        if b!=g and b not in R and X(b): R[b]=dict(kind='bough, bush or clump',**info(b),placed={},**({'far':dict(shape=b+'_far',**info(b+'_far'),placed={l:n[l][b+'_far'] for l in LI if n[l][b+'_far']})} if X(b+'_far') else {}),**({'close':dict(shape=b+'_close',triangles=info(b+'_close')['triangles'],placed={l:n[l][b+'_close'] for l in LI if n[l][b+'_close']})} if X(b+'_close') else {}))
+    S_={}
+    for g,e in R.items():
+        q=S_.setdefault(e['kind'],dict(shapes=0,triangles=0,far_shapes=0,far_triangles=0,close_shapes=0,close_triangles=0,placed=0)); q['shapes']+=1; q['triangles']+=e['triangles']; q['placed']+=sum(e['placed'].values())
+        for v in('far','close'):
+            if v in e: q[v+'_shapes']+=1; q[v+'_triangles']+=e[v]['triangles']; q['placed']+=sum(e[v]['placed'].values())
+    LV=json.load(open(TEX+'/leaves.json')); used=sorted({m for e in R.values() for m in e['materials']+e.get('far',{}).get('materials',[])}); J=dict(note='shape = geo/<name>.npz (points in metres, z up); entries of out/place_<list>.json are {geo, m = first three rows of the 4x4}. far: for more than about 35 m, same frame, so it can be exchanged in place. close: leaves with a real outline, for less than about 4 m, same frame. hide_beyond_m: small things without a light version can simply be left out from there on. Trees in one piece (_tree<n>_far) have no near version: they stand where nobody can walk.',summary=S_,total_placed={l:sum(n[l].values()) for l in LI},leaf_materials={m:{k:v for k,v in LV[m].items() if k in('file','color','rough','trans','through','alpha')} for m in used if m in LV},solid_materials=[m for m in used if m not in LV],parts=R)
+    t=OUT+'/forest_parts.json'; json.dump(J,open(t+'.t','w'),indent=1); os.replace(t+'.t',t); [print(k,v) for k,v in S_.items()]; print('placed',J['total_placed'],'| without a light version:',[g[7:] for g,e in R.items() if 'far' not in e and e['kind'] in('bough, bush or clump','trunk and limbs')],'| other plants without one:',sum('far' not in e for e in R.values() if e['kind']=='other plant')); return J
 def main(W):
     global TREE; J=json.load(open(FJ)) if os.path.exists(FJ) else {}; B=set(J.get('boughs',[]))
     for k in W:

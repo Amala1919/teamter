@@ -1,7 +1,7 @@
 """All torii of the way: shapes -> geo/torii/, places -> out/place_torii.json. python3 tunnels.py"""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from torii import *; from plan import *; import wear
-PAINT=(('shu_new',.28),('shu_mid',.28),('shu_rose',.10),('shu_old',.10),('shu_ring',.06),('shu_pink',.06),('shu_worn',.12))
+PAINT=(('shu_new',.28),('shu_mid',.28),('shu_rose',.13),('shu_old',.11),('shu_ring',.02),('shu_pink',.06),('shu_worn',.12))
 def shapes(name,n,seed,**k):
     R=np.random.default_rng(seed); L=[]
     for i in range(n):

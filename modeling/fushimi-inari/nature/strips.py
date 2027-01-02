@@ -144,10 +144,11 @@ def place():
         q_=np.linalg.inv(at('okusha'))@np.array([x_,y_,60.,1.])
         if not sq_.contains(shapely.Point(x_,y_)) or abs(q_[0])<5.6 and -11.6<q_[1]<4.6: continue
         a_=r5.uniform(0,6.283); L.append(dict(geo='plants/crumblit_'+'abc'[r5.choice(3,p=(.35,.40,.25))],m=[round(float(v),5) for v in (np.cos(a_),-np.sin(a_),0,x_,np.sin(a_),np.cos(a_),0,y_,0,0,1,float(ground([(x_,y_)])[0])-.007)]))
-    from plan import HILL,at; r4=RNG(1870)      # at the feet of the thick torii: earth with leaves, grit and small stones, as beside the tunnels
-    for s_ in np.arange(65.,HILL.len-4.,.5):
+    from plan import HILL,at; r4=RNG(1870)      # leaves blown against the feet of the thick torii, in loose drifts, on both sides of the rings
+    for s_ in np.arange(65.,HILL.len-4.,.62):
         for sd in (1,-1):
-            if r4.random()<.74: add('strip_mid_a',HILL,float(s_),sd*float(1.05+r4.normal(0,.02)),sd<0); M_=np.array(L[-1]['m']).reshape(3,4); M_[2,3]=float(ground([(M_[0,3],M_[1,3])])[0])+float(r4.uniform(-.004,.006)); L[-1].update(geo='plants/strip_%s_%s'%(('lit','dry','lit')[int(r4.integers(3))],'abcdef'[int(r4.integers(6))]),m=M_.round(5).ravel().tolist())
+            if r4.random()>.66: continue
+            (x_,y_),=HILL.at(float(s_+r4.uniform(-.3,.3)),sd*float(np.clip(r4.normal(1.42,.30),1.02,2.3)))[0]; a_=r4.uniform(0,6.283); L.append(dict(geo='plants/crumblit_'+'abc'[r4.choice(3,p=(.30,.40,.30))],m=[round(float(v),5) for v in (np.cos(a_),-np.sin(a_),0,x_,np.sin(a_),np.cos(a_),0,y_,0,0,1,float(ground([(x_,y_)])[0])-.006)]))
     HM=at('okusha'); r3=RNG(1860)
     for _ in range(22):      # and a few on the slabs of the inner square, most of them along its edges
         x_=r3.choice([-1,1])*r3.uniform(2.3,5.0) if r3.random()<.7 else r3.uniform(-2.6,2.6); q_=HM@np.array([x_,r3.uniform(-4.6,-3.9) if abs(x_)>3.1 else r3.uniform(-11.,-4.),.034,1]); a_=r3.uniform(0,6.283); L.append(dict(geo='plants/crumblit_'+'abc'[r3.choice(3,p=(.55,.33,.12))],m=[round(float(v),5) for v in (np.cos(a_),-np.sin(a_),0,q_[0],np.sin(a_),np.cos(a_),0,q_[1],0,0,1,q_[2])]))

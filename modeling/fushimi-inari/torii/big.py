@@ -1,6 +1,6 @@
 """The thick torii of the hill way (HILL from the first bend to the fork): 32 shapes, no shape twice within twenty, 30 inscriptions of their own (sheet donor_big), uneven distances. Measured by eye on refs/torii 08, 11, 43: posts 24 to 33 cm, black can with a lid of 4.5 cm, rivets under its edge, every fourth lid of copper, ring of cast stone half sunk in the earth. Called by tunnels.py; the twelve of photograph 18 are put in afterwards by match/night_stretch.py"""
 from torii import *; from plan import *; import wear
-PAINT=(('shu_new',.38),('shu_mid',.26),('shu_rose',.12),('shu_pink',.07),('shu_old',.10),('shu_worn',.03),('shu_ring',.04)); N=32
+PAINT=(('shu_new',.38),('shu_mid',.26),('shu_rose',.12),('shu_pink',.07),('shu_old',.10),('shu_worn',.04),('shu_ring',.03)); N=32
 def feet(r,sl,ring,R):
     """can, lid, rivets of both posts"""
     def f(m,s,px,z0):

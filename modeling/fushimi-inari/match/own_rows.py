@@ -78,3 +78,8 @@ SHOT.update(hill_up=hill_(128.,.35,1.5,136.,-.1,1.45,26,'kumori'),hill_down=hill
 # the inner square: from the end of the right tunnel towards the hall, and along its side
 def sq_(x0,y0,h0,x1,y1,h1,mm,light,**k): return dict(cam=lambda:np.array([x0,y0,60.+h0]),look=lambda:np.array([x1,y1,60.+h1]),mm=mm,size=k.pop('size',(3,2)),light=light,wet=0.,ways=('end','left','right','kerbs','lanes','square_covers'),strip=16,props=22,extra=24,trees=36,under=16,leaves=12,more=lambda k_:__import__('rk').put('halls/okusha',__import__('plan').at('okusha')),**k)
 SHOT.update(sq_front=sq_(249.6,-73.6,1.5,260.,-72.4,1.1,26,'kumori'),sq_side=sq_(253.,-80.6,1.45,257.5,-73.,.4,26,'hiru'))
+# the tunnels away from every photograph: an old stretch of the right way, a fresh one of the left
+def tun_(line,s0,d0,h0,s1,d1,h1,mm,light,**k):
+    def P(s,d,up): import plan; p=getattr(plan,line).at(s,d)[0][0]; return np.array([p[0],p[1],plan.ground([p])[0]+up])
+    return dict(cam=lambda:P(s0,d0,h0),look=lambda:P(s1,d1,h1),mm=mm,size=k.pop('size',(3,2)),light=light,wet=0.,strip=18,props=18,extra=14,trees=36,under=14,leaves=10,**k)
+SHOT.update(tun_old=tun_('RIGHT',24.,-.2,1.5,20.6,.62,1.25,35,'kumori'),tun_new=tun_('LEFT',50.,.15,1.5,55.,-.2,1.4,26,'kumori',size=(2,3)))

@@ -245,7 +245,10 @@ def kept():
     if os.path.exists(f): P+=[shapely.Polygon(k['pts']).buffer(float(k.get('margin',.3))) for k in json.load(open(f))]
     return shapely.union_all(P)
 KEPT=kept(); shapely.prepare(KEPT)
-def built(q): q=np.atleast_2d(q); g=shapely.points(q); return (shapely.distance(g,HOUSE)<.9)|shapely.contains_xy(PARK,q[:,0],q[:,1])|shapely.contains(FIRM,g)|shapely.contains(KEPT,g)
+def built(q):
+    q=np.atleast_2d(q)
+    if len(q)>100000: return np.concatenate([built(a) for a in np.array_split(q,len(q)//80000+1)])
+    g=shapely.points(q); return (shapely.distance(g,HOUSE)<.9)|shapely.contains_xy(PARK,q[:,0],q[:,1])|shapely.contains(FIRM,g)|shapely.contains(KEPT,g)
 def singles():
     """trees and bushes outside the wood where the aerial photograph has green crowns: wide patches one or several trees, narrow ones bushes and hedges"""
     from PIL import Image; from geo import KX,KY,LAT0,LON0; from scipy.ndimage import distance_transform_edt
@@ -272,6 +275,7 @@ BACK_=shapely.Polygon([(-13.4,17.6),(-39.6,118.6),(57.9,101.6),(1.0,15.1)]); FRE
 B_=[]
 def clear_of(q):
     """places that photographs show open: right of the gate, behind the north fox, round the fork and between its two rows"""
+    if len(q)>40000: return np.concatenate([clear_of(a) for a in np.array_split(q,len(q)//30000+1)])      # in parts: a whole map at once took 4 GB
     import importlib.util as iu; sp=iu.spec_from_file_location('sitefork2',os.path.dirname(HERE_N)+'/site/fork.py'); F=iu.module_from_spec(sp); sp.loader.exec_module(F); ok=np.ones(len(q),bool)
     for g in (shapely.Polygon(rect(-15.,1.,-25.,-13.)),shapely.Polygon(GATESIDE)): ok&=~shapely.contains_xy(g,q[:,0],q[:,1])
     x,y=F.to_frame(q).T; sl,dl,_=F.near(F.way('LEFT'),x,y); sr,dr,_=F.near(F.way('RIGHT'),x,y); return ok&~((y>-17)&(y<3.4)&(np.abs(x)<5.5)|(y>=3.4)&(dl<1.)&(dr>-1.)&(sl<24)|(y>=3.4)&(dl>=0)&(dl<2.6)&(sl<16)|(y>=2.)&(dr<=0)&(-dr<3.4)&(sr<27))
@@ -329,16 +333,24 @@ def rims():
     print('closed edge of the wood:',n_,'trees')
 def hillside():
     """the slope behind and beside the inner hall: crowns that touch from the wall up to the ridge, so that no sky is seen behind the hall up to about 28 degrees (okusha01.jpg); to the south a lower, closed belt"""
-    R=RNG(5107); W=[(e['m'][3],e['m'][7]) for e in T_ if 'young_a' not in e['geo']]; near=cKDTree(np.array(W)); n_=0
+    R=RNG(5107); W=[(e['m'][3],e['m'][7]) for e in T_ if 'young_a' not in e['geo']]; near=cKDTree(np.array(W)); n_=0; done=[]
     def belt(x0,x1,y0,y1,st,f):
         nonlocal n_
         for x in np.arange(x0,x1,st):
             for y in np.arange(y0,y1,st):
                 u,v=x+R.uniform(-.42,.42)*st,y+R.uniform(-.42,.42)*st; q=A(u,v)[None]; d=shapely.distance(shapely.Point(u,v),KEPT)
-                if d<.9 or ground(q,'kind')[0]!=0 or built(q)[0] or d_path(q)[0]<2. or d_tun(q)[0]<5. or d_bld(q)[0]<1.5 or OBJ.query(q)[0][0]<.9 or near.query(q)[0][0]<1.1: continue
-                k,s=f(u,v,d,R.random()); put(T_,k+'_a_near',u,v,s=s*float(R.uniform(.88,1.12)),sink=.1,thin=.05); n_+=1
-    belt(256,332,-97,-40,3.5,lambda x,y,d,c:('youngrim',1.02) if d<7 or c<.50 else ('shii' if c<.78 else 'kashi',.92+.006*max(0,min(d,40))))
-    belt(236,286,-122,-88,3.9,lambda x,y,d,c:('youngrim',.98) if c<.75 else ('shii',.75))
+                if d<.9 or ground(q,'kind')[0]!=0 or built(q)[0] or d_path(q)[0]<2. or d_tun(q)[0]<5. or d_bld(q)[0]<1.5 or OBJ.query(q)[0][0]<.9 or near.query(q)[0][0]<1.1 or any((a-u)**2+(b-v)**2<5.5 for a,b in done): continue
+                done.append((u,v)); k,s=f(u,v,d,R.random()); put(T_,k+'_a_near',u,v,s=s*float(R.uniform(.88,1.12)),sink=.1,thin=.05); n_+=1
+    def tall(x,y,d,c):
+        """as tall as it takes to close the view from before the inner hall (250,-71) up to 29 degrees, to the south 20"""
+        D=math.hypot(x-250,y+71); H_=math.tan(math.radians(29. if y>-84 or x>262 else 20.))*D+61.5-float(ground([(x,y)])[0])
+        se=y<-76 and x>262; H_+=3.*se      # the ground falls away there, so the trees must be tall
+        if se and H_>20.5 and .25<c<.62: return 'sugi',float(np.clip(H_/22.5,.95,1.25))
+        if H_<9.5 or (c<.18 if se else d<5 and c<.6 or c<.30): return 'youngrim',float(np.clip(H_/8.,.85,1.5))
+        return ('shii' if c<.70 else 'kashi'),float(np.clip(H_/15.,.72,1.35))
+    belt(262,306,-112,-75,2.9,tall)
+    belt(256,332,-97,-40,3.5,tall)      # right of the hall, above the tent
+    belt(236,262,-122,-88,3.9,lambda x,y,d,c:('youngrim',1.1) if c<.70 else ('shii',.85))
     print('hillside round the inner square:',n_,'trees')
 LOOKOUT=[('RIGHT',78,180),('RIGHT',78,195),('RIGHT',78,225),('RIGHT',78,255),('RIGHT',24,315),('RIGHT',42,315),('LEFT',24,285),('LEFT',24,300),('LEFT',60,165),('LEFT',42,150),('LEFT',78,195),('LEFT',78,225),('LEFT',78,270),('HILL',52,255),('HILL',52,285),('HILL',68,255),('HILL',36,285)]
 def lookouts():
@@ -405,6 +417,7 @@ def rooted():
         g=(int(x/1.15),int(y/1.15))
         if g in G or dp[i]<.9 or dt[i]<2.1 or u_[i]<.60 or c[i]>.6: continue
         G.add(g); HU.append((x,y)); put(L_,'floor_humus_%s'%'abc'[R.integers(3)],x,y,M=lying(x,y,R.uniform(0,6.28),R.uniform(.9,1.5),.002,.5)); C['humus']+=1
+    SP=[dict(x=round(float(x),2),y=round(float(y),2),r=round(float(R.uniform(.55,1.25)),2),s=round(float(R.uniform(.55,1.)),2),kind='soil') for x,y in HU]+[dict(x=round(e['m'][3],2),y=round(e['m'][7],2),r=round(float(.22+.25*R.random()),2),s=.8,kind='moss') for e in U_ if 'footmoss' in e['geo']]; f_=OUT+'/soil_spots.json'; json.dump(SP,open(f_+'.t','w')); os.replace(f_+'.t',f_); print('spots of dark earth and moss for the ground:',len(SP))      # painted into the weights of the ground by site/floor.py
     HT=cKDTree(np.array(HU)); n_l=len(L_); L_[:]=[e for e in L_ if not('/floor_' in e['geo'] and 'humus' not in e['geo'] and 'needle' not in e['geo'] and e['m'][3]>70 and HT.query((e['m'][3],e['m'][7]))[0]<.55)]; C['taken off the earth']=n_l-len(L_); hu=HT.query(q)[0]
     for i,(x,y) in enumerate(q):
         g=(int(x/1.05),int(y/1.05),1)
@@ -444,8 +457,8 @@ if __name__=='__main__':
     BACK=shapely.Polygon(GATESIDE); T_[:]=[e for e in T_ if not BACK.contains(shapely.Point(e['m'][3],e['m'][7]))]      # behind the north fox stand the camphor, the lighter tree and the tiled house of place_gateside.json (match/kitsune_set.py), no wood: photograph of the fox with the key
     fork_forest()
     woodfloor(); banks(); rooted(); sys.path.insert(0,HERE+'/match'); import night_stretch; night_stretch.leaves(L_,U_,T_)
-    over_the_way(); singles(); rims(); understorey(); lookouts(); n_=len(T_); q_=np.array([(e['m'][3],e['m'][7]) for e in T_]); ok_=~built(q_)|(np.hypot(q_[:,0]+41.5,q_[:,1]+12.5)<1.5); T_[:]=[e for e,o in zip(T_,ok_) if o]; print('taken out of houses and the car park:',n_-len(T_)); B_[:]=[b for b,o in zip(B_,~built([(b[0],b[1]) for b in B_])) if o]; _maples=woods(_maples); T_[:]=woods(T_); T_+=bushes()
-    import sungaps; sungaps.open_(T_); T_[:]=close_up(T_); U_[:]=close_up(U_)
+    over_the_way(); singles(); rims(); understorey(); lookouts(); hillside(); n_=len(T_); q_=np.array([(e['m'][3],e['m'][7]) for e in T_]); ok_=~built(q_)|(np.hypot(q_[:,0]+41.5,q_[:,1]+12.5)<1.5); T_[:]=[e for e,o in zip(T_,ok_) if o]; print('taken out of houses and the car park:',n_-len(T_)); B_[:]=[b for b,o in zip(B_,~built([(b[0],b[1]) for b in B_])) if o]; _maples=woods(_maples); T_[:]=woods(T_); T_+=bushes()
+    import sungaps; sungaps.open_(T_); F_=[dict(geo=e['geo'].replace('_wood','_foot'),m=e['m']) for e in T_ if '_wood' in e['geo'] and e['m'][3]>66 and e['geo'].split('/')[1].split('_')[0] in('kashi','shii','kusu','sugi','hinoki','momiji') and d_walk(A(e['m'][3],e['m'][7])[None])[0]<15.]; T_+=F_; print('trunks with bark in relief and root flare:',len(F_)); T_[:]=close_up(T_); U_[:]=close_up(U_)
     q_=np.array([(e['m'][3],e['m'][7]) for e in L_]); z_=shapely.contains_xy(KEPT,*q_.T)|(q_[:,0]>70)&shapely.contains_xy(FIRM,*q_.T); n_=len(L_); L_[:]=[e for e,o in zip(L_,z_) if not(o and any(t in e['geo'] for t in('floor_','heap_','litter_')))]; print('sheets of leaves taken off paved and raked places:',n_-len(L_))
     z_=~shapely.contains_xy(KEPT,*np.array([(e['m'][3],e['m'][7]) for e in U_]).T); n_=len(U_); U_[:]=[e for e,o in zip(U_,z_) if o or 'moss' in e['geo']]; print('plants taken out of the built places:',n_-len(U_))
     for n,L in (('maple',_maples),('trees',T_),('under',U_),('leaves',L_)): f=OUT+'/place_%s.json'%n; json.dump(L,open(f+'.t','w'),separators=(',',':')); os.replace(f+'.t',f); print(n,len(L),'%.1f MB'%(os.path.getsize(f)/1e6))
